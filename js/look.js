@@ -55,6 +55,15 @@ function lighting(g){
   }
   floorReturn(g);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
+  // Keep the portal and CRT spill off the fluted exterior concrete.
+  const ribs=g.building.filter(mesh=>mesh.material===g.inks.reed);
+  for(const pool of g.pools)pool.excludedMeshes=ribs.slice();
+  const fill=new B.HemisphericLight("overcast facade",new V(-.64,.45,-1).normalize(),s);
+  fill.includedOnlyMeshes=ribs;
+  fill.diffuse.set(1,.94,.86);
+  fill.specular.setAll(0);
+  fill.groundColor.setAll(.07);
+  fill.intensity=1.72;
   airVolume(g);
   flurry(g);
   vapor(g);
@@ -111,10 +120,10 @@ function atmosphere(g){
   s.fogColor.set(.029*outside,.052*outside,.068*outside);
   s.clearColor.set(...s.fogColor.asArray(),1);
   const indoor=ease((p.z+2)/6);
-  g.sky.intensity=g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor-.026*outside;
+  g.sky.intensity=g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.47*outside;
   const heat=g.ignition;
   g.lenses.emissiveColor.set(.044+2.3*heat,.061+2.54*heat,.065+2.4*heat);
-  g.day.intensity=g.kit.power=end?.49:pit?.17:core?.022:.075+.008*outside;
+  g.day.intensity=g.kit.power=end?.49:pit?.17:core?.022:.075+.115*outside;
   if(g.shadowZone!==g.camera.layerMask){
     g.shadowZone=g.camera.layerMask;
     g.day.position=new V(0,0,[0,26,96,60,420,0,0,0,636][g.shadowZone]).subtract(g.kit.direction.scale(89));

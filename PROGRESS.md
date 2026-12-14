@@ -205,3 +205,13 @@ Reviewed [spawn](previews/clinic-spawn.png), [approach](previews/clinic-approach
 Ran the Playwright route over loopback with a temporary copy of tools/playthrough.cjs using system Chrome and SwiftShader. Added camera views before travel and rendered on capture between deterministic key sequences. Reviewed the route frames through power, gallery, hatch, chute, catch rails, breaker, winch, bridge, gate, ladder and Core. No page or console errors. A separate landscape touch-emulated Chrome run opened the scene and rendered 12 animation frames in 3.78 seconds on software graphics under concurrent test load. Physical device performance remains unverified.
 
 Path and audio checks, both HDR rig runs, CPU views through the archive, and the GLES quantization and wash tests passed. The rig runs covered the early gallery interlock, continuous drop, breaker, hoist seating, crossing, bulkhead, ascent and archive.
+
+## Winnipeg civic facade
+
+Replaced the circular upper shell and middle skirt in the master blend. Added the square parapets, service penthouses, ribbed piers, recessed cross bay and rectangular lintel. Four fluted parabolic buttresses widen toward the ground. Updated the approach GLB, finish maps, exterior lighting and embedded assets. Checked the embedded files against their sources. Collision bounds, markers and the six other GLBs are unchanged.
+
+Reviewed [spawn](previews/clinic-spawn.png), [approach](previews/clinic-approach.png), [left](previews/clinic-left.png) and [right](previews/clinic-right.png) over local HTTP in headless Chrome. Fixed bright spill on the buttresses, floating upper snow and aliasing on the entrance pier returns. Inspected the paving, steps, CRTs and threshold at 600 render lines. A front-only Playwright run used the real movement controls from spawn to both sides of the forecourt and up the steps to the threshold. No missed waypoints, page errors or console errors.
+
+Kept verification focused on the front as requested. The file and HTTP HDR harness runs stopped at the threshold after touch and live Settings checks. Path, audio and GLES display checks passed. No downstream playthrough or physical-device test in this pass.
+
+All 54 closed facade shells passed the Blender checks, including ground contact, clearance and UV scale. The WINTER HDR views passed from the road through arrival.

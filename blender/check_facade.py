@@ -1,4 +1,4 @@
-"""Run against world.blend before exporting edits to the rotunda facade."""
+"""Run against world.blend before exporting edits to the civic facade."""
 import bpy
 import bmesh
 from mathutils.bvhtree import BVHTree
@@ -45,22 +45,25 @@ for piece in sorted(bpy.data.collections['approach'].objects, key=lambda o: o.na
     if not tag or piece == monolith:
         continue
     tree, lo, hi = check_shell(piece, uv_tol=0.06)
-    if tag in ("rotunda", "buttress"):
+    if tag in ("bay", "buttress", "fin", "parapet"):
         for vertex in piece.data.vertices:
             x, y, z = piece.matrix_world @ vertex.co
             assert y < 0 or z > 12.25, f"{piece.name} intrudes into intake"
+    if tag == "buttress":
+        foot = sum((piece.matrix_world @ v.co).z <= -0.72 for v in piece.data.vertices)
+        assert foot == len(piece.data.vertices) // 2, f"Floating toe on {piece.name}"
     shells[piece.name] = (tag, tree)
 
-# Verify piers cleanly slice the curved portico lintel
+# Both entrance piers must carry the rectangular lintel.
 lintel_tree = shells['Portico lintel band'][1]
 for pier in ('Shear pier west', 'Shear pier east'):
     assert shells[pier][1].overlap(lintel_tree), f'{pier} must slice Portico lintel band'
     assert shells[pier][1].overlap(m_tree), f'{pier} must seat into core Monolith'
 
-drum = shells['Upper core drum'][1]
+supports = [tree for tag, tree in shells.values() if tag in ('bay', 'fin')]
 ribs = [tree for tag, tree in shells.values() if tag == 'buttress']
-assert len(ribs) == 4 and not any(tag == 'crown' for tag, _ in shells.values())
+assert len(ribs) == 4 and not any(tag in ('crown', 'rotunda') for tag, _ in shells.values())
 for i, rib in enumerate(ribs):
-    assert rib.overlap(drum), 'Detached buttress'
+    assert any(rib.overlap(tree) for tree in supports), 'Detached buttress'
     assert not any(rib.overlap(other) for other in ribs[:i]), 'Intersecting buttresses'
 print(f'Verified {len(shells)+1} closed facade shells including four seated buttresses')

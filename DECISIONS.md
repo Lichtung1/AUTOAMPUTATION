@@ -151,3 +151,11 @@ Replaced the symmetrical A-frame/scroll clinic exterior with stepped, asymmetric
 The visible drum is a 15 m radius circular segment. It returns to the existing intake wall below the roof, keeping the intake ceiling and tree clear. The lower ledges carry the original cable drops. The six snow patches from the removed mid terraces sit on the new ledge. The two pairs of cast buttresses turn through 90° behind the retaining walls. The walking boundary stays unchanged.
 
 BETH binds its standard concrete to `TEX.wall(3)` in `../Beth/js/world.js`. Bake the seed-3 concrete ramp, ties, pores and joints with zero random streaks and omit the rust overlay. Duplicate each texel in both axes to fit the 256-square asset format. Retain four metres per tile and BETH’s .05 specular colour and 16 power. Use low-relief normal and gloss maps for the local material pipeline. The shear finish stays dry. Splash darkens the base and weep adds short vertical stains in selected bays only. The saved maps and blend are authoritative. The historical cathedral builder and finish seed predate this change.
+
+## Civic Clinic elevation
+
+Use the supplied winter elevation for the exterior proportions. The original doorway, transom, medical graphics, stair run, weatherheads and cable connections fix the position of the new piers. Keep the original object name `Upper core drum` on the squared cross backing for continuity. The historical construction script does not reproduce the current master blend.
+
+The major piers, recesses, curbs, plant rooms and battered buttresses are geometry. The fine vertical flutes use a 250 mm repeating profile in the albedo and normal maps derived from BETH’s concrete. Plain returns prevent tight stripes from aliasing at grazing angles. The dry recessed finish uses the same four-metre tile in shadow. Re-seat the existing upper snow on the parapets. Keep the low snow over the cable supports.
+
+The two side floodlights are removed. Diffuse fill on the ribbed faces keeps them readable without catching bright point-light spill. The existing portal and CRT lights still illuminate the forecourt.

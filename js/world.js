@@ -38,7 +38,7 @@ async function hospital(g){
       // StandardMaterial modulates this small fill by albedo too.
       m.emissiveColor.set(.025,.032,.051);
       m.diffuseColor.set(.77,.81,.9);
-      if(["shear","splash","weep"].includes(key)){
+      if(["shear","splash","weep","reed","recess"].includes(key)){
         m.specularColor.setAll(.05);
         m.specularPower=16;
         m.diffuseColor.setAll(1);
