@@ -1,0 +1,26 @@
+{
+  "intake": [
+    "PREPARE THE PORT.",
+    "FLESH IS LATENCY."
+  ],
+  "port": [
+    "01    PORT",
+    "OPEN CHANNEL"
+  ],
+  "map": [
+    "02    AFFERENT",
+    "INPUT / REMOTE"
+  ],
+  "relay": [
+    "03    EFFERENT",
+    "MOTOR RETURN"
+  ],
+  "vitals": [
+    "ECG",
+    "BUS"
+  ],
+  "return": [
+    "MOYAMOYA",
+    "CARRIER / 01"
+  ]
+}

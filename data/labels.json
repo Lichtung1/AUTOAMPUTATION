@@ -1,0 +1,13 @@
+{
+  "placeholder": {
+    "intake":"INTAKE",
+    "cross":"CLINIC",
+    "chart":"PORT / 04",
+    "bay1":"01",
+    "bay2":"02",
+    "bay3":"03",
+    "steel":"MO / 04",
+    "tray":"PORT 04",
+    "bezel":"VTR 01"
+  }
+}

@@ -1,0 +1,280 @@
+// An unbroken air bed and a separate bus for sounds that belong to one room.
+window.SOUND=(()=>{
+  const score=ASSETS.data.sound;
+  let c,master,air,motor,carrier,phone,room,noise,echo,events;
+  let vent,upper,humA,humB,pan,occlusion,direct,reflections,delay;
+  let level=.52;
+  function volume(value){
+    level=.65*value;
+    if(master&&!muted)fade(master,level,.04);
+  }
+  let muted=false,failed=false,side=1;
+  const gain=(target,to)=>{
+    const g=c.createGain();g.gain.value=target;g.connect(to);return g;
+  };
+  function fade(node,to,seconds){
+    node.gain.setTargetAtTime(to,c.currentTime,seconds);
+  }
+  function oscillator(hz,level,to){
+    const node=c.createOscillator();
+    node.frequency.value=hz;
+    node.connect(gain(level,to));node.start();return node.frequency;
+  }
+  function filter(kind,hz,q,to){
+    const node=c.createBiquadFilter();
+    node.type=kind;node.frequency.value=hz;node.Q.value=q;node.connect(to);
+    return node;
+  }
+  function hiss(hz,to){
+    const source=c.createBufferSource();
+    source.buffer=noise;source.loop=true;
+    const band=filter("bandpass",hz,1.1,to);
+    source.connect(band);source.start();return band.frequency;
+  }
+  let drift,transformer;
+  function init(){
+
+    master=gain(level,c.destination);
+    transformer=gain(0,master);oscillator(58,.13,transformer);oscillator(116.4,.065,transformer);
+    drift=gain(0,master);oscillator(313,.14,drift);oscillator(314.6,.06,drift);
+    const length=Math.round(c.sampleRate*2);
+    noise=c.createBuffer(1,length,c.sampleRate);
+    const samples=noise.getChannelData(0);
+    for(let i=0;i<length;i++)samples[i]=Math.random()*2-1;
+    echo=c.createConvolver();
+    const response=c.createBuffer(2,Math.round(c.sampleRate*score.tail),c.sampleRate);
+    for(let ch=0;ch<2;ch++){
+      const wave=response.getChannelData(ch);
+      for(let i=0;i<wave.length;i++)wave[i]=(Math.random()*2-1)*(1-i/wave.length)**3;
+    }
+    echo.buffer=response;echo.connect(gain(.46,master));
+    air=gain(0,master);motor=gain(0,master);carrier=gain(0,master);
+    vent=hiss(332,air);upper=hiss(2290,gain(.14,air));
+    humA=oscillator(119.8,.09,air);humB=oscillator(120.21,.072,air);
+    for(const hz of score.motors)oscillator(hz,.095,motor);
+    hiss(132,gain(.56,motor));
+    hiss(3450,gain(.32,carrier));oscillator(score.carrier,.13,carrier);
+    enter(room);
+  }
+  function enter(r){
+    room=r;lastDrift=0;
+    if(r.capture)contacts.length=0;
+    if(!c||failed)return;
+    if(events){
+      const old=events;
+      fade(old,0,.1);
+      setTimeout(()=>old.disconnect(),800);
+    }
+    const {hum,band,wet}=r.acoustics;
+    for(const [param,hz] of [[vent,band],[upper,band*5.4],[humA,hum-.2],[humB,hum+.21]]){
+      if(events)param.setTargetAtTime(hz,c.currentTime,.47);
+      else param.value=hz;
+    }
+    fade(drift,0,.08);
+    events=gain(1,master);
+    events.connect(gain(wet,echo));
+    pan=occlusion=delay=null;
+    if(r.cue?.source){
+      // A direct path tied to listener position and a diffuse, delayed
+      // reflection. Both fade with the room, leaving the reverb tail.
+      pan=c.createStereoPanner?.();
+      if(pan)pan.connect(events);
+      direct=gain(.65,pan||events);
+      occlusion=filter("lowpass",r.cue.cutoff||3200,.65,direct);
+      phone=gain(1,occlusion);
+      reflections=gain(wet,events);
+      const wall=filter("lowpass",r.cue.cutoff||1600,.6,reflections);
+      delay=c.createDelay?.(.2);
+      if(delay){delay.delayTime.value=.053;delay.connect(wall)}
+      occlusion.connect(delay||wall);
+      locate({x:r.spawn[0],z:r.spawn[1]},true);
+    }else phone=gain(1,events);
+    for(const [i,node] of [air,motor,carrier].entries())fade(node,r.sound[i],.52);
+  }
+  function status(){
+    const button=$("#sound");
+    button.textContent=muted?"Muted":failed?"Retry audio":c?.state==="running"?"Sound on":"Tap for sound";
+    button.setAttribute?.("aria-label",button.textContent+(muted?" — unmute":button.textContent==="Sound on"?" — mute":""));
+  }
+  function resume(){
+    if(muted||c?.state==="running")return;
+    try{
+      failed=false;
+      const fresh=!c||c.state==="closed";
+      if(fresh){
+        const Context=window.AudioContext||window.webkitAudioContext;
+        c=window.BOOT?.audio;
+        if(window.BOOT)window.BOOT.audio=null;
+        if(!c||c.state==="closed")c=new Context();
+        c.onstatechange=status;
+        events=phone=null;
+      }
+      // Start inside the gesture, before constructing the impulse response.
+      const context=c;
+      if(c.state!=="running")c.resume().catch(error=>{
+        if(c!==context||c.state==="running")return;
+        console.warn("Audio resume failed",error);
+        status();
+      });
+      const prime=c.createBufferSource();
+      prime.buffer=c.createBuffer(1,1,c.sampleRate);
+      prime.connect(c.destination);
+      prime.start();
+      if(fresh)init();
+    }catch(error){
+      failed=true;
+      c?.close?.().catch(e=>console.warn("Audio close failed",e));
+      c=null;
+      console.warn("Audio unavailable",error);
+    }
+    status();
+  }
+  function toggle(){
+    if(!muted&&c?.state!=="running")return resume();
+    muted=!muted;
+    if(c&&c.state!=="closed")fade(master,muted?0:level,.035);
+    if(!muted)resume();
+    status();
+  }
+  function strike(hz,level,t,duration,to,noiseBand=0){
+    const envelope=gain(0,to),param=envelope.gain;
+    const node=noiseBand?c.createBufferSource():c.createOscillator();
+    if(noiseBand){
+      node.buffer=noise;
+      node.connect(filter("bandpass",noiseBand,1.4,envelope));
+    }else{
+      node.frequency.value=hz;
+      node.connect(envelope);
+    }
+    param.setValueAtTime(0,t);
+    param.linearRampToValueAtTime(level,t+Math.min(.012,duration/5));
+    param.exponentialRampToValueAtTime(.00001,t+duration);
+    node.start(t);node.stop(t+duration+.01);
+  }
+  // Retain only the timing of the visitor's first few contacts. Replay
+  // that rhythm through the receiver after the clinic is out of sight.
+  const contacts=[];
+  function step(kind){
+    if(c?.state!=="running"||muted)return;
+    const [hz,band,level]=score.feet[kind],t=c.currentTime;
+    if(room.capture&&contacts.length<6){
+      const prev=contacts.at(-1);
+      contacts.push({at:t,interval:prev?Math.max(.26,Math.min(.93,t-prev.at)):0});
+    }
+    side=-side;
+    strike(hz+side*5,level*.26,t,.16,events);
+    strike(0,level,t+.022,.21,events,band);
+  }
+  function reflection(kind,bearing,distance){
+    if(c?.state!=="running"||muted)return;
+    const speaker=c.createStereoPanner?.();
+    if(speaker){speaker.pan.value=bearing;speaker.connect(events)}
+    const [hz,band,level]=score.feet[kind],t=c.currentTime+.19+distance*.021;
+    strike(0,level*.55,t,.38,speaker||events,band*.78);
+    strike(hz,.018,t,.24,speaker||events);
+    if(speaker)setTimeout(()=>speaker.disconnect(),1800);
+  }
+  function play(kind){
+    if(c?.state!=="running"||muted)return;
+    const t=c.currentTime;
+    if(kind==="hydraulic"){
+      const duration=ASSETS.data.site.foundry.liftSeconds;
+      for(let i=0;i<10;i++){
+        const at=t+duration*i/10;
+        strike(79-i,.036,at,.56,events);
+        strike(0,.086,at,.43,events,480-i*23);
+      }
+      strike(81,.16,t+duration,.6,events);
+      return;
+    }
+    if(kind==="skid"){
+      for(let i=0;i<11;i++){
+        strike(0,.061,t+2.3*Math.sqrt(i/11),.32,events,770+39*i);
+      }
+      return;
+    }
+    if(kind==="catch"||kind==="latch"){
+      strike(kind==="catch"?55:89,.19,t,.52,events);
+      strike(274,.08,t+.066,.36,events);
+      strike(120,.048,t+.19,.5,events);
+      return;
+    }
+    if(kind==="switch"||kind==="ignite"){
+      strike(112,.12,t,.23,events);
+      strike(kind==="ignite"?436:327,.065,t+.14,.88,events);
+      return;
+    }
+    if(kind==="ring"||kind==="motor"){
+      const machine=kind==="motor";
+      // The domestic set carries the telephone's rhythm on its own carrier.
+      if(room.echo){
+        for(const beat of score.cadence.slice(0,room.cue?.beats??score.cadence.length)){
+          strike(score.carrier,.038,t+beat,.82,phone);
+        }
+      }
+      for(const beat of score.cadence.slice(0,room.cue?.beats??score.cadence.length)){
+        const offset=beat*(room.cue?.stretch??1);
+        score.ring.forEach((hz,i)=>{
+          const weight=[.12,.079,.028,.019][i]*(room.cue?.level||.7);
+          const frequency=machine?hz/8:hz;
+          strike(frequency,weight,t+offset,machine?1.9:.59,phone);
+          if(!machine)strike(frequency,.72*weight,t+offset+.105,.39,phone);
+        });
+      }
+      return;
+    }
+  }
+  // Offline, mono, signed 16-bit speech. The same words are always captioned.
+  function announce(key){
+    if(c?.state!=="running"||muted)return;
+    const t=c.currentTime;
+    strike(740,.15,t,.48,events);
+    strike(554,.12,t+.19,.48,events);
+    strike(0,.11,t+.33,.62,events,1760);
+    const bytes=atob(ASSETS.data.intercom[key]);
+    const buffer=c.createBuffer(1,bytes.length/2,ASSETS.data.intercom.rate);
+    const wave=buffer.getChannelData(0);
+    for(let i=0;i<wave.length;i++)wave[i]=((bytes.charCodeAt(2*i)|(bytes.charCodeAt(2*i+1)<<8))<<16>>16)/32768;
+    const source=c.createBufferSource();
+    source.buffer=buffer;
+    source.connect(filter("bandpass",1260,.55,gain(1.37,events)));
+    source.start(t+.45);
+  }
+  function locate(p,initial=false,yaw=0){
+    const [x,z]=room.cue.source,dx=x-p.x,dz=z-p.z;
+    const distance=Math.hypot(dx,dz);
+    const bearing=.88*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.hypot(distance,1.15);
+    if(!initial&&Math.abs(distance-phone.distance)<.08&&Math.abs(bearing-phone.bearing)<.02)return;
+    phone.distance=distance;phone.bearing=bearing;
+    const near=1/(1+.115*distance*distance);
+    function smooth(param,value){
+      if(initial)param.value=value;
+      else param.setTargetAtTime(value,c.currentTime,.065);
+    }
+    if(pan)smooth(pan.pan,bearing);
+    smooth(direct.gain,.14+.86*near);
+    smooth(occlusion.frequency,(room.cue.cutoff||4200)*(.77+.67*near));
+    smooth(reflections.gain,room.acoustics.wet*(.74-.49*near));
+    if(delay)smooth(delay.delayTime,.022+Math.min(.085,distance*.006));
+  }
+  function repeat(){
+    if(c?.state!=="running"||muted)return;
+    let onset=c.currentTime;
+    for(const contact of contacts){
+      onset+=contact.interval;
+      strike(0,.116,onset,.23,phone,score.feet.stone[1]);
+      strike(score.carrier,.042,onset+.027,.28,phone);
+    }
+  }
+  let lastDrift=0;
+  function tick(p,speed,yaw=0,buzz=0){
+    if(!c||failed)return;
+    if(Math.abs((transformer.last||0)-buzz)>.01){fade(transformer,buzz,.14);transformer.last=buzz}
+    if(Math.abs(lastDrift-speed)>.015){
+      lastDrift=speed;
+      fade(drift,speed,.085);
+    }
+    if(room.cue?.source)locate(p,false,yaw);
+  }
+  return {volume,enter,resume,toggle,step,reflection,play,tick,repeat,announce};
+})();

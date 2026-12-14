@@ -1,0 +1,197 @@
+# AUTOAMPUTATION · MOYAMOYA
+
+## Current build · Night institute
+
+Open index.html in landscape. Walk with W/S, turn with A/D and look up/down with Q/E. Hold Shift to move faster. On touch screens walk with the left thumb and look with the right. Press Esc or tap Settings to adjust speed, turn rate, dither, channel depth, render lines, exposure, bloom and volume. Default speed is 2.85 m/s. The screen uses 300 lines and five bits per channel.
+
+Look up beneath the intake lantern. Climb either stair, cross to the centre incline and follow it to the four curved tiers. Descend to the front rail and look down through the glass. Return through monitoring to the relay stair. Listen at the transformers and try the records office and west decon pod. The exam lamp and receiver banks remain accessible on foot from either direction. Direct entries include ?room=gallery, ?room=observation, ?room=control and ?room=relay.
+
+Rebuilt the editable world and eleven GLBs. The automated route covered 417.2 simulated seconds, including both directions, the sloping upper approach, curved tiers, side rooms and CRT clearances. The CPU sheet at previews/hospital.png uses a 649 × 300 framing approximation. About 80% of pixels averaged below 48/255 luminance across 17 sample views. White security screens represent GPU-only camera feeds in the previews. Chrome exited during sandbox startup. The independent GLES test covers the actual final fragment shader. Check the assembled WebGL lighting, reflective floors, bloom and frame pacing on a physical phone next.
+
+## Earlier build · Observation loop
+
+Open index.html and enter in landscape. W/S walk at 2.25 m/s, A/D turn and Q/E tilt. Shift increases speed by half. Drag on the left to walk and on the right to look. Esc or Settings opens live session controls for movement, color depth and dither, render scale, exposure, bloom and audio level.
+
+Climb either lobby stair. Take the center incline to the theatre glass, look down with E, then go through the monitoring room to the return stair. The base opens onto the relay room. Pass around the south end of the glass partition to rejoin the clinic. Visit records off the west lobby under the mezzanine and decon across the west clinic hall. Use ?room=observation, ?room=control, ?room=relay, ?room=decon or ?room=records for direct entry.
+
+The previous export had zero corner normals. The Blender exporter now validates unit normals and the checks verify UV coverage, repeating nearest textures and all 30 PNGs. Removed the light shaft geometry. Added editable bevels, recessed frames and a new acoustic ceiling finish. See BLENDER.md for re-export.
+
+The file and simulated HTTP checks each completed 481.6 seconds of travel, including a full circuit in each direction, with no runtime errors. Settings, audio, material and loader checks passed. The CPU contact sheet in previews/hospital.png shows framing only. White security screens are placeholders for unavailable live render targets in this preview. On Linux, python3 tools/check_print.py compiles and draws the final shader using surfaceless OpenGL ES. Chrome terminates in the sandbox at startup. Check the full WebGL pipeline, live controls and frame pacing on a physical landscape phone next.
+
+## Earlier build · Continuous hospital
+
+Open index.html in landscape and touch the title. Walk with the left thumb, look with the right. On desktop use W/S and A/D or the arrows, Q/E to tilt, Shift for a quicker pace and M for sound.
+
+Walk under the entrance sign, around admissions and up either flight. Return down the opposite side. Pass beneath the gallery, follow either glazed wing, cross over between the chairs and follow the cables through the theatre. The final amber bank stays open. Return along the other wing. Listen near the wires and watch a lightbox change as you face it. Use ?room=gallery for the overlook and ?debug for p95 frame time.
+
+The master is blender/world.blend. BLENDER.md covers hand edits and export. All 27 maps resolved when reopening the file. Re-exporting produced identical GLBs and data/world.json. Both embedded and simulated HTTP runs loaded 45 mesh batches, exercised touch, drove both stairways up and down and completed 376.8 seconds of simulated keyboard travel with backtracking. The checks include the underpass, rails, collision, announcements, inspection, growth and activation of both camera targets and the reflection texture. Audio and loader tests passed.
+
+Ten CPU projections are in previews/hospital.png. White security screens stand in for GPU render targets. These projections omit real-time lights, glass reflections, particles and post-processing. Chrome and Firefox terminated during sandbox startup. Next check live WebGL, sound balance, glass sorting, frame time and touch feel on a landscape phone.
+
+## Earlier build · Keyboard turns and room detail
+
+Open index.html and tap or press a key. W and S move forward and back. A and D turn, as do the left and right arrows. Up and Down also walk. The seated opening and operating chair allow limited turns. Mouse look has been removed. On a landscape phone, walk with the left thumb and turn by dragging the right half. Use ?room=ward, ?room=circle, ?room=prep or ?room=veins for inspection.
+
+Check the intake plate above the steel door, the numbered observation panes, the drain inside the hazard ring and the cable runs in the amber room. The procedural print sheet is in js/detail.js. ACES exposure, cool fill, fixture pools and CRT throw have been increased. Test the detachment by turning around with A or D after the chair lifts.
+
+The paced headless route took 298.28 seconds, with movement and turn checks in each act, both seated arcs, both endings, backtracking and replay. The CPU previews use perspective-correct interpolation and omit GPU post effects, live point lights and HTML subtitles. Chrome and Firefox stopped before loading the page in this sandbox. Next verify exposure and frame pacing in a live browser on a landscape phone.
+
+## Earlier build · First-person procedure
+
+Open index.html in landscape, tap the title and listen. Use the left thumb for movement and drag the right half to turn. Walk up to the operating chair, wait for the lift, then turn around. The visitor should still be in the chair. Walk through the newly opened door to the telephone or the amber sets. Walk again starts a fresh appointment.
+
+Direct links use ?room=ward, ?room=circle, ?room=prep and ?room=veins. Use ?debug for frame time and resolution. The intercom balance and picture effects should be checked on actual speakers and a phone before release.
+
+Both embedded and simulated HTTP model paths completed the paced touch and keyboard route in 299.47 seconds. The checks covered the surge, blackout, chair, speech cues, return of movement, seated player model, shadow caster list, absence of detached steps, both final triggers, reentry into the theatre and replay. No unexpected warnings or errors in the automated runs. Audio and loader checks passed. Chrome and Firefox stopped before loading the page in this sandbox. Live WebGL, browser console, pointer lock and device FPS remain unverified. previews/rooms.png contains CPU framing projections without GPU effects or subtitles.
+
+## Earlier build · Clean image and live examination
+
+The canvas now starts at device resolution up to a 1080p pixel budget. Surface and character textures use nearest sampling. The Babylon pipeline applies ACES, restrained bloom, vignette and fine grain. A directional PCF shadow map replaces the stand-in silhouette. CRT light and the moving exam spot stay in the scene. Use ?grit=0 to disable film grain and ?exposure=1 to start at the default exposure.
+
+On a landscape phone, open index.html?debug and walk through intake with audio on. After entering pre-op, step aside. Watch where the examination lamp goes and listen for your opening stride. The door is usable during the entire event. A direct jump with ?room=prep skips the opening footstep capture. The debug line reports FPS, p95 frame time and drawing buffer size over the last 60 active frames.
+
+The scored touch route took 299.58 seconds. Headless checks passed for the walk, lamp, termination, replay, both model loading paths and simulated HDR / PCF capability selection. Run HDR=1 node tools/check.cjs and RIG=1 HDR=1 PROFILE=1 node tools/check.cjs. The latter measured 1.05–2.33 ms p95 CPU time across four rooms in NullEngine. The updated 844 × 390 CPU projections show composition only. They omit real shadows, post-processing, point lights and HTML. Chrome failed at sandbox socket setup before page load. Live browser console, GPU frame pacing and phone verification remain outstanding.
+
+## Four-space route
+
+Intake, exam, impossible corridor and domestic broadcast are the whole route. Portrait shows the rotate card. Unpack AUTOAMPUTATION.zip and run `python3 -m http.server 8000` there. Open the computer's LAN address at port 8000 sideways on the phone. Tap the title with sound enabled. Drag on the left. Listen as the doorway light changes from red to white. It is always possible to leave early. To hear the complete return, leave the television ringing. Room jumps are ?room=ward, prep, circle and veins.
+
+The paced touch simulation took 299.58 seconds including listening stops. The direct route took 34.72 seconds to reach the phone. The last unattended call runs for 78 seconds from its trigger. Pickup advances the sequence. The four terminal fragments remain placeholders.
+
+All room and return crossings passed, along with 785 camera samples, 723 shadow samples, both model loading paths, audio cadence playback, optional actions and replay. The CPU previews in previews/rooms.png omit WebGL point lighting, post effects and HTML text. Chrome stopped at sandbox socket setup. Next check live WebGL, typography, sound balance and performance on a physical phone.
+
+## Earlier builds
+
+The seven-space interactive film replaces the clinic prototype. Its design is in PLAN.md. The old version is tagged clinic-before-pivot in history.git.
+
+## Image and movement
+
+Walk from the waiting area to the final chair with the left thumb or WASD / arrows. The visitor has a natural gait, ordinary clothes and a hidden face at the starting angle. Sunlight, seats and glass recur across the walk. The only persistent control is sound. The old HUD, locks, combat, inventory and collection checks are removed.
+
+The Node harness rendered entry and mid-room geometry for all seven spaces. A continuous simulated thumb walk and the full return passed, followed by optional taps and keyboard input. Chrome stopped at sandbox socket setup before page load. WebGL and device verification are outstanding. Next, sound and the telephone cues.
+
+## Sound and the return
+
+The first gesture enables generated sound. A double ring recurs at motor pitch in the plant. Picking up the home phone cuts the ring and returns the visitor's footsteps to the room. Letting it ring also reveals the image of the empty seats. The last room holds that image as the other lights fall. Walking away always works. There are no voice recordings yet.
+
+## Playing and testing
+
+Extract AUTOAMPUTATION.zip with its js/ and vendor/ folders. Open index.html sideways in a WebGL 2 browser. If local HTML is restricted, serve the extracted folder with `python3 -m http.server 8000` and visit the computer's LAN address from the phone. Drag on the left, follow the light under each opening, and stop whenever you wish. Optional actions appear on the right. On desktop use WASD or arrows, E to interact and M to mute.
+
+Room jumps are ward, hall, prep, circle, line, veins and organ. ?room=hall also enables the debug readout. A reload starts a fresh walk. ?reset is safe. ?view=ortho, ?cam=, ?exposure= and ?grit=0 remain available. The old pages and perfusion parameters do nothing.
+
+After editing, run `python3 tools/embed_assets.py`, `node tools/check.cjs` and `node tools/paths.cjs`. CPU room checks cover 21 views at 520×240 including the final hold. The sound harness checks Web Audio scheduling with test nodes. Static paths are checked for file, root and nested URLs. No browser or phone was available to verify shaders, audible levels, simultaneous gestures or frame rate.
+
+Next, try the walk on a phone with headphones and again with audio muted. Check sightlines at the openings, pace of the last room and the interval between the two calls before deciding on music or voice.
+
+### Seven compositions
+Reframed all seven spaces. Check the corridor stripes, cold sill in Observation, overhead symmetry in Plant, warm threshold in Relay and the twilight around the last chair. Babylon CPU checks at 520 × 240 passed in both directions, including optional taps. See previews/rooms.png. Next is sound and motion verification.
+
+### Audio and the phone
+The sound button follows context state. Tap again after interruption. Listen for the muffled left corridor, slower motor cadence, clear domestic double ring and one unanswered strike in Return. Picking up there now plays the shoe contacts. The mock Web Audio tests in node tools/audio.cjs and the full room checks passed. Actual speaker output remains unverified. Next is movement.
+
+### Playtest build
+Open index.html sideways. Drag on the left, including near a corner. Stop under the closed door light. Walk through all six thresholds, leave the last phone alone for ten seconds, then backtrack. Try E or the optional phone button on a second visit. M toggles sound. Use ?debug for frame rate.
+
+The 520 × 240 CPU frames showed no blank rooms or visibly missing textures. node tools/check.cjs passed forward and reverse crossings, optional responses, edge touches, cancellation, focus and movement at simulated 30, 60 and 120 Hz. node tools/paths.cjs passed file, root and nested paths. The PS1 script matches Beth. Chrome failed at startup on a sandbox socket restriction. Next check real WebGL output, speaker balance, first touch after phone lock and sustained frame rate on devices.
+
+### Third-person silhouette
+Replaced the body and shoes with tapered facets, added knee flex and shoulder counterrotation, and separated the rig from travel. At 485 × 224 the waiting room visitor reads at about 38 pixels tall. The full CPU walk, optional responses, movement timing and loader paths passed. Next review material and shadow contrast.
+
+### 224-line visual build
+The modular visitor has 544 triangles. Repainted the procedural sheet with muted pigment, woven cloth, mottled plaster and linoleum. Reduced fill, aligned key lighting with windows, strengthened shadows and added distance haze, noise dither and a softer edge vignette. The seven rooms, sound events, routes and walk speed are unchanged.
+
+Open index.html in landscape. Check the silhouette against the first window, step into corridor shadow and follow the warm threshold into the living room. Compare ?grit=0 or ?cam=1.1. The CPU sheet in previews/rooms.png approximates lighting at 485 × 224. The room, audio and path tests passed, including input at 30/60/120 Hz, full traversal and all optional taps. No blank frames or missing surfaces in the previews. Chrome failed at sandbox socket setup, so real browser console, GPU and phone frame rate still need device checks.
+
+### Grounded movement
+Drag on the left and hold the empty right side with another finger to jog. On desktop hold Shift while moving. Release jog, change direction and stop under the striped light in ?room=hall. Check the quiet idle. Reduced motion suppresses idle sway, breathing and turn lean.
+
+The 556-triangle rig adds separate forearm and ankle pivots. node tools/check.cjs passed the seven-room walk and return, 723 shadow positions in ward, hall and veins, foot support across 48 poses per gait, contact timing, turn and settle, plus touch and keyboard input. See previews/shadows.png for CPU crops before, on and beyond each light boundary. Audio and loader checks passed. Chrome failed at socket setup in this sandbox. Real WebGL shadows, browser console and phone feel remain device checks.
+
+### Rigged visitor
+The two mesh parts of AnimationLibrary_Godot_Standard now use the same 1.75 m mount and skeleton. Check models/CLIPS.md for the 46 names. The default mapping selects Idle_Loop, Walk_Loop and Jog_Fwd_Loop. Use PLAYER_RIG.clips in js/player.js to override. Open index.html in landscape, drag on the left, hold the right side to jog and release to settle. Keyboard uses WASD and Shift. Check the model in previews/rig.png and previews/rooms.png.
+
+Both RIG=1 and RIG=http runs of node tools/check.cjs use the vendored Babylon glTF loader on NullEngine with simulated browser transport. They covered the two file sources, all rooms, twelve transitions, weights, contact heights and cadence, touch and keyboard, and an injected failure that warned and kept the procedural visitor. The lowest sampled shoe contacts stayed within 6 mm of floor level. Audio and path tests passed. Chrome was blocked before startup by sandbox socket restrictions. Live WebGL, browser console and phone performance remain unverified.
+
+### Run and silhouette refinement
+The supplied skeleton wears a new 588-triangle skin with a shaped shirt, collar, trousers, shoes and hair. The earlier mannequin tint and sole correction table are retired. The camera and route are unchanged.
+
+Drag normally on the left to walk. Extend the drag to run, then pull back to walk. A second finger held on the right also works with a short steering drag. On keyboard use Shift with movement. Try ?room=hall to see the shoes meet their shadows and release mid-stride. The headless tests exercise the short drag, one-thumb extension, Shift, stopping, foot clearance, cadence and scene changes. The real browser and physical phone remain unverified because Chrome failed at sandbox socket setup.
+
+### Camera, light and room tone
+On a landscape phone with headphones, walk along the right window in ?room=hall. Run toward the far threshold, reverse, and stop. Listen for a muffled ring to the left and the change in reflection as you approach the occupied door. In ?room=veins walk past the table during the ring to hear the stereo crossing. Compare the dry carpeted room with the longer industrial tail.
+
+The camera audit checked head, body and foot sightlines at 1,412 positions in seven spaces. The headless room walk, return crossings, audio automation, loader paths, fallback and rigged scene checks passed. Reviewed the 224-line CPU previews and six exit frames. The character files and rig are unchanged. Chrome could not start under sandbox socket restrictions. Check live WebGL, headphone balance and phone speaker response on device.
+
+### Opening, pauses and ending
+Open index.html sideways and tap the title or press a key. Try pausing for two seconds by the lit corridor door, beside the chair facing the observation glass and next to the hospital chair at home. Each responds without a prompt. Walking past all three still gives the full ending.
+
+In Return, cross into the phone light and leave it unanswered for about 14 seconds. The camera eases out and the air fades. Walk again restarts at the original waiting-room position. Stay here or Escape keeps the last room open for backtracking. Reduced motion skips the camera settle, television dip and card transitions.
+
+The headless checks covered early and ready-state opening gestures, audio handoff and recovery, three pauses, optional pickup, the unanswered ending, both card choices, seven scenes and return crossings. The rig and character files are unchanged. Chrome failed at sandbox socket initialization, so the rendered browser cards, live console and physical audio output still need a device check.
+
+### PSX character pack
+The half-zip visitor uses Idle Relaxed, Walk and Jog Relaxed. The cardigan figure uses Sit Idle in the first room. Open index.html sideways, walk past the seats, then extend the drag or hold Shift to run. See previews/ward.png and previews/rig.png for CPU framing checks.
+
+Verified both transport simulations with the vendored Babylon loader, continuous intermediate weights, sampled foot placement, nearest texture sampling and anisotropy, all transitions, ending and replay. Audio, path and fallback checks passed with no unexpected console errors. Live browser and phone verification remain outstanding due to the Chrome socket restriction. Only the two selected GLBs remain.
+
+### The procedure
+All seven interiors now use tiled finishes, architectural trim and local screen light. Look for the exam chair lead, the narrow exit to the 30 m plant, the wall of receivers and the return of the waiting room on the domestic screen. Four temporary clinical fragments appear on the walk. No input is required to read them.
+
+Unzip AUTOAMPUTATION.zip and serve its folder with `python3 -m http.server 8000`. Open the computer's LAN address on port 8000 in landscape and tap the title. Drag upward on the left, steer through each lit threshold and leave the last call unanswered. Try ?room=prep, ?room=circle and ?room=organ for quick comparisons.
+
+The NullEngine touch walk, backtracking, four thresholds, 1,399 camera samples, 723 shadow samples, signal updates, audio, loader paths and both rig transport simulations passed. previews/rooms.png contains CPU projections at 485 × 224 including the final fade. They omit live GPU lighting, post-processing and DOM text. Both browsers stopped before page load in this sandbox. Next check live WebGL, text placement and audio balance on a landscape phone.
+
+## Four-zone film — current build
+
+The seven Blender collections export to 103 runtime batches. The one-way journey now runs from the clinic steps through the lamp cut, two iron flights, service ladder, fibre bridge and disappearing causeway to the archived intake terminal. DESIGN.md and BLENDER.md describe the current layout and supersede prior routes.
+
+Open index.html in landscape. Drag left to travel and right to look, or use W/S, A/D and Q/E. Go around the central intake desk, approach the operating table, continue forward up the ladder, and cross the bridge. Look back after reaching the terminal. Esc or Settings opens the live controls. Use ?room=prep, pit, core or horizon for quick checks.
+
+Verified Blender export and embed, local and simulated HTTP Babylon loads, scripted touch and keyboard travel, reverse stair travel, settings, page removal, camera targets, loader paths and audio scheduling. Offscreen GLES passed quantization and all 17 wash thresholds. Ten approximate CPU views are in previews/hospital.png. The eight nocturnal views averaged 79.5% below 48/255 luminance, ranging from 72% to 90%. The salt flat deliberately breaks this pattern.
+
+Still pending on hardware — actual live surveillance images, reflections, PCF, bloom, exposure and frame pacing in WebGL and landscape phone touch. Chrome could not start under the sandbox socket restrictions. CPU projections use substitutes for render targets and cannot certify GPU output or browser console behaviour.
+
+## Clinic relay pass — current
+
+The Clinic now uses recessed concrete, dark steel, a split circuit mark and recessed terminal faces. Two accessible staircases meet on the gallery. The table only responds after both consoles. Default dither strength is 0.30. The prior hospital montage predates this pass. Use previews/clinic.png for the updated CPU projections.
+
+On a landscape phone, drag left to walk and right to look. In the west bay face the console and tap Route power. Return to the junction, climb the east flight and tap Initialize ring at the upper rail. Look down at the table, descend the other stair and follow the central passage to the active table. On desktop use W/S, A/D, Q/E and F. Try ?room=power or ?room=gallery for direct inspection. Debug starts use the same unpowered initial state.
+
+Babylon NullEngine checks exercise early table and gallery visits, power by button, keyboard ignition, both staircases, settings and traversal through the unchanged Pit handoff to the archive. File and mocked HTTP loads passed. Blender validated relative map links. The protected shader sources and all three later-zone GLBs match their original hashes. Loader, audio and offscreen GLES checks passed including strength 0.30. Chrome failed to start due to sandbox socket restrictions. Inspect actual bloom, screen readability, shadows, live phone input and frame pacing on hardware next.
+
+## Disposal run and three-tier foundry — current
+
+The Clinic retains the two-relay puzzle, geometric cross, nearest-sampled terminal feeds and 0.30 default dither. The surgical carriers now separate over a real opening. Follow the ribbed chute, hang between grab rails above the counter-rotating drums and pull up beside the empty chair. On the first flight go left for main power, cross the furnace ring to the east winch, then take the middle stair and cross to the bulkhead. Its panel is on the right. Continue forward up the shaft. Use ?room=pit to begin directly on the landing.
+
+Extract AUTOAMPUTATION.zip and open index.html. On a landscape phone drag left for travel and right to look, and tap the nearby console action. Desktop uses W/S, A/D, Q/E and F. The involuntary drop and catch need no input. Settings remain available.
+
+Checked Blender export, linked maps, embedding, local and mocked HTTP Babylon loads, touch and keyboard controls, both furnace routes, one-shot view guidance and override, rotating mesh transforms, locked gap and gate, ascent, Core, disappearing archive floor and camera targets. Loader, audio scheduling and offscreen GLES checks passed. The Core and Horizon GLB hashes and both protected shader hashes are unchanged. Inspected CPU frames and corrected the ledge sightline, booth opening, gantry loop, crane visibility and occluded ladder. See previews/descent.png.
+
+Browser verification is pending. Python HTTPServer and the Playwright runner were denied loopback sockets (EPERM). Direct headless Chrome and Firefox failed at startup. Playwright is also absent here. The runner's input sequence was separately exercised in NullEngine. Run node tools/playthrough.cjs with Playwright and Chromium installed on a host permitting loopback, then inspect the captures. WebGL console errors, bloom, reflection targets, frame pacing and physical phone input remain unverified.
+
+## Clinic winter forecourt
+Updated the editable master, approach and intake GLBs, finishes, embedded assets, weather and exterior cue. Open index.html in landscape, set Render lines to 600, walk up the center, inspect the right-hand drain and salted treads, then enter. Reduced motion suppresses the flakes and glance.
+
+Blender evaluated normals matched across sampled adjacent curved panels. File and simulated HTTP Babylon routes passed through the archive, including touch, settings and keyboard checks. The extended input route reached the porch and intake in NullEngine. Paths, audio and EGL print checks passed. Inspected the 600-line CPU projections from WINTER=1 HDR=1 node tools/check.cjs including the arrival. See previews/winter.png.
+
+Pending verification on a browser-capable host and phone. The local server was denied loopback sockets (EPERM) and browser startup failed here. Run node tools/playthrough.cjs with Playwright Chromium to inspect actual WebGL exposure, flakes, reflections and threshold at 600 lines.
+
+## Monolithic entrance
+Replaced the previous forecourt arch with one closed shear-wall shell. Updated feeds, soffit, snow seating, salt maps, sign, view target, spill and return shutter. Open index.html in landscape. Walk across the court behind the bollards, look up from either side, then enter down the center. Inspect the junctions at 600 lines.
+
+Run blender -b blender/world.blend -noaudio --python-exit-code 1 -P blender/check_facade.py before export. Checked closure, normals orientation, nonadjacent crossings and UV distances. Inspected WINTER=1 HDR=1 node tools/check.cjs projections in previews/portal.png. Both NullEngine loading modes completed the archive. The keyboard test crossed the forecourt and reached the Core after moving its lateral route clear of the bollards. Paths, audio and EGL print tests passed. The protected shaders and all other zone GLBs match prior hashes.
+
+Pending WebGL and phone review. The server returned EPERM on loopback, Chrome could not initialize its socket and Playwright is absent here. Run node tools/playthrough.cjs on a browser host to check actual bloom, wiring and joints.
+
+## Curved prow and foreground shells
+Rebuilt the exterior in world.blend, re-exported and embedded the approach GLB. Adjusted the cross, curved lightbox, supply runs, spill and opening gaze. In landscape, cross the court behind the bollards to see the layers separate. Walk down the center of the steps and tilt up under the sign.
+
+Blender checked nine closed sections for intersections and verified the main shell UV scale. File and simulated HTTP NullEngine routes reached the archive. The keyboard route passed both side viewpoints, the threshold and the ascent. Paths, audio and EGL print checks passed. Inspected spawn and both three-quarter views in previews/prow.png from WINTER=1 HDR=1 node tools/check.cjs. Both shader hashes and all other zone GLBs are unchanged.
+
+Browser review remains open. The Playwright runner could not bind loopback (EPERM) and Chrome failed at socket initialization. The projections do not validate GPU shadows, bloom or phone performance.
+
+## Surgical Cathedral exterior — current
+Reworked the Zone 1 (Clinic) exterior architecture in `blender/build_world.py` (`--surgical-cathedral`), `blender/world.blend`, `blender/check_facade.py`, `js/signal.js`, `js/look.js`, and `data/site.json`, then re-exported `models/w_approach.glb` and embedded `js/assets.js` and `js/sizes.js`. Replaced the symmetrical A-frame/scroll layout with heavy overlapping lower and mid curved concrete drums/terraces, crisp vertical shear piers slicing cleanly through the curved horizontal portico lintel, a horizontally concave central emblem tower holding the glowing geometric split-circuit cross, and asymmetric staggered upper parabolic scoops and outer curved drum towers. Added dark recessed metal louver grilles flanking the `MOYAMOYA / 04` doorway (zero glass blocks), recessed clinical radiograph lightboxes (`SCAN 04A` / `SCAN 04B`), stacked multi-size vintage CRTs on the retaining walls, draped drum and step cable bundles into catch-basin floor grates, re-terminated overhead utility drops with soffit-clipped conduit, and inset snow mounds on the upper concrete ledges.
+
+Verified all 30 closed manifold facade shells (9 mutually non-overlapping upper crown fins, exact 1:4 UV scale) with `blender/check_facade.py`. Verified unchanged SHA-256 hashes for `js/ps1.js`, `js/pixel.js`, and all six non-approach GLBs (`w_intake`, `w_transit`, `w_theatre`, `w_pit`, `w_core`, `w_horizon`). Passed `node tools/paths.cjs`, `node tools/audio.cjs`, `python3 tools/check_print.py`, and both file and HTTP NullEngine full-route checks (`HDR=1 RIG=1` and `HDR=1 RIG=http`). Ran headless Chrome WebGL walkthrough captures over loopback HTTP (0 console/page errors), inspected spawn, crown, 3/4 west, 3/4 east, drainage, salt, porch, intake, observation gallery, pit kilns, and neural core frames, fixed curved-drum architectural lighting, radiograph ABGR colors, and upper-ledge snow overhang, and saved verified WebGL captures to `previews/clinic-spawn.png` and `previews/cathedral.png`. Physical landscape phone touch feel and real-time device frame pacing remain pending hardware check.

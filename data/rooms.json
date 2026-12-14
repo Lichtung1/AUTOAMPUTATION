@@ -1,0 +1,123 @@
+{
+  "ward": {
+    "sound": [
+      0.26,
+      0,
+      0
+    ],
+    "acoustics": {
+      "band": 386,
+      "hum": 120,
+      "wet": 0.22
+    },
+    "step": "stone",
+    "capture": true,
+    "placeholder": "Patient four. Please proceed to the operating room."
+  },
+  "circle": {
+    "sound": [
+      0.14,
+      0.74,
+      0.17
+    ],
+    "acoustics": {
+      "band": 165,
+      "hum": 81,
+      "wet": 0.42
+    },
+    "step": "metal"
+  },
+  "prep": {
+    "sound": [
+      0.12,
+      0.03,
+      0
+    ],
+    "acoustics": {
+      "band": 287,
+      "hum": 119,
+      "wet": 0.18
+    },
+    "step": "stone",
+    "placeholder": "Excising redundant tissue. Routing to external bus."
+  },
+  "veins": {
+    "sound": [
+      0.055,
+      0,
+      0.11
+    ],
+    "acoustics": {
+      "band": 148,
+      "hum": 99,
+      "wet": 0.06
+    },
+    "step": "cloth",
+    "echo": true,
+    "cue": {
+      "source": [
+        -1.53,
+        81
+      ],
+      "level": 0.84,
+      "cutoff": 2540
+    },
+    "spawn": [
+      0,
+      72
+    ]
+  },
+  "exterior": {
+    "sound": [
+      0.32,
+      0.045,
+      0
+    ],
+    "acoustics": {
+      "hum": 95,
+      "band": 230,
+      "wet": 0.06
+    },
+    "step": "stone"
+  },
+  "pit": {
+    "sound": [
+      0.33,
+      0.9,
+      0.05
+    ],
+    "acoustics": {
+      "band": 245,
+      "hum": 61,
+      "wet": 0.64
+    },
+    "step": "metal"
+  },
+  "core": {
+    "sound": [
+      0.02,
+      0.17,
+      0.26
+    ],
+    "acoustics": {
+      "band": 690,
+      "hum": 144,
+      "wet": 0.77
+    },
+    "step": "cloth"
+  },
+  "horizon": {
+    "sound": [
+      0.042,
+      0,
+      0.03
+    ],
+    "acoustics": {
+      "band": 167,
+      "hum": 91,
+      "wet": 0.04
+    },
+    "step": "cloth",
+    "echo": true
+  }
+}

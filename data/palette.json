@@ -1,0 +1,11 @@
+{
+ "vinyl":"#a2b3ad","mint":"#b6c2bb","ceramic":"#ddd9cd","rail":"#798482",
+ "frame":"#353e44","seat":"#537676","oak":"#947056","veneer":"#7f5e4d",
+ "carpet":"#987360","sofa":"#a88567","copper":"#a0765b","graphite":"#43494d",
+ "steel":"#8e9190","black":"#212227","glass":"#516063","window":"#c1bcaf",
+ "trace":"#102829","tv":"#97abb3","face":"#aa9186","hair":"#423b3a",
+ "shirt":"#738fa2","collar":"#b1b3b0","trouser":"#444850","shoe":"#3f3b38",
+ "shade":"#caae89","ivory":"#cac4b5","dial":"#d5cebe","bulb":"#b18962",
+ "light":"#cbd7d4","motor":"#636a6c","grate":"#474d51","line":"#b7a987",
+ "signal":"#7be6ab","void":"#050708","wallclock":"#d4d2c8","still":"#9aaea8"
+}

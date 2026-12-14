@@ -1,0 +1,11 @@
+
+/models/_incoming/
+
+/blender/*.blend[0-9]*
+/MOYAMOYA-Blender.zip
+
+# Local backups, captures and installed dependencies
+/AUTOAMPUTATION.bundle
+/history.git/
+/previews/
+/node_modules/

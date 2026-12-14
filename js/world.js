@@ -1,0 +1,110 @@
+// Blender arrays stay in one common coordinate frame. The exported GLB is
+// right handed (+Y up, north -Z). Reflect Z once at the loader's root.
+async function hospital(g){
+  const scene=g.scene;
+  g.inks={};
+  g.building=[];g.pages=[];g.machines=[];
+  const emit={lamp:[1.12,1.46,1.6],amber:[1.34,.35,.074],
+    beacon:[2.4,2.6,2.45],port:[1.57,.52,.21],moon:[.27,.43,.66]};
+  function surface(key){
+    if(g.inks[key])return g.inks[key];
+    const m=g.inks[key]=new B.StandardMaterial(key,scene);
+    m.maxSimultaneousLights=6;
+    function map(channel){
+      const tex=new B.Texture(ASSETS.textures[key+"_"+channel],scene,true,false,
+        B.Texture.NEAREST_SAMPLINGMODE,null,()=>BOOT.fail(Error(key+" "+channel)));
+      tex.anisotropicFilteringLevel=1;
+      tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+      tex.gammaSpace=channel==="albedo";
+      return tex;
+    }
+    if(key==="clear"){
+      m.alpha=.16;m.diffuseColor.set(.39,.69,.74);m.specularColor.setAll(.24);
+      return m;
+    }
+    if(emit[key]){
+      m.disableLighting=true;
+      m.useEmissiveAsIllumination=true;
+      m.emissiveColor=new B.Color3(...emit[key]);
+      if(key==="beacon")m.fogEnabled=false;
+      m.backFaceCulling=false;
+    }else{
+      m.diffuseTexture=map("albedo");
+      m.bumpTexture=map("normal");
+      m.bumpTexture.level=.82;
+      m.specularTexture=map("gloss");
+      m.specularColor.setAll(key==="steel"?.57:.29);
+      m.specularPower=key==="steel"?28:52;
+      // StandardMaterial modulates this small fill by albedo too.
+      m.emissiveColor.set(.025,.032,.051);
+      m.diffuseColor.set(.77,.81,.9);
+      if(key==="wet"){
+        m.diffuseColor.set(.48,.54,.7);
+        m.specularColor.set(.9,.94,1);
+        m.specularPower=28;
+        m.bumpTexture.level=.48;
+      }
+      if(key==="drift"){
+        m.emissiveColor.set(.16,.19,.22);
+        m.specularColor.setAll(.08);
+      }
+      if(key==="salt"){
+        m.emissiveColor.set(.47,.53,.54);
+        m.fogEnabled=false;
+      }
+      if(key==="board"){
+        m.emissiveColor.set(.27,.62,.73);
+        m.useEmissiveAsIllumination=true;
+        m.emissiveTexture=m.diffuseTexture;
+        m.emissiveTexture.level=.75;
+        m.alpha=.79;
+      }
+    }
+    return m;
+  }
+  g.shutter=B.MeshBuilder.CreateBox("intake return",{width:4.6,height:4.9,depth:.18},scene);
+  g.shutter.position.set(0,2.45,0);
+  g.shutter.material=surface("steel");
+  g.shutter.setEnabled(false);
+  for(const [path,keys] of Object.entries(data.world.parts)){
+    let bytes;
+    if(location.protocol==="file:")bytes=Uint8Array.from(atob(ASSETS.models[path]),c=>c.charCodeAt(0));
+    else{
+      const response=await fetch(path);
+      if(!response.ok)throw Error("Could not load "+path);
+      bytes=new Uint8Array(await response.arrayBuffer());
+    }
+    const container=await B.SceneLoader.LoadAssetContainerAsync("",bytes,scene,undefined,".glb");
+    const [root,...meshes]=container.meshes;
+    root.rotationQuaternion=B.Quaternion.Identity();
+    root.scaling.set(1,1,-1);
+    container.addAllToScene();
+    for(const mesh of meshes){
+      const key=mesh.name.split("_").pop();
+      if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
+      mesh.material=surface(key);
+      if(mesh.name==="theatre_moon")mesh.material=g.lenses=mesh.material.clone("procedure");
+      mesh.receiveShadows=true;
+      mesh.computeWorldMatrix(true);
+      mesh.layerMask=({pit:2,core:4,horizon:8})[mesh.name.split("_")[0]]||1;
+      const page=mesh.name.match(/_page(\d+)_/);
+      const part=mesh.name.split("_");
+      if(part.length===3&&!page){
+        const name=part[1];
+        g.machines.push([name,mesh]);
+        if(name==="lift"&&key==="caution"){
+          const trim=mesh.material=mesh.material.clone("crane edge");
+          trim.emissiveColor.set(.32,.27,.16);
+        }
+        if(name==="east"||name==="west"){
+          // Blender north becomes negative local Z under the reflected GLB root.
+          mesh.rotationQuaternion=null;
+          mesh.setPivotPoint(new V(name==="east"?1.18:-1.18,-21.55,-77));
+        }
+      }else if(page)g.pages.push([mesh,Number(page[1])]);
+      else mesh.freezeWorldMatrix();
+      g.building.push(mesh);
+    }
+    for(const mat of container.materials)mat.dispose();
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>AUTOAMPUTATION · MOYAMOYA</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="game.css">
+<body>
+<main id="stage" inert>
+<canvas id="world" aria-label="W and S walk, A and D turn, or use the arrow keys. Q and E look up and down. On touch screens drag left to walk and right to look."></canvas>
+<div id="joy"><div class="pad"><div id="stick"></div></div></div>
+<button id="sound" aria-label="Toggle sound">Sound</button>
+<button id="configure" aria-controls="settings" aria-expanded="false">Settings</button>
+<section id="settings" aria-label="Live settings" hidden>
+<header>MOYAMOYA / SETTINGS<button id="close">Close</button></header>
+<label>PS1 dithering<input id="dither" type="checkbox"></label>
+<label>Dither strength<input id="strength" type="range" min="0" max="1.5" step="0.05"><output id="strengthValue" for="strength"></output></label>
+<label>Bits per channel<input id="bits" type="range" min="3" max="8" step="1"><output id="bitsValue" for="bits"></output></label>
+<label>Render lines<input id="scale" type="range" min="180" max="1080" step="10"><output id="scaleValue" for="scale"></output></label>
+<label>Exposure<input id="brightness" type="range" min="0.25" max="2" step="0.05"><output id="brightnessValue" for="brightness"></output></label>
+<label>Bloom<input id="bloom" type="range" min="0" max="0.8" step="0.01"><output id="bloomValue" for="bloom"></output></label>
+<label>Walk · m/s<input id="walk" type="range" min="1" max="4" step="0.05"><output id="walkValue" for="walk"></output></label>
+<label>Turn · rad/s<input id="turn" type="range" min="0.7" max="3.5" step="0.01"><output id="turnValue" for="turn"></output></label>
+<label>Volume · %<input id="volume" type="range" min="0" max="100" step="1"><output id="volumeValue" for="volume"></output></label>
+</section>
+<button id="operate" hidden></button>
+<div id="fragment" aria-live="polite"></div>
+<pre id="debug"></pre>
+</main>
+<section id="load" class="card" aria-label="Opening">
+  <div class="title"><small>MOYAMOYA</small><h1>AUTOAMPUTATION</h1></div>
+  <button id="begin">Touch or press a key</button>
+  <span role="status"></span><i></i>
+</section>
+<div id="rotate">Rotate your phone to landscape</div>
+<script src="js/sizes.js"></script>
+<script src="js/loader.js"></script>
+</body></html>

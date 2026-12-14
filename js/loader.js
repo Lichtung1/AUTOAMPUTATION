@@ -1,0 +1,101 @@
+/* Preload scripts in parallel on HTTP, execute once in dependency order on both HTTP and disk.
+   Progress is weighted by completed file size (tools/embed_assets.py). */
+(function () {
+  const FILES = [
+    "vendor/babylon.js", "vendor/babylon.glTF2FileLoader.min.js", "js/assets.js", "js/pixel.js",
+    "js/panelkit.js", "js/textures.js", "js/ps1.js", "js/audio.js",
+    "js/camera.js", "js/art.js", "js/finishes.js", "js/signal.js", "js/detail.js", "js/cables.js", "js/world.js", "js/look.js", "js/player.js", "js/rig.js", "js/foundry.js", "js/beats.js", "js/settings.js", "js/main.js",
+  ];
+  const SIZE = window.BETH_SIZES || {}, size = (f) => SIZE[f] || 50000, TOTAL = FILES.reduce((a, f) => a + size(f), 0);
+  const bar = document.querySelector("#load i"), label = document.querySelector("#load span");
+  let shown = 0, failed = false, stage = "starting";
+  function fail(error) {
+    if (failed) return;
+    failed = true;
+    document.querySelector("#load").classList.add("failed");
+    console.error("AUTOAMPUTATION startup:", stage, error);
+    label.textContent = "Could not start · " + stage;
+    label.setAttribute("role", "alert");
+    const retry = document.createElement("button");
+    retry.id = "retry";
+    retry.type = "button";
+    retry.textContent = "RETRY";
+    retry.onclick = () => location.reload();
+    label.parentNode.appendChild(retry);
+  }
+  // A first gesture can arrive before Babylon or even the audio module.
+  // Prime a single context synchronously and hand it to SOUND at reveal.
+  const card=document.querySelector("#load");
+  let ready=false,requested=false;
+  function reveal(){
+    if(!ready||!requested||failed||!BOOT.waiting)return;
+    BOOT.waiting=false;
+    window.SOUND.resume();
+    card.inert=true;
+    document.querySelector("#stage").inert=false;
+    card.classList.add("done");
+    window.removeEventListener("keydown",begin,true);
+  }
+  function begin(e){
+    if(failed||!BOOT.waiting||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key==="Tab")return;
+    if(e.type==="keydown")e.stopImmediatePropagation();
+    requested=true;
+    document.querySelector("#begin").textContent="·";
+    if(ready)return reveal();
+    try{
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context)return;
+      const c=BOOT.audio??=new Context();
+      if(c.state!=="running")c.resume().catch(err=>console.warn("Opening audio deferred",err));
+      const source=c.createBufferSource();
+      source.buffer=c.createBuffer(1,1,c.sampleRate);
+      source.connect(c.destination);
+      source.start();
+    }catch(err){console.warn("Opening audio deferred",err)}
+  }
+  window.BOOT = {
+    waiting:true,
+    set(p, text) {
+      if (failed) return;
+      shown = Math.max(shown, Math.min(1, p));
+      bar.style.width = (shown * 100).toFixed(1) + "%";
+      if (text) stage = label.textContent = text;
+    },
+    fail,
+    done() {ready=true;reveal()},
+  };
+
+  card.onpointerdown=card.onpointerup=card.onclick=begin;
+  window.addEventListener("keydown",begin,true);
+
+  function run(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      // A thrown exception in a classic script still fires its load event.
+      const onError = e => {
+        if (e.filename === script.src) reject(e.error || new Error(e.message));
+      };
+      window.addEventListener("error", onError);
+      script.onload = () => { window.removeEventListener("error", onError); resolve(); };
+      script.onerror = () => { window.removeEventListener("error", onError); reject(new Error(src)); };
+      document.body.appendChild(script);
+    });
+  }
+
+  async function load() {
+    if (/^https?:$/.test(location.protocol)) for (const src of FILES) {
+      const link = document.createElement("link");
+      link.rel = "preload"; link.as = "script"; link.href = src;
+      document.head.appendChild(link);
+    }
+    let sum = 0;
+    for (const src of FILES) {
+      BOOT.set(0.82 * sum / TOTAL, "loading " + Math.round(100 * sum / TOTAL) + "%");
+      stage = src;
+      await run(src);
+      sum += size(src);
+    }
+  }
+  load().catch(fail);
+})();

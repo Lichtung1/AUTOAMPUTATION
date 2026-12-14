@@ -1,0 +1,88 @@
+const data=ASSETS.data,game={time:0};
+async function build(g,id){
+  g.scene=new B.Scene(g.engine);
+  g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
+  g.player=new B.TransformNode("listener",g.scene);
+  const [x,y,z,yaw=0]=data.site.spawn[id]||data.site.spawn.exterior;
+  g.player.position.set(x,y,z);
+  g.yaw=g.targetYaw=yaw;
+  g.swing=g.phase=0;
+  g.pitch=g.targetPitch=data.site.pitch[id]||0;
+  g.velocity=V.Zero();
+  g.heard=new Set();
+  g.steps=0;
+  g.clinic=0;
+  g.foundry=g.fire=g.lower=g.open=0;
+  g.seen=new Set();
+  g.ignition=0;
+  follow(g,0);
+  zone(g);
+  film(g);
+  printPass(g);
+  await hospital(g);
+  detailsFor(g);
+  cables(g);
+  displays(g);
+  lighting(g);
+  g.nerves(0);
+  g.signals();
+  atmosphere(g);
+}
+function tick(g,dt){
+  if(BOOT.waiting)return;
+  g.time+=dt;
+  turn(g,dt);
+  follow(g,dt);
+  if(!g.cut||g.cut.moved)walk(g,dt);
+  follow(g,0);
+  story(g,dt);
+  machinery(g,dt);
+  guideView(g,dt);
+  atmosphere(g);
+}
+function start(g){
+  controls(g);
+  const canvas=$("#world");
+  if(!canvas.getContext("webgl2",{antialias:false}))throw Error("WebGL 2 required");
+  const engine=g.engine=new B.Engine(canvas,false);
+  settings(g);
+  function resize(){
+    if(innerHeight>=innerWidth)release();
+    PS1.lines=g.prefs.scale;
+    const [width]=ps1Size(innerWidth/innerHeight);
+    engine.setHardwareScalingLevel(innerWidth/width);
+    engine.resize();
+  }
+  g.resize=resize;
+  addEventListener("resize",resize);
+  resize();
+  const id=params.get("room");
+  g.ready=build(g,Object.hasOwn(data.site.spawn,id)?id:"exterior");
+  const debug=params.has("room")||params.has("debug");
+  const frameTimes=[];
+  engine.runRenderLoop(()=>{
+    if(!BOOT.waiting&&innerWidth>innerHeight){
+      // Keep collision steps small even on a missed frame.
+      let dt=Math.min(.08,engine.getDeltaTime()/1000);
+      while(dt>1e-7){
+        const step=Math.min(dt,1/60);
+        tick(g,step);
+        dt-=step;
+      }
+    }
+    const fps=engine.getFps();
+    g.scene.render();
+    if(debug&&!BOOT.waiting){
+      frameTimes.push(engine.getDeltaTime());
+      if(frameTimes.length===60){
+        // A slow 95th-percentile frame exposes hitches hidden by average FPS.
+        const p95=frameTimes.sort((a,b)=>a-b)[56];
+        $("#debug").textContent=g.id+" · "+Math.round(fps)+" fps · p95 "+p95.toFixed(1)+
+          " ms · "+engine.getRenderWidth()+"×"+engine.getRenderHeight();
+        frameTimes.length=0;
+      }
+    }
+  });
+  g.ready.then(()=>g.scene.executeWhenReady(()=>BOOT.done())).catch(BOOT.fail);
+}
+try{BOOT.set(.95,"WebGL 2 required");start(game)}catch(e){BOOT.fail(e)}
