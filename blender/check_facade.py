@@ -1,4 +1,4 @@
-"""Run against world.blend before exporting edits to the Surgical Cathedral facade."""
+"""Run against world.blend before exporting edits to the rotunda facade."""
 import bpy
 import bmesh
 from mathutils.bvhtree import BVHTree
@@ -40,15 +40,16 @@ m_tree, m_lo, m_hi = check_shell(monolith, uv_tol=0.01)
 print('Closed core shell, no nonadjacent crossings. UV scale range', round(m_lo, 4), round(m_hi, 4))
 
 shells = {}
-crowns = {}
 for piece in sorted(bpy.data.collections['approach'].objects, key=lambda o: o.name):
     tag = piece.get('facade_shell')
     if not tag or piece == monolith:
         continue
     tree, lo, hi = check_shell(piece, uv_tol=0.06)
+    if tag in ("rotunda", "buttress"):
+        for vertex in piece.data.vertices:
+            x, y, z = piece.matrix_world @ vertex.co
+            assert y < 0 or z > 12.25, f"{piece.name} intrudes into intake"
     shells[piece.name] = (tag, tree)
-    if tag == 'crown':
-        crowns[piece.name] = tree
 
 # Verify piers cleanly slice the curved portico lintel
 lintel_tree = shells['Portico lintel band'][1]
@@ -56,15 +57,10 @@ for pier in ('Shear pier west', 'Shear pier east'):
     assert shells[pier][1].overlap(lintel_tree), f'{pier} must slice Portico lintel band'
     assert shells[pier][1].overlap(m_tree), f'{pier} must seat into core Monolith'
 
-# Verify asymmetric upper crown fins stay separated in 3D space (no mutual clipping!)
-crown_names = sorted(crowns)
-for i, a in enumerate(crown_names):
-    for b in crown_names[i + 1:]:
-        assert not crowns[a].overlap(crowns[b]), f'Upper crown fins overlap: {a} vs {b}'
-
-# Verify asymmetric crown heights (not symmetrical A-frame!)
-west_peak = max(v.co.z for v in bpy.data.objects['Outer drum tower west'].data.vertices)
-east_peak = max(v.co.z for v in bpy.data.objects['Outer drum tower east'].data.vertices)
-assert abs(east_peak - west_peak) > 1.0, 'Expected asymmetric outer crown heights'
-
-print(f'Verified {len(shells) + 1} closed Surgical Cathedral facade shells ({len(crowns)} upper crown fins, zero mutual overlap)')
+drum = shells['Upper core drum'][1]
+ribs = [tree for tag, tree in shells.values() if tag == 'buttress']
+assert len(ribs) == 4 and not any(tag == 'crown' for tag, _ in shells.values())
+for i, rib in enumerate(ribs):
+    assert rib.overlap(drum), 'Detached buttress'
+    assert not any(rib.overlap(other) for other in ribs[:i]), 'Intersecting buttresses'
+print(f'Verified {len(shells)+1} closed facade shells including four seated buttresses')
