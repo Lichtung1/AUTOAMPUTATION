@@ -114,15 +114,19 @@ function walk(g,dt){
     velocity[key]+=(speed-velocity[key])*blend;
     const atSlab=Math.abs(p.z+12.84)<.27+.235&&Math.abs(p.x)+.235>g.slabGap+.015;
     const blocked=atSlab||(g.short&&p.z>18.9)||(g.access.open<1&&p.y<1&&p.z>2.45&&p.z<3.25&&Math.abs(p.x)<2.4)||
-      (!g.zones.Zone1_Intake.ready&&p.z> -12);
+      (g.opening ? p.z> -8.94||p.z> -12.55&&Math.abs(p.x)>2 : !g.zones.Zone1_Intake.ready&&p.z> -12);
     const level=blocked||p.z<(g.minimum??-Infinity)||(g.id==="pit"&&!supported(g,p.x,p.z))?null:ground(p.x,p.y,p.z,g.bounds);
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
+  if(options.motion&&g.id==="exterior"&&g.lastTilt===undefined&&p.z>oz){
+    g.approach=Math.min(15,(g.approach||0)+p.z-oz);
+    g.targetPitch=data.site.pitch.exterior*(1-ease(g.approach/15));
+  }
   // The offset follows actual travel, independently of the player's aim.
   const assist=options.motion&&!ladder&&g.time-(g.lastTilt??-1)>.35;
-  const bias=assist?-.145*clamp((p.y-oy)/(dt*.69),-1,1):0;
-  g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*6));
+  const bias=assist?-.054*clamp((p.y-oy)/(dt*.69),-1,1):0;
+  g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*4));
   g.phase+=dist*Math.PI/.696;
   g.swing+=(Math.min(1,dist/dt)-g.swing)*(1-Math.exp(-dt*11));
   if(Math.floor(g.phase/Math.PI)!==before)contact(g);

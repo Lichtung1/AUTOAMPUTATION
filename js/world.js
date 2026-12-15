@@ -1,6 +1,17 @@
 // Blender arrays stay in one common coordinate frame. The exported GLB is
 // right handed (+Y up, north -Z). Reflect Z once at the loader's root.
 async function hospital(g){
+  // StandardMaterial applies fog before conversion to linear HDR. The sky
+  // clear colour is already linear, so match it at the far limit of the fog.
+  const shaders=B.Effect.ShadersStore;
+  shaders.courtPixelShader=shaders.defaultPixelShader.replace("#include<fogFragment>",
+    `#ifdef FOG
+       color.rgb=mix(toGammaSpace(vFogColor),color.rgb,CalcFogFactor());
+     #endif`);
+  // Share one nearest sampler between broad drifts and rotated fine grain.
+  shaders.windpackPixelShader=shaders.courtPixelShader.replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
+    `mix(texture2D(diffuseSampler,.41*vDiffuseUV),
+         texture2D(diffuseSampler,mat2(3.32,1.69,-1.69,3.32)*vDiffuseUV),.46)`);
   const scene=g.scene;
   g.inks={};
   g.streetMeshes=[];
@@ -108,13 +119,19 @@ async function hospital(g){
     for(const mesh of meshes){
       const key=mesh.name.split("_").pop();
       if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
+      const airlock=mesh.name.startsWith("approach_airlock_");
+      const inside=/^approach_(lobby|entry[EW])_/.test(mesh.name);
+      if((airlock&&!g.opening)||(inside&&g.opening&&key!=="screed")){
+        mesh.dispose();
+        continue;
+      }
       mesh.material=surface(key);
       // Keep the cast-concrete maps and UVs. Only the street batch gets moonlight tint.
       if(["approach_shear","approach_weep"].includes(mesh.name)){
         mesh.material=mesh.material.clone(key);
         mesh.material.diffuseTexture.level=2.1;
         mesh.material.diffuseColor.set(.58,.60,.65);
-        mesh.material.emissiveColor.set(.095,.107,.12);
+        mesh.material.emissiveColor.set(.16,.18,.2);
       }
       if(mesh.name==="theatre_moon")mesh.material=g.lenses=mesh.material.clone("procedure");
       mesh.receiveShadows=["form","shear","screed","steel","basalt","iron"].includes(key);
@@ -124,9 +141,10 @@ async function hospital(g){
       const page=mesh.name.match(/_page(\d+)_/);
       const part=mesh.name.split("_");
       const section=part[1];
+      const vestibule=airlock||(inside&&g.opening);
       const district=section==="district",pulse=section==="pulse";
       const slab=section==="slabW"||section==="slabE";
-      if(part[0]==="approach"&&(part.length===2||district||pulse||slab)){
+      if(part[0]==="approach"&&(part.length===2||vestibule||district||pulse||slab)){
         g.streetMeshes.push(mesh);
         mesh.receiveShadows=!district&&!pulse;
       }
@@ -137,18 +155,20 @@ async function hospital(g){
         }else if(pulse){
           g.circuit=mat;
           mat.fogEnabled=true;
+        }else if(key==="lamp"){
+          mat.emissiveColor.set(.74,.84,.86);
         }else if(key==="amber"){
           // Keep these few sub-metre markers legible after five-bit quantization.
-          mat.fogEnabled=false;
+          mat.fogEnabled=true;
           mat.emissiveColor.set(.47,.065,.028);
         }else{
           mat.diffuseColor.set(.62,.68,.76);
-          mat.emissiveColor.set(.18,.21,.25);
+          mat.emissiveColor.set(.48,.55,.6);
           mat.specularColor.setAll(0);
         }
       }
       // Opaque courtyard concrete uses geometric normals. Keep the indoor maps intact.
-      if(part[0]==="approach"&&(part.length===2||district||slab)&&!mesh.material.disableLighting){
+      if(part[0]==="approach"&&(part.length===2||vestibule||district||slab)&&!mesh.material.disableLighting){
         if(mesh.material===g.inks[key])mesh.material=mesh.material.clone(key);
         mesh.material.bumpTexture=null;
         mesh.material.specularTexture=null;
@@ -158,9 +178,15 @@ async function hospital(g){
           mesh.material.emissiveColor.set(.13,.17,.19);
         }
       }
+      if(g.opening){
+        const fragment=key==="drift"?"windpack":"court";
+        mesh.material.customShaderNameResolve=()=>({vertex:"default",fragment});
+      }else if(key==="drift"){
+        mesh.material.customShaderNameResolve=()=>({vertex:"default",fragment:"windpack"});
+      }
       if(slab)g.slabs.push([section==="slabW"?-1:1,mesh]);
       if(section==="processing")g.processingMeshes.push(mesh);
-      if(part.length===3&&!page&&!pulse&&!district&&section!=="lobby"&&section!=="processing"){
+      if(part.length===3&&!airlock&&!page&&!pulse&&!district&&section!=="lobby"&&section!=="processing"){
         const name=part[1];
         g.machines.push([name,mesh]);
         if(name==="alarm"||name==="specimen")mesh.setEnabled(false);

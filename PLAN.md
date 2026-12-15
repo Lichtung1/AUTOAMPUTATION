@@ -2,7 +2,11 @@
 
 Read DESIGN.md for the film and BLENDER.md for the editable world pipeline.
 
-## Current playable short · Now serving
+## Current opening · MOYAMOYA // INTAKE
+
+The default build ends in the entrance airlock. Keep the walk from the snow to the opening slabs uninterrupted and playable without manual pitch.
+
+## Preserved hospital short · `?hospital`
 
 One hospital, one admission. Enter from the snow, hear the call, find your number in the high lobby, climb to the viewing slit and witness the drop. Match your number at the deck, then confirm your identity at the tray downstairs. End on the next number and the sound of your footsteps.
 

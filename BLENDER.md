@@ -14,7 +14,7 @@ Open **blender/world.blend** in Blender 4.0 or later with **textures/** beside *
 
 The Clinic and Pit physically overlap vertically. Both layers render as the hatch opens. Only the Core and Horizon use separated origins. X runs east, Y north and Z up. Game positions use east, height, north. Top-level collection names select render layers in js/world.js. Keep the original clinic loaded for the final cameras.
 
-The hospital short loads only approach and intake over HTTP. The raised lobby ceiling is in approach. The upper returns, fins, rafters, light strips and indicator frame are in intake. The live number face sits at game position (0, 7.93, −1.96). Keep the other collections in the master for the archived route.
+The default build streams only approach. Its `airlock` section closes the vestibule for this mode only. Keep the shared lobby floor. The hospital short (`?hospital`) loads only approach and intake over HTTP. The raised lobby ceiling is in approach. The upper returns, fins, rafters, light strips and indicator frame are in intake. The live number face sits at game position (0, 7.93, −1.96). Keep the other collections in the master for the archived route.
 
 ## Editing
 
@@ -43,12 +43,13 @@ VIEWS=1 HDR=1 node tools/check.cjs
 python3 tools/check_print.py
 node tools/playthrough.cjs
 PHONE=1 node tools/playthrough.cjs .tmp/phone
+HOSPITAL=1 node tools/playthrough.cjs .tmp/hospital
 ARCHIVE=1 node tools/playthrough.cjs .tmp/legacy
 ```
 
 The Blender source package needs the project checkout for embedding and runtime tests. Both launch modes use js/assets.js for textures and data. File URLs additionally use js/geometry.js for embedded GLBs. HTTP streams the GLBs relative to index.html. Keep both generated scripts and js/sizes.js with the exported models.
 
-The exterior loads first. Walking north past Y −30 loads Intake before reaching the portico. The override releases transit and theatre. The theatre relay prepares the Pit, the bulkhead prepares the Core and the Core approach prepares the Horizon. Only enabled zones supply walking bounds. Preserve the Clinic and Pit overlap during the descent and the Clinic render layer for the Horizon cameras.
+The exterior loads first. In the preserved routes, walking north past Y −30 loads Intake before reaching the portico. The override releases transit and theatre. The theatre relay prepares the Pit, the bulkhead prepares the Core and the Core approach prepares the Horizon. Only enabled zones supply walking bounds. Preserve the Clinic and Pit overlap during the descent and the Clinic render layer for the Horizon cameras.
 
 The NullEngine checks exercise the archived route. Jump with ?archive&room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write .tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
 

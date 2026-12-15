@@ -26,6 +26,7 @@ const viewKeys=["w","s","a","d","q","e","arrowup","arrowdown","arrowleft","arrow
 const viewOffset=V.Zero();
 // Offset the rendered view only. Guidance never changes the walking heading.
 function guideView(g,dt){
+  if(g.id==="exterior")return;
   if(g.cut||g.menu||g.finale)return;
   if(g.short&&!g.called&&g.id==="ward"&&g.player.position.z> -11.6){
     g.called=true;

@@ -1,6 +1,10 @@
 # MOYAMOYA / 04
 
-## Now serving · Default hospital short
+## Default opening · MOYAMOYA // INTAKE
+
+A monospaced title and technical subtitle sit low on the left, clear of Settings and the circuit cross. Fade them on travel or after five seconds. Start at −0.16 radians so the parapet fits the landscape frame. Let the view settle over 15 metres of forward travel. Manual tilt takes priority. The upper steps part the two concrete leaves. Two vertical strips frame the sealed end of the airlock. The visitor can turn back toward the snow.
+
+## Now serving · Preserved hospital short (`?hospital`)
 
 Start with the ceiling low under the entrance. The central hall opens to 11.53 m above the floor. Keep the side stairs under lower concrete canopies. The ceiling ribs and upper fins frame a single amber queue board. The warm light cuts across the cold stair strips. One 512-pixel shadow map captures the fixed architectural shadows when the lobby becomes active. Performance mode disables shadows.
 
@@ -18,7 +22,7 @@ Keep that explanation in the design notes. Let the empty room, the misplaced cha
 
 ### Winter forecourt
 
-Snow blankets the courtyard. Keep the centre shallow, with wind-shaped ridges near the bollards and perimeter. Carry snow over the treads, low walls, lintel and parapets. End the snow at the outer face of the sliding slabs. Use the wall concrete on exposed risers and ledges, with a narrow band of salt at the base of the retaining walls. Keep falling flakes sparse and stop them at the canopy. Use exponential fog at 0.019 density and match the clear colour to RGB (0.08, 0.12, 0.14). Keep the distant cooling towers, elevated links and stepped roofs in silhouette with a few red mast lights. A diagonal blue-grey key casts hard shadows across the fins and snow. The cross traces pulse gently in cool white. A single input-sensitive glance lifts toward the cross on approach.
+Snow blankets the courtyard. Keep the centre shallow, with wind-shaped ridges near the bollards and perimeter. Carry snow over the treads, low walls, lintel and parapets. End the snow at the outer face of the sliding slabs. Use the wall concrete on exposed risers and ledges, with a narrow band of salt at the base of the retaining walls. Keep falling flakes sparse and stop them at the canopy. Blend a broad drift sample with finer rotated grain. Linear mist starts at 5 m and reaches the clear colour at 48 m, RGB (0.06, 0.085, 0.10). Keep the distant cooling towers, elevated links and stepped roofs in silhouette with a few red mast lights. A diagonal blue-grey key casts hard shadows across the fins and snow. The cross traces pulse gently in cool white. Use 0.18 sky fill and a 0.45 directional key.
 
 From the road the Clinic reads as a Winnipeg civic building from the 1970s. Square parapets step down from a central cross bay to two wings. Keep the short mechanical penthouses, louvered intakes and roof curbs visible between the upper piers. Deeply finned concrete piers stand proud of deep, dark vertical recesses. The split-circuit cross sits against four concrete panels 10.65 m above the landing.
 
@@ -79,7 +83,7 @@ Pale ground under a dead black sky. Distant obelisks interrupt the horizon. Pair
 
 - Keep the frame rate visible in Settings. Performance mode bypasses shadow, normal and gloss passes while preserving the selected render lines, bloom, ACES and dithering. Keep the indoor monitors and terminal prompts readable in both modes.
 
-- Use W/S travel, A/D turn, Q/E pitch, F or contextual touch. Drag to look with a mouse or touch. Start level and add a small pitch offset from actual ascent or descent. Ease that offset away on landings and during manual tilt. Guide the eye once at the intake tree, gallery edge, displaced chair, furnace reveal and winch release. Apply eased offsets to the view only. Walking attenuates the pull. Turning, looking or starting a new movement cancels it. Head input takes priority during the descent. Respect reduced motion and avoid strobes.
+- Use W/S travel, A/D turn, Q/E pitch, F or contextual touch. Drag to look with a mouse or touch. Start facing slightly up and add a small pitch offset from actual ascent or descent. Ease that offset away on landings and during manual tilt. Guide the eye once at the intake tree, gallery edge, displaced chair, furnace reveal and winch release. Apply eased offsets to the view only. Walking attenuates the pull. Turning, looking or starting a new movement cancels it. Head input takes priority during the descent. Respect reduced motion and avoid strobes.
 - Model the silhouette. Use sweeping cast ribs, curved gallery fascias, recessed console glass, flanged columns, diagonal braces, flared hoppers, furnace collars, hoists and opposed toothed drums. Paint seams, tie holes, rivets, grate perforations, rust trails and hazard stripes into UV-tiled maps. No glass-block walls, pixel DNA badges or glowing floor veins.
 - Keep CRT logs, vector ECG/EEG traces, relay diagrams and scanlines readable at 300 lines. Use nearest sampling and restrained bloom. The default five-bit Bayer strength is 1.0. Keep the menu controls live. Offer 300p, 480p, 540p and 1080p alongside the continuous render-line slider. Start at 480 lines. Cap rendering at the viewport height and use pixelated canvas upscaling.
 - Preserve dark vaults without losing stair edges or controls. Widen source falloff and use restrained bounce on the walls and overhead ironwork. Let the hot metal contrast with cool steel. No faceted beam meshes. Preserve the much darker Core and the inverted salt horizon.

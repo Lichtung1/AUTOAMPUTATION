@@ -214,3 +214,9 @@ Keep the display shaders, selected line count and nearest sampling. Performance 
 - Keep the old drain meshes buried in the Blender source and omit them from export. Use independent snow caps and preserve the original walk bounds. Keep the last 1.13 m of sheltered threshold dry.
 - Camera tilt follows measured height change and never writes into manual aim. Ignore recent manual tilt for automatic movement assistance and disable the bias under reduced motion. Keep the existing one-shot story cues.
 - Scope the cheaper material variants and the fog change to the exterior. The architectural shadow map excludes snow from its caster list to avoid self-shadowing across overlapping snow surfaces.
+
+## Exterior opening
+
+Treat the reset as reversible. Keep the original interior collections and routes. In the default build use a short, sealed vestibule on the existing approach floor, with a solid stop 0.25 m ahead of its back wall. Keep the exterior slabs open so the player can return to the courtyard. No interaction prompts or automatic restart.
+
+Only the district changes scale and placement to fit the 48 m fog limit. The facade, blades and sloping wings keep their original geometry. Two rotated scales of the existing drift texture share one sampler. Keep the requested 1.0 dithering and 480-line startup preset.

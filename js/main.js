@@ -1,6 +1,7 @@
 const data=ASSETS.data,game={time:0};
 async function build(g,id){
   g.short=!params.has("archive");
+  g.opening=g.short&&!params.has("hospital");
   if(g.short)id="exterior";
   g.scene=new B.Scene(g.engine);
   // Interactions use proximity. Pointer drags never need triangle picking.
@@ -29,11 +30,13 @@ async function build(g,id){
   film(g);
   printPass(g);
   await hospital(g);
-  detailsFor(g);
-  displays(g);
-  accessPanels(g);
+  if(!g.opening){
+    detailsFor(g);
+    displays(g);
+    accessPanels(g);
+  }
   lighting(g);
-  g.signals();
+  g.signals?.();
   atmosphere(g);
 }
 function tick(g,dt,present=true){
@@ -44,11 +47,16 @@ function tick(g,dt,present=true){
   if(!g.finale&&(!g.cut||g.cut.moved))walk(g,dt);
   follow(g,0);
   accessStep(g,dt);
-  story(g,dt);
+  if(g.opening)SOUND.tick(g.player.position,0,g.yaw);
+  else story(g,dt);
+  if(!g.dismissed&&(g.time>5||g.phase>0)){
+    g.dismissed=true;
+    $("#intro")?.classList.add("dismissed");
+  }
   if(!g.short)machinery(g,dt);
   guideView(g,dt);
   if(present){
-    g.signals();
+    g.signals?.();
     atmosphere(g);
   }
 }

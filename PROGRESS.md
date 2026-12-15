@@ -1,6 +1,14 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Snow and camera movement
+## Current build · Exterior opening
+
+The default walk ends inside a closed airlock. Only the approach GLB streams over HTTP. The shared entry floor remains active, while the lobby, inner doors, relay panels, room lighting and story triggers are inactive. The old hospital short and full game remain accessible with `?hospital` and `?archive`.
+
+The opening title fades on movement or after five seconds. The camera starts at −0.16 radians and eases toward level as the visitor approaches. The courtyard uses linear 5–48 m fog, darker slate lighting and two snow sampling scales. District setbacks, roof plants, masts and narrow windows sit inside the shorter visibility range.
+
+Headless Chrome reached the airlock on desktop and an emulated landscape phone with one model request and no console errors. Checked the approach, treads and doorway at 1920 × 1080. The archived route reached the Horizon. Blender verified 222 exterior blades, and all non-approach GLBs are byte-identical to the preceding build.
+
+## Earlier build · Snow and camera movement
 
 A continuous snow bed covers the drains and rises around the bollards. Snow caps sit above the steps, ledges and exposed flat roofs. The approach uses cold blue-grey fog, a shadow map for the architecture and a snow surface that only receives shadows. Dithering starts at 1.0 and resolution at 480 lines.
 

@@ -24,7 +24,6 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
   background:radial-gradient(ellipse at 44% 51%,#101719,#080c0e 70%);
   color:#dad8cb;text-align:center;
 }
-.card .title{transform:translateY(-3vh)}
 .card small{font:10px monospace;letter-spacing:.45em;padding-left:.45em;color:#8e9b99}
 .card h1,.card h2{
   font:400 clamp(16px,min(4vw,8vh),48px)/1.3 ui-monospace,monospace;
@@ -93,3 +92,14 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 #presets{display:flex;gap:5px;align-items:center;justify-content:flex-end}
 #presets button{padding:6px 9px;border:1px solid #465957;min-height:34px}
 #presets button[aria-pressed=true]{background:#a0cabb;color:#12201e;text-shadow:none}
+
+#intro{
+  position:fixed;bottom:7vh;left:5vw;right:5vw;z-index:5;pointer-events:none;
+  color:#f3fafb;text-shadow:0 1px 4px #020709,0 0 12px #020709;
+  transition:opacity .85s ease;
+}
+#intro h1{margin:0;font:700 clamp(18px,2.2vw,36px)/1.2 "Courier New",monospace;letter-spacing:.06em}
+#intro p{margin:.65em 0 0;color:#bcd3d7;font:500 clamp(9px,.95vw,14px)/1.5 system-ui,sans-serif;letter-spacing:.15em}
+#intro.dismissed,#load.failed~#intro{opacity:0}
+@media(prefers-reduced-motion:reduce){#intro{transition:none}}
+#load #begin{bottom:46vh}

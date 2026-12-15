@@ -22,10 +22,71 @@ function film(g){
 
 function lighting(g){
   const s=g.scene,dir=new V(.46,-1,.38).normalize();
-  s.fogMode=B.Scene.FOGMODE_EXP2;
+  s.fogMode=B.Scene.FOGMODE_LINEAR;
+  s.fogStart=5;s.fogEnd=48;
   s.fogDensity=.032;
-  g.courtFog=new B.Color3(.08,.12,.14);
+  g.courtFog=new B.Color3(.06,.085,.10);
   s.fogColor=g.courtFog.clone();
+  const street=g.streetMeshes;
+  if(!g.opening)roomLighting(g,dir,street);
+  const fill=new B.HemisphericLight("Court bounce",V.Up(),s);
+  fill.groundColor.set(.19,.2,.22);
+  fill.diffuse.set(.82,.89,.97);
+  fill.intensity=.18;
+  const axis=new V(.67,-.92,.79).normalize();
+  const moon=new B.DirectionalLight("Court moon",axis,s);
+  moon.position=new V(0,5,-22).subtract(axis.scale(45));
+  moon.diffuse.set(.73,.84,.98);
+  moon.intensity=.45;
+  moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
+  const hard=g.courtShadows=new B.ShadowGenerator(1024,moon);
+  hard.bias=.00085;hard.normalBias=.038;
+  hard.setDarkness(.28);
+  const depth=hard.getShadowMap();
+  depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
+  depth.refreshRate=0;
+  const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
+  threshold.diffuse.set(.82,.9,.97);
+  threshold.intensity=.68;
+  threshold.range=5.8;
+  for(const light of [fill,moon,threshold]){
+    light.includedOnlyMeshes=street.slice();
+    light.specular.setAll(0);
+  }
+  flurry(g);
+  if(g.opening){
+    const strip=new B.PointLight("Airlock strip",new V(0,3.8,-11.7),s);
+    strip.includedOnlyMeshes=street.filter(m=>/^approach_(airlock|lobby)_/.test(m.name));
+    strip.diffuse.set(.72,.86,.96);
+    strip.specular.setAll(0);
+    strip.intensity=.86;
+    strip.range=6;
+    return;
+  }
+  airVolume(g);
+  if(!g.short)vapor(g);
+  else g.steam=()=>{};
+  if(g.short){
+    // A fixed source behind the fins. Cache only static geometry on the first lobby frame.
+    const key=g.lantern=new B.SpotLight("Lantern",new V(-4.7,10.35,-5.8),
+      new V(.57,-1,.24).normalize(),1.85,2,s);
+    key.excludedMeshes=street.slice();
+    key.diffuse.set(1,.74,.45);
+    key.specular.setAll(0);
+    key.intensity=2.45;
+    key.range=19;
+    key.shadowMinZ=.3;key.shadowMaxZ=21;
+    key.setEnabled(false);
+    const shade=new B.ShadowGenerator(512,key);
+    shade.usePercentageCloserFiltering=true;
+    shade.filteringQuality=B.ShadowGenerator.QUALITY_LOW;
+    shade.bias=.0004;shade.normalBias=.03;
+    shade.setDarkness(.28);
+    shade.getShadowMap().refreshRate=0;
+  }
+}
+function roomLighting(g,dir,street){
+  const s=g.scene;
   g.kit={direction:dir,light:"#8faee2",fill:.43,power:.67};
   const sun=g.day=new B.DirectionalLight("winter",dir,s);
   sun.position=new V(0,0,26).subtract(dir.scale(89));
@@ -53,55 +114,7 @@ function lighting(g){
   }
   for(const l of g.sources)l.zone=zoneFor(g,l.pos.y,l.pos.z);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
-  // Restrict the courtyard rig to the exterior batches, including the moving shutters.
-  const street=g.streetMeshes;
   for(const light of [sun,sky,...g.pools])light.excludedMeshes=street.slice();
-  const fill=new B.HemisphericLight("Court bounce",V.Up(),s);
-  fill.groundColor.set(.19,.2,.22);
-  fill.diffuse.set(.82,.89,.97);
-  fill.intensity=.3;
-  const axis=new V(.67,-.92,.79).normalize();
-  const moon=new B.DirectionalLight("Court moon",axis,s);
-  moon.position=new V(0,5,-22).subtract(axis.scale(45));
-  moon.diffuse.set(.73,.84,.98);
-  moon.intensity=.85;
-  moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
-  const hard=g.courtShadows=new B.ShadowGenerator(1024,moon);
-  hard.bias=.00085;hard.normalBias=.038;
-  hard.setDarkness(.28);
-  const depth=hard.getShadowMap();
-  depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
-  depth.refreshRate=0;
-  const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
-  threshold.diffuse.set(.82,.9,.97);
-  threshold.intensity=.68;
-  threshold.range=5.8;
-  for(const light of [fill,moon,threshold]){
-    light.includedOnlyMeshes=street.slice();
-    light.specular.setAll(0);
-  }
-  airVolume(g);
-  flurry(g);
-  if(!g.short)vapor(g);
-  else g.steam=()=>{};
-  if(g.short){
-    // A fixed source behind the fins. Cache only static geometry on the first lobby frame.
-    const key=g.lantern=new B.SpotLight("Lantern",new V(-4.7,10.35,-5.8),
-      new V(.57,-1,.24).normalize(),1.85,2,s);
-    key.excludedMeshes=street.slice();
-    key.diffuse.set(1,.74,.45);
-    key.specular.setAll(0);
-    key.intensity=2.45;
-    key.range=19;
-    key.shadowMinZ=.3;key.shadowMaxZ=21;
-    key.setEnabled(false);
-    const shade=new B.ShadowGenerator(512,key);
-    shade.usePercentageCloserFiltering=true;
-    shade.filteringQuality=B.ShadowGenerator.QUALITY_LOW;
-    shade.bias=.0004;shade.normalBias=.03;
-    shade.setDarkness(.28);
-    shade.getShadowMap().refreshRate=0;
-  }
 }
 function airVolume(g){
   const dust=[],rng=TEX.rng(314);
@@ -152,14 +165,15 @@ function atmosphere(g){
   const processing=g.access.unlocked||p.y>3.2||p.z>2.9;
   for(const m of g.processingMeshes)m.isVisible=processing;
   // Keep the lobby shell, doors and physics independent of street visibility.
-  const street=p.z< -11.6||(!g.access.sealed&&Math.cos(g.yaw)<.94);
+  const street=g.opening||p.z< -11.6||(!g.access.sealed&&Math.cos(g.yaw)<.94);
   if(g.streetVisible!==street)for(const m of g.streetMeshes)m.isVisible=street;
   g.streetVisible=street;
   const outside=ease((-8-p.z)/6);
   s.fogDensity=end?.013:core?.019: .032+.004*outside;
   s.fogColor.set(.029*outside,.044*outside,.065*outside);
   // Blend back to the original room atmosphere over the slab threshold.
-  const court=ease((-12-p.z)/1.2);
+  const court=g.opening?1:ease((-12-p.z)/1.2);
+  s.fogMode=court===1?B.Scene.FOGMODE_LINEAR:B.Scene.FOGMODE_EXP2;
   if(court){
     s.fogDensity+=court*(.019-s.fogDensity);
     B.Color3.LerpToRef(s.fogColor,g.courtFog,court,s.fogColor);
@@ -170,6 +184,7 @@ function atmosphere(g){
     const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
     g.circuit.emissiveColor.set(.87*glow,1.1*glow,1.17*glow);
   }
+  if(g.opening){g.snow();return}
   const indoor=ease((p.z+14)/6);
   g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.465*outside;
   const hall=indoor*(1-ease((p.z-14)/6))*(g.id==="ward"?1:0);
@@ -277,19 +292,42 @@ function flurry(g){
     fragmentSource:`
       precision highp float;
       uniform vec3 fogTint;
-      uniform float density;
+      uniform vec2 fogRange;
       varying float depth;
       void main(){
-        float d=depth*density;
-        gl_FragColor=vec4(mix(fogTint,vec3(.64,.77,.85),exp(-d*d)),.53);
+        float visibility=clamp((fogRange.y-depth)/(fogRange.y-fogRange.x),0.,1.);
+        gl_FragColor=vec4(mix(fogTint,vec3(.64,.77,.85),visibility),.53);
       }`
-  },{attributes:["position","uv","velocity"],uniforms:["view","projection","elapsed","fogTint","density"],needAlphaBlending:true});
+  },{attributes:["position","uv","velocity"],uniforms:["view","projection","elapsed","fogTint","fogRange"],needAlphaBlending:true});
   mesh.layerMask=1;
   mesh.alwaysSelectAsActiveMesh=true;
   mesh.isPickable=false;
 
   mat.backFaceCulling=false;
   mat.disableDepthWrite=true;
+  const sky=g.opening?null:winterSky(g);
+  const count=1550,points=[],corners=[],speeds=[],indices=[];
+  for(let i=0;i<count;i++){
+    const x=rng()*32-16,y=rng()*16,z=-16.2-rng()*27,v=.65+rng()*.67,r=.009+.018*rng();
+    for(let j=0;j<4;j++){points.push(x,y,z);speeds.push(v)}
+    corners.push(-r,0,0,-r,r,0,0,r);
+    const k=i*4;
+    indices.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  mat.setVector2("fogRange",new B.Vector2(g.scene.fogStart,g.scene.fogEnd));
+  mesh.setVerticesData("position",points);
+  mesh.setVerticesData("uv",corners);
+  mesh.setVerticesData("velocity",speeds,false,1);
+  mesh.setIndices(indices);
+  g.snow=()=>{
+    sky?.setEnabled(g.streetVisible&&(g.id==="exterior"||g.id==="ward"));
+    const active=g.id==="exterior"&&options.motion;
+    mesh.setEnabled(active);
+    if(active)mat.setFloat("elapsed",g.time).setColor3("fogTint",g.scene.fogColor);
+  };
+}
+
+function winterSky(g){
   // A stationary sky texture keeps the stars distinct from falling snow.
   const sky=B.MeshBuilder.CreateSphere("winter sky",{diameter:232,segments:24},g.scene);
   sky.position.z=-29;
@@ -309,22 +347,5 @@ function flurry(g){
     }
   }
   night.emissiveTexture=surfaceMap(g,map,n);
-  const count=1550,points=[],corners=[],speeds=[],indices=[];
-  for(let i=0;i<count;i++){
-    const x=rng()*32-16,y=rng()*16,z=-16.2-rng()*27,v=.65+rng()*.67,r=.009+.018*rng();
-    for(let j=0;j<4;j++){points.push(x,y,z);speeds.push(v)}
-    corners.push(-r,0,0,-r,r,0,0,r);
-    const k=i*4;
-    indices.push(k,k+1,k+2,k,k+2,k+3);
-  }
-  mesh.setVerticesData("position",points);
-  mesh.setVerticesData("uv",corners);
-  mesh.setVerticesData("velocity",speeds,false,1);
-  mesh.setIndices(indices);
-  g.snow=()=>{
-    sky.setEnabled(g.streetVisible&&(g.id==="exterior"||g.id==="ward"));
-    const active=g.id==="exterior"&&options.motion;
-    mesh.setEnabled(active);
-    if(active)mat.setFloat("elapsed",g.time).setColor3("fogTint",g.scene.fogColor).setFloat("density",g.scene.fogDensity);
-  };
+  return sky;
 }

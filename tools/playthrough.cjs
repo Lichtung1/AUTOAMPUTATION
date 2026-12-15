@@ -24,10 +24,11 @@ async function visit(browser){
   page.on("request",r=>{if(r.url().endsWith(".glb"))requests.push(r.url().split("/").pop())});
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
-  const short=!process.env.ARCHIVE;
-  await page.goto("http://127.0.0.1:"+server.address().port+(short?"/":"/?archive"));
+  const short=!process.env.ARCHIVE,opening=short&&!process.env.HOSPITAL;
+  await page.goto("http://127.0.0.1:"+server.address().port+(opening?"/":short?"/?hospital":"/?archive"));
   await page.locator("#begin").click();
-  await page.waitForFunction(()=>!BOOT.waiting,null,{timeout:120000});
+  await page.waitForFunction(()=>!BOOT.waiting||document.querySelector("#load.failed"),null,{timeout:120000});
+  assert.deepEqual(errors,[]);
   await page.evaluate(()=>{
     game.engine.stopRenderLoop();
   });
@@ -46,7 +47,7 @@ async function visit(browser){
   const wait=t=>page.evaluate(t=>{
     for(let i=0;i<Math.round(t*60);i++){
       tick(game,1/60);
-      if(game.stairPitch>.09)window.descending=true;
+      if(game.stairPitch>.025)window.descending=true;
     }
   },t);
   async function key(k,t){
@@ -76,14 +77,14 @@ async function visit(browser){
   }
   await page.locator("#load").waitFor({state:"hidden"});
   await shot("00-default");
-  assert(await page.evaluate(()=>game.camera.rotation.x===0&&game.prefs.strength===1));
+  assert(await page.evaluate(()=>game.camera.rotation.x===-.16&&game.prefs.strength===1));
   if(!phone){
     await page.mouse.move(750,320);await page.mouse.down();
     await page.mouse.move(750,200,{steps:12});await wait(.4);
     assert(await page.evaluate(()=>game.camera.rotation.x<-.3));
     await shot("00-look");
     await page.mouse.move(750,320,{steps:12});await page.mouse.up();await wait(.6);
-    assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x)<.002));
+    assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x+.16)<.002));
   }
   if(!phone){
     await page.setViewportSize({width:1600,height:900});
@@ -121,11 +122,12 @@ async function visit(browser){
   }
   await face(0);await shot("00-crown");
   await page.evaluate(()=>game.zones.Zone1_Intake.loading);
-  assert.deepEqual(requests,["w_approach.glb","w_intake.glb"]);
+  assert.deepEqual(requests,opening?["w_approach.glb"]:["w_approach.glb","w_intake.glb"]);
   await go(-9,-20);await face(.74);await key("q",.23);await shot("00-buttress");
   await go(-3.7,-19.6);await face(-.56);await shot("00-fins");await key("e",.23);
   await go(0,-20);await face(0);await shot("00-steps");
-  assert(await page.evaluate(()=>game.slabGap===0));
+  assert(await page.evaluate(()=>game.slabGap===0&&document.querySelector("#intro").classList.contains("dismissed")));
+  if(phone)assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x)<.01));
   await go(0,-16.55);await shot("00-parting");
   assert(await page.evaluate(()=>game.stairPitch<-.009));
   assert(await page.evaluate(()=>game.slabGap>0&&game.slabGap<2.3));
@@ -133,6 +135,16 @@ async function visit(browser){
   await key("e",.23);await go(0,-12.6);await shot("00-open");
   assert(await page.evaluate(()=>game.slabGap>=2.3));
   await go(0,-10);await wait(.44);await shot("00-lobby");
+  if(opening){
+    await face(0);await key("w",2);
+    assert(await page.evaluate(()=>game.player.position.z<=-8.94&&game.player.position.z> -9.1&&
+      game.scene.fogMode===B.Scene.FOGMODE_LINEAR&&game.streetMeshes.every(m=>m.material.fogEnabled)&&
+      !game.zones.Zone1_Intake.loading&&game.access.start===undefined));
+    await face(Math.PI);await shot("00-return");
+    assert.deepEqual(requests,["w_approach.glb"]);
+    console.log("Airlock reached. Exterior only.",requests);
+    return;
+  }
   if(short)assert(await page.evaluate(()=>game.lantern.getShadowGenerator().getShadowMap().renderList.length>0));
   await face(-.88);await shot("00-stair");
   await face(.88);await shot("00-east");

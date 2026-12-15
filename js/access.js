@@ -78,6 +78,7 @@ function accessStep(g,dt){
     g.slabGap=2.4*ease((g.time-g.slabStart)/2.5);
     for(const [side,slab] of g.slabs)slab.position.x=side*g.slabGap;
   }
+  if(g.opening)return;
   if(!g.zones.Zone1_Intake.loading&&p.z> -30)g.activate("Zone1_Intake");
   if(g.clinic===2&&!g.zones.Zone2.loading)g.activate("Zone2");
   if(g.foundry===3&&!g.zones.Zone3.loading)g.activate("Zone3");
