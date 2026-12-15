@@ -27,15 +27,8 @@ async function hospital(g){
     const m=g.inks[key]=new B.StandardMaterial(key,scene);
     m.maxSimultaneousLights=6;
     function map(channel){
-      // Basalt is the district shell. Reuse the four pour bands of the
-      // hospital concrete with a separate mip chain for distant facades.
-      const districtWall=key==="basalt"&&channel==="albedo";
-      const source=(districtWall?"shear":key)+"_"+channel;
-      const tex=new B.Texture(ASSETS.textures[source],scene,!districtWall,false,
-        districtWall?B.Texture.TRILINEAR_SAMPLINGMODE:B.Texture.NEAREST_SAMPLINGMODE,
-        null,()=>BOOT.fail(Error(source)));
-      // Most district faces span 2.3 m per UV repeat. Aim for 1 m per pour.
-      if(districtWall)tex.uScale=tex.vScale=2.3/4;
+      const tex=new B.Texture(ASSETS.textures[key+"_"+channel],scene,true,false,
+        B.Texture.NEAREST_SAMPLINGMODE,null,()=>BOOT.fail(Error(key+" "+channel)));
       tex.anisotropicFilteringLevel=1;
       tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
       tex.gammaSpace=channel==="albedo";
@@ -99,6 +92,7 @@ async function hospital(g){
   root.scaling.set(1,1,-1);
   container.addAllToScene();
   for(const mesh of meshes){
+    if(mesh.name.startsWith("approach_district_")){mesh.dispose();continue}
     const key=mesh.name.split("_").pop();
     if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
     // The shared export includes inner doors and walls beyond the sealed airlock.
@@ -118,28 +112,17 @@ async function hospital(g){
     mesh.computeWorldMatrix(true);
     mesh.layerMask=1;
     const section=mesh.name.split("_")[1];
-    const district=section==="district",pulse=section==="pulse";
+    const pulse=section==="pulse";
     const slab=section==="slabW"||section==="slabE";
     g.streetMeshes.push(mesh);
-    mesh.receiveShadows=!district&&!pulse;
-    if(pulse||district||slab){
+    mesh.receiveShadows=!pulse;
+    if(pulse||slab){
       const mat=mesh.material=mesh.material.clone(section+" "+key);
       if(slab){
         if(key==="shear")mat.diffuseTexture.level=1.88;
       }else if(pulse){
         g.circuit=mat;
         mat.fogEnabled=true;
-      }else if(key==="lamp"){
-        mat.emissiveColor.set(.74,.84,.86);
-      }else if(key==="amber"){
-        // Keep these few sub-metre markers legible after five-bit quantization.
-        mat.fogEnabled=true;
-        mat.emissiveColor.set(.47,.065,.028);
-      }else{
-        // Cool the warmer cast concrete and leave more form to the moon.
-        mat.diffuseColor.set(.63,.74,.91);
-        mat.emissiveColor.set(.39,.49,.63);
-        mat.specularColor.setAll(0);
       }
     }
     if(!pulse&&!mesh.material.disableLighting){
@@ -158,5 +141,6 @@ async function hospital(g){
     else mesh.freezeWorldMatrix();
     mesh.isPickable=false;
   }
+  buildDistrict(g);
   for(const mat of container.materials)mat.dispose();
 }
