@@ -1,5 +1,7 @@
 const data=ASSETS.data,game={time:0};
 async function build(g,id){
+  g.short=!params.has("archive");
+  if(g.short)id="exterior";
   g.scene=new B.Scene(g.engine);
   g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
   g.player=new B.TransformNode("listener",g.scene);
@@ -31,13 +33,13 @@ async function build(g,id){
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
   g.time+=dt;
-  turn(g,dt);
+  if(!g.finale)turn(g,dt);
   follow(g,dt);
-  if(!g.cut||g.cut.moved)walk(g,dt);
+  if(!g.finale&&(!g.cut||g.cut.moved))walk(g,dt);
   follow(g,0);
   accessStep(g,dt);
   story(g,dt);
-  machinery(g,dt);
+  if(!g.short)machinery(g,dt);
   guideView(g,dt);
   if(present){
     g.signals();
@@ -53,10 +55,10 @@ function start(g){
   function resize(){
     if(innerHeight>=innerWidth)release();
     PS1.lines=g.prefs.scale;
-    const [width]=ps1Size(innerWidth/innerHeight);
+    const [width,height]=ps1Size(innerWidth/innerHeight);
     // At most two internal pixels per CSS pixel, independent of device DPR.
     engine.setHardwareScalingLevel(Math.max(.5,innerWidth/width));
-    engine.resize();
+    engine.setSize(Math.min(width,2*innerWidth),Math.min(height,2*innerHeight));
   }
   g.resize=resize;
   addEventListener("resize",resize);

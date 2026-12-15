@@ -1,6 +1,14 @@
 # MOYAMOYA / 04
 
-## Helpless witnessing
+## Now serving · Default hospital short
+
+Start with the ceiling low under the entrance. The central hall opens to 11.53 m above the floor. Keep the side stairs under lower concrete canopies. The ceiling ribs and upper fins frame a single amber queue board. The warm light cuts across the cold stair strips. One 512-pixel shadow map captures the fixed architectural shadows when the lobby becomes active. Performance mode disables shadows.
+
+Two Winnipeg interiors informed the staging. At [Centennial Concert Hall](https://winnipegarchitecture.ca/places/centennial-concert-hall/), three-storey windows light stairs that appear to float. At the [Royal Manitoba Theatre Centre](https://www.parks.canada.ca/culture/designation/lieu-site/royal-manitoba-theatre-centre), viewers can glimpse activity behind the curtain. Here the visitor sees the tray from a balcony before standing beside it.
+
+Frame the approach in landscape. A chime draws the eye up toward 04. The second camera cue follows the specimen down. Let a turn or drag interrupt either shot. Reduced motion leaves the framing to the visitor. No action depends on pitch.
+
+### Original full route · Story background
 
 The patient can supply power, move a bridge and open a door. Nothing they do changes what the institute records. By the time they pull themselves onto the first gantry, the organic body has been processed. A residual scan remembers the strain of climbing. Inside this failing simulation, the same waiting chair turns up where nobody could sit.
 
@@ -28,13 +36,17 @@ Walk straight from **01 // FORECOURT** through the open MOYAMOYA / 04 portico. T
 
 Close-set solid concrete fins repeat about every 20 cm on the entrance and wing piers, with a 31 cm projection. The four sweeping buttresses carry radial fins at roughly the same pitch. Keep the cast concrete chalk white, with a cool grey falloff under the night lighting. Preserve the indoor finish. The lobby, stair stringers, security wall and processing hall retain their broader blades with 40 to 60 cm clear gaps. The sides of each blade carry the same four-metre concrete repeat as the face. Cold suspended strips pick out the balcony and stair edges.
 
-Approach the center window between the two override stations and look down. Entering the viewing bay triggers the chute once, independent of camera pitch. Two slow amber pulses mark the opening. Reduced motion gives a steady warning. A strapped specimen falls onto the receiving tray with a heavy impact and remains there.
+Approach the center window between the two override stations. Entering the viewing bay triggers the chute once, independent of camera pitch. Two slow amber pulses mark the opening. Reduced motion gives a steady warning. A strapped specimen falls onto the receiving tray with a heavy impact and remains there.
 
-After impact, face either station and press F or tap Override Intake. Both stations share one relay. The inner leaves retract into the blast wall. Descend either stair and pass through the cleared opening. The doors seal after the visitor steps onto the processing floor. The exterior entrance stays open.
+In the short, station 03 belongs to a discharged patient. Station 04 matches the queue board. Press F or tap to admit the patient. Return downstairs to the same tray and confirm identity. Cut to black. Replay the first footsteps in the lobby as the board advances to 05. Hold until replay.
+
+### Archived route only · Append `?archive`
+
+In the longer game either relay works after impact. The inner leaves retract into the blast wall. Descend either stair and pass through the cleared opening. The doors seal after the visitor steps onto the processing floor. The exterior entrance stays open.
 
 ### Intake and procedure
 
-Power lines bow toward pale folded concrete. The split circuit cross over MOYAMOYA / 04 recurs on the branching intake column and down the transit vault. The desk log already reserves 05. Twin metal trenches carry tarnished copper and rubber past empty recovery bays. A direct sightline through the junction ends on a dormant operating table.
+The split circuit cross over MOYAMOYA / 04 recurs on the branching intake column and down the transit vault. The desk log already reserves 05. Twin metal trenches carry tarnished copper and rubber past empty recovery bays. A direct sightline through the junction ends on a dormant operating table.
 
 1. **West power bay.** Beyond Intake the gallery stairs and operating table are accessible before the power is on. The table stays inert. A dark relay diagram upstairs points back to the west bay. Face the terminal among the empty racks and press F or tap Route power. Only the first contact closes.
 2. **Observation Gallery.** Either staircase reaches the upper chord of the drum. Initialize the ring from the rail console. The overhead lenses gain light, the six monitors acquire a pulse and the machine starts humming. The view down lets the patient watch the empty table being prepared. Return by either flight. Approaching the active table commits the procedure.

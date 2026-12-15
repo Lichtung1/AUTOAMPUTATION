@@ -1,6 +1,14 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Dry concrete and buried service
+## Current build · Hospital short
+
+The default route uses the forecourt, raised lobby, deck and processing room. Match the overhead number and return to the same tray. The two camera cues and stair framing let the player finish without Q/E. The shadowed lobby uses a static 512² spotlight map. Keep the longer route available at `?archive` and the exact pre-cut build on `archive/full-route-5f56d52`.
+
+The browser check rejects the discharged number, releases the selected patient, witnesses the drop once and confirms identity. The HTTP route requested only approach and intake. Landscape emulation at 844 × 390 exercised taps at the relay and tray, with keyboard navigation. Use explicit render dimensions to avoid losing a line to rounding and cap 1080p at 780 lines on that viewport. Hardware FPS and physical phones remain unverified.
+
+The archived browser playthrough reached the Horizon. Facade geometry, local and HTTP rigs, CPU views, loading paths, audio and print checks passed. Local screenshots are in `.tmp/clinic-final/`, `.tmp/phone/` and `.tmp/legacy/`.
+
+## Previous build · Dry concrete and buried service
 
 The approach, steps and Clinic decks use matte jointed concrete. The portico has balanced fill. Removed the overhead feed, poles, floor bundles, glints and both mirror passes. The exterior GLB shrank from 3.49 MB to 1.76 MB.
 

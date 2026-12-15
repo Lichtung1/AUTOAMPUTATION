@@ -143,6 +143,7 @@ function glass(g,position,w,h,texture,depth,curve=0){
 function displays(g){
   const feeds={},screens=[],signs=[];
   for(const [x,y,z,rawKey,angle] of data.world.screen){
+    if(g.short&&(z>=20||y<0))continue;
     const [key,scaleStr]=rawKey.split(":");
     const scale=scaleStr?Number(scaleStr):1;
     const live=!!data.site.cameras[key];
@@ -161,7 +162,7 @@ function displays(g){
     panel.rotation.y=-angle;
     screens.push({panel,feed,live});
   }
-  for(const [x,y,z,key,angle] of data.site.windows){
+  for(const [x,y,z,key,angle] of g.short?[]:data.site.windows){
     const feed=feeds[key]=cctv(g,key);
     const panel=glass(g,new V(x,y,z),14,10.5,feed.texture,0);
     panel.rotation.y=angle;
@@ -173,6 +174,7 @@ function displays(g){
     screens.push({panel,feed,live:true});
   }
   for(const [x,y,z,label,angle] of data.world.sign){
+    if(g.short&&z>=20)continue;
     const board=plate(g,256);
     board.pixels.fill(0xff373f22);
     board.rect(0,0,10,256,0xff3863c0);
@@ -187,6 +189,7 @@ function displays(g){
   }
   const speakers=new Map();
   for(const [x,y,z] of data.world.speaker){
+    if(g.short&&z>=20)continue;
     const parent=zoneFor(g,y,z);
     if(!speakers.has(parent))speakers.set(parent,batch(g,details));
     speakers.get(parent).box("vent",x,y,z,.72,.44,.19);

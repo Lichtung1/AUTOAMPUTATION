@@ -64,6 +64,16 @@ function passage(g,dt){
   }
 }
 function story(g,dt){
+  if(g.short){
+    zone(g);
+    syncZones(g);
+    if(!intakeEnd(g)&&!accessPanel(g)){
+      g.requestRelay=false;
+      $("#operate").hidden=true;
+    }
+    SOUND.tick(g.player.position,0,g.yaw);
+    return;
+  }
   if(g.id==="pit")foundryStation(g);else panelState(g,dt);
   passage(g,dt);
   zone(g);

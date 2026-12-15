@@ -194,3 +194,10 @@ Keep the display shaders, selected line count and nearest sampling. Performance 
 - Treat the request for buried power as removing the pole assemblies, hardware and their four collision proxies. The moving bundles continued indoors, so remove them along their whole length. Keep fixed equipment connections inside.
 - Use a separate screed finish on the former wet Clinic decks and front steps, preserving UVs. Use dark basalt on the two planes below the Pit and Core. Keep the Horizon camera feeds independent of the removed reflections.
 - The opposing pier faces shared a finish. Center their fill light while retaining directional shading across the building.
+
+## Hospital short
+
+- End at the first tray. Reuse the lobby for the final shot so that the next number and the visitor’s recorded step rhythm close the scene.
+- Use a simple, recoverable number match. A wrong admission never repeats the drop or requires restarting.
+- Landscape preserves the two stair silhouettes and room for two thumbs. Framing cues steer the view while leaving movement independent. Preserve manual look and reduced motion.
+- Keep all seven exports and the full offline bundle for archival play. Only the first two GLBs are requested during a normal HTTP visit. The original Git branch preserves the exact preceding architecture.

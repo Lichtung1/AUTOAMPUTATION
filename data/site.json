@@ -716,5 +716,21 @@
     "window": "APPROACH THE CENTER WINDOW",
     "look": "LOOK DOWN AT THE TRAY",
     "relay": "USE EITHER WINDOW RELAY"
+  },
+  "intake": {
+    "call": "NOW SERVING",
+    "number": "04",
+    "next": "05",
+    "relays": [
+      "03",
+      "04"
+    ],
+    "denied": "DISCHARGED",
+    "match": "MATCH YOUR NUMBER",
+    "select": "F  /  ADMIT",
+    "confirm": "F  /  CONFIRM IDENTITY",
+    "replay": "F  /  START AGAIN",
+    "stairs": "OBSERVATION  /  STAIRS ON BOTH SIDES",
+    "window": "STAND AT THE CENTER WINDOW"
   }
 }

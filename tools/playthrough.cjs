@@ -16,12 +16,16 @@ const server=http.createServer((req,res)=>{
   fs.createReadStream(path.join(root,name)).on("error",()=>{res.statusCode=404;res.end()}).pipe(res);
 });
 async function visit(browser){
-  const page=await browser.newPage({viewport:{width:1080,height:540}});
+  const phone=!!process.env.PHONE;
+  const page=await browser.newPage(phone
+    ?{viewport:{width:844,height:390},isMobile:true,hasTouch:true}
+    :{viewport:{width:1080,height:540}});
   const errors=[],requests=[];
   page.on("request",r=>{if(r.url().endsWith(".glb"))requests.push(r.url().split("/").pop())});
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
-  await page.goto("http://127.0.0.1:"+server.address().port+"/");
+  const short=!process.env.ARCHIVE;
+  await page.goto("http://127.0.0.1:"+server.address().port+(short?"/":"/?archive"));
   await page.locator("#begin").click();
   await page.waitForFunction(()=>!BOOT.waiting,null,{timeout:120000});
   await page.evaluate(()=>{
@@ -41,6 +45,7 @@ async function visit(browser){
   const pose=()=>page.evaluate(()=>[game.player.position.x,game.player.position.z,game.targetYaw]);
   const wait=t=>page.evaluate(t=>{for(let i=0;i<Math.round(t*60);i++)tick(game,1/60)},t);
   async function key(k,t){
+    if(short&&(k==="q"||k==="e"))return;
     await page.keyboard.down(k);await wait(t);await page.keyboard.up(k);
   }
   async function face(a){
@@ -60,13 +65,15 @@ async function visit(browser){
   async function station(name){
     await face(0);await shot(name);
     assert(await page.locator("#operate").isEnabled());
-    await key("f",.1);await wait(1.5);
+    if(phone)await page.locator("#operate").tap();
+    else await key("f",.1);
+    await wait(1.5);
   }
   await page.evaluate(()=>{
     document.querySelector("#configure").click();
     for(const n of [300,480,1080,540]){
       document.querySelector('[data-lines="'+n+'"]').click();
-      if(game.engine.getRenderHeight()!==n)throw Error("Unexpected height "+game.engine.getRenderHeight());
+      if(game.engine.getRenderHeight()!==Math.min(n,innerHeight*2))throw Error("Unexpected height "+game.engine.getRenderHeight());
     }
     const fast=document.querySelector("#fast");
     for(const enabled of [true,false]){
@@ -95,7 +102,9 @@ async function visit(browser){
   await go(0,-20);await face(0);await shot("00-steps");
   await go(0,-15.6);await shot("00-porch");
   await key("e",.23);await go(0,-12.6);await shot("00-open");
-  await go(0,-10);await shot("00-lobby");await face(-.88);await shot("00-stair");
+  await go(0,-10);await wait(.44);await shot("00-lobby");
+  if(short)assert(await page.evaluate(()=>game.lantern.getShadowGenerator().getShadowMap().renderList.length>0));
+  await face(-.88);await shot("00-stair");
   await face(.88);await shot("00-east");
   await go(0,-3);await shot("00-security");await key("w",2.4);
   assert((await pose())[1]<2.46&&!await page.evaluate(()=>game.access.unlocked));
@@ -113,14 +122,32 @@ async function visit(browser){
   await shot("00-drop");
   await wait(1.35);await shot("00-tray");
   assert(await page.evaluate(()=>game.access.landed&&!game.access.unlocked));
-  await key("q",1.04);await go(0,1.6,true);await go(2.95,1.65);await station("00-override");
-  await page.evaluate(()=>game.procedureLoad);
+  await key("q",1.04);await go(0,1.6,true);
+  if(short){
+    await go(-2.95,1.65);await face(0);await shot("00-other");
+    await key("f",.1);await wait(.4);
+    assert(await page.evaluate(()=>!game.access.unlocked&&game.access.rejectUntil!==undefined));
+    await shot("00-denied");
+  }
+  await go(2.95,1.65);await station("00-override");
+  if(!short)await page.evaluate(()=>game.procedureLoad);
   assert(await page.evaluate(()=>!game.zones.Zone2.ready));
   await wait(1.6);
   assert(await page.evaluate(()=>game.access.open===1&&game.machines.every(([key,m])=>!key.startsWith("entry")||Math.abs(m.position.x)>2.3)));
   await go(8.56,1.7);await go(8.56,-9.5);
   await go(0,-9.5);await face(0);await go(0,-3);await shot("01-sign");
   await go(0,3.85);await face(0);await shot("01-tree");
+  if(short){
+    await wait(2);
+    if(phone)await page.locator("#operate").tap();
+    else await page.locator("#operate").click();
+    await wait(3.1);await shot("01-next");
+    assert(await page.evaluate(()=>game.finale.called&&!game.procedureReady));
+    await wait(2);await shot("01-end");
+    assert.deepEqual(requests,["w_approach.glb","w_intake.glb"]);
+    console.log("Hospital complete",requests);
+    return;
+  }
   await go(4,3.85);await face(-.86);await key("q",.24);await shot("01-intake");
   await key("e",.24);
   await page.evaluate(()=>{document.querySelector('[data-lines="300"]').click()});

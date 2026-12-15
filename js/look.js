@@ -69,11 +69,30 @@ function lighting(g){
   cross.intensity=1.95;
   airVolume(g);
   flurry(g);
-  vapor(g);
+  if(!g.short)vapor(g);
+  else g.steam=()=>{};
+  if(g.short){
+    // A fixed source behind the fins. Cache only static geometry on the first lobby frame.
+    const key=g.lantern=new B.SpotLight("Lantern",new V(-4.7,10.35,-5.8),
+      new V(.57,-1,.24).normalize(),1.85,2,s);
+    key.diffuse.set(1,.74,.45);
+    key.specular.setAll(0);
+    key.intensity=2.45;
+    key.range=19;
+    key.shadowMinZ=.3;key.shadowMaxZ=21;
+    key.setEnabled(false);
+    const shade=new B.ShadowGenerator(512,key);
+    shade.usePercentageCloserFiltering=true;
+    shade.filteringQuality=B.ShadowGenerator.QUALITY_LOW;
+    shade.bias=.0004;shade.normalBias=.03;
+    shade.setDarkness(.28);
+    shade.getShadowMap().refreshRate=0;
+  }
 }
 function airVolume(g){
   const dust=[],rng=TEX.rng(314);
   for(const [x,y,z] of data.world.light){
+    if(g.short&&z>=20)continue;
     const bottom=y>7&&z>26&&z<50?5.4:0;
     for(let i=0;i<37;i++){
       const t=rng();
@@ -129,7 +148,19 @@ function atmosphere(g){
   const indoor=ease((p.z+14)/6);
   g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.465*outside;
   const hall=indoor*(1-ease((p.z-14)/6))*(g.id==="ward"?1:0);
-  g.kit.fill+=.39*hall;
+  g.kit.fill+=(g.short?.21:.39)*hall;
+  if(g.lantern){
+    const active=g.zones.Zone1_Intake.ready&&p.z> -15&&p.z<4&&!g.finale?.called;
+    if(active!==g.lantern.isEnabled()){
+      if(active){
+        const map=g.lantern.getShadowGenerator().getShadowMap();
+        map.renderList=g.building.filter(m=>m.name.startsWith("intake_")&&m.isWorldMatrixFrozen&&
+          ["shear","form","iron","steel"].includes(m.material.name));
+        map.resetRefreshCounter();
+      }
+      g.lantern.setEnabled(active);
+    }
+  }
   g.sky.intensity=g.kit.fill;
   const heat=g.ignition;
   if(g.lenses)g.lenses.emissiveColor.set(.044+2.3*heat,.061+2.54*heat,.065+2.4*heat);

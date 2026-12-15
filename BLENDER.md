@@ -14,6 +14,8 @@ Open **blender/world.blend** in Blender 4.0 or later with **textures/** beside *
 
 The Clinic and Pit physically overlap vertically. Both layers render as the hatch opens. Only the Core and Horizon use separated origins. X runs east, Y north and Z up. Game positions use east, height, north. Top-level collection names select render layers in js/world.js. Keep the original clinic loaded for the final cameras.
 
+The hospital short loads only approach and intake over HTTP. The raised lobby ceiling is in approach. The upper returns, fins, rafters, light strips and indicator frame are in intake. The live number face sits at game position (0, 7.93, −1.96). Keep the other collections in the master for the archived route.
+
 ## Editing
 
 Save changes directly in the blend. The historical construction script predates the Clinic refit. Keep world.blend as the master. To regenerate just the blades on the refitted master, run `blender -b blender/world.blend -noaudio --python-exit-code 1 -P blender/build_world.py -- --clinic-fins`. This replaces the marked fins. Run `blender -b blender/world.blend -noaudio --python-exit-code 1 -P blender/check_facade.py` before export. The theatre_moon batch contains the switchable lenses. Keep the power and gallery screen markers aligned with the console glass. Their positions also set interaction range. Keep one collection per mesh and one active UV map. Convert curves to meshes. The exporter evaluates modifiers, checks normals and groups static geometry by collection and finish. Identical positions share an index only where the normal and UV also agree. The bounds index stores half-open ranges for each collection in the walk, ramp and solid arrays. Geometry-only GLBs carry finish names. Babylon binds the maps. Add new missing texture sets with `python3 tools/finish_textures.py`. Existing maps are preserved.
@@ -40,12 +42,14 @@ HDR=1 RIG=http node tools/check.cjs
 VIEWS=1 HDR=1 node tools/check.cjs
 python3 tools/check_print.py
 node tools/playthrough.cjs
+PHONE=1 node tools/playthrough.cjs .tmp/phone
+ARCHIVE=1 node tools/playthrough.cjs .tmp/legacy
 ```
 
 The Blender source package needs the project checkout for embedding and runtime tests. Both launch modes use js/assets.js for textures and data. File URLs additionally use js/geometry.js for embedded GLBs. HTTP streams the GLBs relative to index.html. Keep both generated scripts and js/sizes.js with the exported models.
 
 The exterior loads first. Walking north past Y −30 loads Intake before reaching the portico. The override releases transit and theatre. The theatre relay prepares the Pit, the bulkhead prepares the Core and the Core approach prepares the Horizon. Only enabled zones supply walking bounds. Preserve the Clinic and Pit overlap during the descent and the Clinic render layer for the Horizon cameras.
 
-Jump with ?room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write .tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
+The NullEngine checks exercise the archived route. Jump with ?archive&room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write .tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
 
 The last check needs Node Playwright, its Chromium browser and loopback access. It starts a local HTTP server, holds the real keys and steps the simulation deterministically. Set CHROME to an installed Chrome executable if needed. It captures the deck sequence and zone transitions under .tmp/browser or a directory supplied as the first argument. Inspect the Clinic loop, hatch opening, slide, drums and rails, chair, kilns, deck, gate and shaft at actual resolution. Check frame pacing separately in normal real-time play.

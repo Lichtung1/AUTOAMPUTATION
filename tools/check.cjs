@@ -32,7 +32,7 @@ class TestAudio{
   createConvolver(){return audioNode()}
   createBuffer(n,len){return {getChannelData:()=>new Float32Array(len)}}
 }
-const ctx=vm.createContext({URL,Promise,btoa,atob,TextDecoder,TextEncoder,Uint8Array,Float32Array,ArrayBuffer,DataView,Uint16Array,Uint32Array,Math,AudioContext:TestAudio,BABYLON:{...B,Engine:HarnessEngine},performance,BOOT:{set(){},fail(e){throw e},done(){}},console,location:{protocol:"file:",search:process.env.QUERY||""},URLSearchParams,innerWidth:844,innerHeight:390,
+const ctx=vm.createContext({URL,Promise,btoa,atob,TextDecoder,TextEncoder,Uint8Array,Float32Array,ArrayBuffer,DataView,Uint16Array,Uint32Array,Math,AudioContext:TestAudio,BABYLON:{...B,Engine:HarnessEngine},performance,BOOT:{set(){},fail(e){throw e},done(){}},console,location:{protocol:"file:",search:(process.env.QUERY||"?")+"&archive"},URLSearchParams,innerWidth:844,innerHeight:390,
   document:{body:{appendChild(script){
     run(fs.readFileSync(script.src,"utf8"));
     script.onload();
