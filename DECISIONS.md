@@ -174,3 +174,9 @@ Keep one static batch per collection and finish. Never merge across a moving par
 - The approach model includes the lobby shell and closed blast leaves visible from spawn. Load the detailed Intake model on the approach at Y −30. Keep the procedure models behind the deck relay. The glass-side center bay triggers the fall without a pitch test, so a visitor using touch controls can see it. Use two slow amber pulses and a steady reduced-motion warning.
 - Recast the blades on the edited Blender master with the dedicated clinic-fins option. Preserve the four-metre shear finish and let the exporter combine static blades with their existing concrete batches. The processing wall has a continuous recessed backing across gaps between service panels.
 - Set the winter grade locally with exponential fog, diffuse fill and dimmer portal spill. Keep global exposure, the display shaders and later rooms unchanged. Widen the service block rows and stagger heights, setbacks and roof cores to give mist several depths to separate.
+
+## Night exterior with interior security
+
+The named image_1f6040.jpg was absent from the checkout. Use the saved Clinic night captures from the civic facade and first observation builds for contrast and spacing. Preserve the current 12 m lobby extension, distant service blocks and interior circulation. The narrower exterior rhythm supersedes the wide exterior blade spacing. Keep the larger indoor castings.
+
+Mount the diagnostic frame just beyond the fin tips. Seat the radial fins inside the battered wall and slope each top across its width using the welded shoulder profile. Keep the static shear batches, four-metre UV repeat and shared BETH maps. Apply the night tint to the approach material instance. The fixed stars use a separate random sequence from the snow.

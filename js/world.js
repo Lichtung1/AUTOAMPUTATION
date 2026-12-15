@@ -96,6 +96,11 @@ async function hospital(g){
       const key=mesh.name.split("_").pop();
       if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
       mesh.material=surface(key);
+      // Keep the cast-concrete maps and UVs. Only the street batch gets moonlight tint.
+      if(mesh.name==="approach_shear"){
+        mesh.material=mesh.material.clone(key);
+        mesh.material.diffuseColor.set(.74,.94,1.2);
+      }
       if(mesh.name==="theatre_moon")mesh.material=g.lenses=mesh.material.clone("procedure");
       mesh.receiveShadows=true;
       mesh.computeWorldMatrix(true);

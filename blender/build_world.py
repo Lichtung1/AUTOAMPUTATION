@@ -15,13 +15,15 @@ def clinic_fins():
             if obj.get('clinic_fin') or obj.name.startswith(('Cast blade', 'Hall return fin', 'Lower intake blade')):
                 bpy.data.objects.remove(obj, do_unlink=True)
 
-    def blade(collection, x, y, bottom, top, angle=0, width=.30, depth=.62, solid=False):
+    def blade(collection, x, y, bottom, top, angle=0, width=.30, depth=.62, solid=False, slope=0):
         # Local -Y points out of the wall. Unroll all six faces at 4 m per tile.
         mesh = bpy.data.meshes.new('Cast blade')
         vertices = [(u, v, z) for u, v in [(-width/2, -depth), (width/2, -depth),
                     (width/2, 0), (-width/2, 0)] for z in (0, top-bottom)]
         faces = [(0, 6, 4, 2), (1, 3, 5, 7)]
         faces.extend((i, (i+2)%8, (i+3)%8, i+1) for i in range(0, 8, 2))
+        # Match the shoulder tangent across each cap, with no stair steps.
+        vertices = [(u, v, z+slope*u if z else z) for u, v, z in vertices]
         mesh.from_pydata(vertices, [], faces)
         mesh.update()
         mesh.materials.append(bpy.data.materials['shear'])
@@ -30,7 +32,10 @@ def clinic_fins():
             for j in face.loop_indices:
                 u, v, z = vertices[mesh.loops[j].vertex_index]
                 a = v if abs(face.normal.x) > .5 else u
-                b = v if abs(face.normal.z) > .5 else z
+                if face.index == 1:
+                    a, b = u*math.hypot(1, slope), v
+                else:
+                    b = v if face.index == 0 else z
                 uv.data[j].uv = ((a+x+y)/4, (b+bottom)/4)
         obj = bpy.data.objects.new('Cast blade', mesh)
         collection.objects.link(obj)
@@ -42,42 +47,44 @@ def clinic_fins():
         if solid:
             obj['role'] = 'solid'
 
+    # Mount the diagnostic frame on the ribs instead of interrupting the casting.
+    for key, front in [('Diagnostic frame east', -16.98), ('Diagnostic bezel east', -17.0),
+                       ('sign XRAY:CRANIUM', -17.01)]:
+        frame = approach.objects[key]
+        frame.location.y += front - min((frame.matrix_world @ Vector(c)).y for c in frame.bound_box)
+
     for side, name in [(-1, 'west'), (1, 'east')]:
         for obj in list(approach.objects):
             if obj.name.startswith(name+' fluted pier'):
-                offsets = (-.325, .325)
+                count = 4
             elif obj.name in (name+' tower', 'Shear pier '+name):
-                offsets = (-.40, .40)
+                count = round(obj.dimensions.x/.2)
             else:
                 continue
             points = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
-            center = (min(v.x for v in points)+max(v.x for v in points))/2
-            # Center a 65 cm blade pitch over the original 128 cm pier pitch.
-            if offsets[1] == .325:
-                center += side * .02 * (round((abs(center)-5.05)/1.28)-2.5)
+            left, right = min(v.x for v in points), max(v.x for v in points)
             front = min(v.y for v in points)
             low, high = min(v.z for v in points), max(v.z for v in points)
-            # Leave the east radiograph recessed in a break in the blades.
-            spans = [(low, 1.4), (3, high)] if obj.name == 'Shear pier east' else [(low, high)]
-            for dx in offsets:
-                for a, b in spans:
-                    blade(approach, center+dx, front+.05, a, b,
-                          width=.25 if abs(dx)<.4 else .32, solid=low<0)
+            pitch = (right-left)/count
+            for i in range(count):
+                blade(approach, left+(i+.5)*pitch, front+.03, low, high,
+                      width=pitch*.58, depth=.34, solid=low<0)
 
-        # Follow the battered outer face. Radial blades clear the wider toe.
-        for index, count in [(1, 9), (2, 12)]:
+        # Sample the welded outer arc in order. Each cap shares the local
+        # shoulder slope, while the blade sides remain vertical to grade.
+        for index, count in [(1, 31), (2, 43)]:
             wall = approach.objects[f'Buttress {name} {index}']
-            for slot, mat in enumerate(wall.data.materials):
-                if mat.name == 'reed':
-                    wall.data.materials[slot] = bpy.data.materials['shear']
-            pts = [wall.matrix_world @ v.co for v in wall.data.vertices]
+            ridge = [wall.matrix_world @ v.co for v in list(wall.data.vertices)[3::4]]
             for i in range(count):
                 t = (i+.5)/count
-                j = int(t*24)
-                tip = pts[4*j+3].lerp(pts[4*j+7], t*24-j)
+                u = t*(len(ridge)-1)
+                a, b = ridge[int(u):int(u)+2]
+                tip = a.lerp(b, u-int(u))
                 angle = side*(t-1)*pi/2
-                blade(approach, tip.x-.015*sin(angle), tip.y+.015*cos(angle),
-                      -.73, tip.z-.12, angle, .30, .67)
+                slope = side*(b.z-a.z)/math.hypot(b.x-a.x, b.y-a.y)
+                # Seat into the ridge and extend past the battered foot.
+                blade(approach, tip.x-.025*sin(angle), tip.y+.025*cos(angle),
+                      -.73, tip.z-.015, angle, .122, .39, slope=slope)
 
         for i in range(15):
             blade(intake, side*10.6, -11.6+.8*i, 0, 7.8, -side*pi/2, solid=True)

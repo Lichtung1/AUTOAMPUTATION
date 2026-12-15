@@ -76,7 +76,10 @@ for name in ('approach', 'intake'):
     for obj in fins:
         assert obj.data.materials[0].name == 'shear' and not obj.get('motion')
         width, depth, height = obj.dimensions
-        assert .24999 <= width <= .35001 and .44999 <= depth <= .70001, obj.name
-        if name == 'intake':
+        if name == 'approach':
+            assert .10 <= width <= .13 and .33 <= depth <= .40, obj.name
+            assert height > 1.9, obj.name
+        else:
+            assert .24999 <= width <= .35001 and .44999 <= depth <= .70001, obj.name
             check_shell(obj)
     print(f'Checked {len(fins)} solid concrete blades in {name}')

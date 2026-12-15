@@ -1,6 +1,16 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Overcast Clinic and interior observation route
+## Current build · Night Clinic and continuous fluting
+
+Restored the near-black winter sky, sparse fixed stars, dark blue fog, wet-road reflections and cool directional lighting. A spotlight marks the upper cross. The exterior concrete gets its own tint with the existing BETH maps. The lobby remains open from the forecourt.
+
+Rebuilt the Blender master with 222 narrow exterior fins. The east lightbox sits on the fins. Each radial fin follows its buttress slope across the cap. Blender verified 276 closed exterior shells and 142 indoor blades. The cast exterior still uses one shear batch. The Intake GLB is unchanged. Checked the embedded GLBs, data and script sizes against the checkout.
+
+The local 540p captures are in `.tmp/night-final/`. Compare `00-entry.png`, `00-left.png`, `00-right.png`, `00-fins.png` and `00-buttress.png`. The walking route passes between the existing bollards to reach both side angles. The open portico, west flight, deck window and relay are visible in `00-open.png`, `00-flight.png`, `00-drop.png` and `00-override.png`.
+
+The local HTTP Playwright run reached Horizon with no page or console errors. It verified all four line presets, both indoor flights, the one-shot drop, the override, the inner blast doors and downstream gates. All seven GLBs loaded once. Paths, audio, both HDR rig modes, CPU views and the GLES print check passed.
+
+## Earlier build · Overcast Clinic and interior observation route
 
 Walk through the open MOYAMOYA / 04 portico. Take either lobby stair, approach the center pane and look down with E. After the impact, face either override and press F or tap the control. Descend and pass through the inner security doors.
 

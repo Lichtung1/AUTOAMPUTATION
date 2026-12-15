@@ -75,8 +75,13 @@ async function visit(browser){
   await wait(.7);await shot("00-entry");
   assert.deepEqual(requests,["w_approach.glb"]);
   assert(await page.evaluate(()=>!game.zones.Zone1_Intake.ready&&!game.zones.Zone2.ready));
-  await face(1.03);await shot("00-mist");await face(0);
-  await go(0,-27);await shot("00-crown");
+  await face(1.03);await shot("00-night");await face(0);
+  await go(0,-27);
+  for(const [side,label] of [[-1,"left"],[1,"right"]]){
+    await go(side*9.65,-27);await face(-side*.66);await shot("00-"+label);
+    await go(0,-27);
+  }
+  await face(0);await shot("00-crown");
   await page.evaluate(()=>game.zones.Zone1_Intake.loading);
   assert.deepEqual(requests,["w_approach.glb","w_intake.glb"]);
   await go(-9,-20);await face(.74);await key("q",.23);await shot("00-buttress");
