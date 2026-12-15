@@ -1,6 +1,18 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Night institute
+## Current build · Overcast Clinic and interior observation route
+
+Walk through the open MOYAMOYA / 04 portico. Take either lobby stair, approach the center pane and look down with E. After the impact, face either override and press F or tap the control. Descend and pass through the inner security doors.
+
+The forecourt now has a slate overcast, reduced local spill and distant service blocks on staggered setbacks. The long sightline through the open entrance ends at the processing checkpoint. Both indoor flights reach the same 4.70 m deck.
+
+Rebuilt world.blend and the embedded and streamed assets. Blender verified 130 closed facade shells, including 76 exterior blades, plus 142 interior blades. The exported models contain one static shear batch each for approach and Intake. Verified all seven embedded GLBs, the JSON, 66 textures and script sizes against the checkout.
+
+The headless HTTP playthrough finished at Horizon with zero console or page errors. It tested the locked inner threshold, west ascent, one-shot drop, east override and descent, door travel and resealing, and downstream gates. Each of the seven scene models loaded once. Both HDR rig modes, CPU views, paths, audio and GLES checks passed. Physical device performance remains untested.
+
+The 540p browser captures stay local under `.tmp/final/`. See `00-mist.png`, `00-entry.png`, `00-fins.png`, `00-open.png`, `00-flight.png`, `00-overlook.png`, `00-drop.png`, `00-override.png` and `01-sign.png`. The earlier preview links below document previous builds.
+
+## Earlier build · Night institute
 
 Open index.html in landscape. Walk with W/S, turn with A/D and look up/down with Q/E. Hold Shift to move faster. On touch screens walk with the left thumb and look with the right. Press Esc or tap Settings to adjust speed, turn rate, dither, channel depth, render lines, exposure, bloom and volume. Default speed is 2.85 m/s. The screen uses 300 lines and five bits per channel.
 

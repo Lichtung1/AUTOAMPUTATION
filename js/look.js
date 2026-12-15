@@ -57,14 +57,14 @@ function lighting(g){
   floorReturn(g);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
   // Keep the portal and CRT spill off the fluted exterior concrete.
-  const ribs=g.building.filter(mesh=>mesh.material===g.inks.reed);
+  const ribs=g.building.filter(mesh=>mesh.name==="approach_shear");
   for(const pool of g.pools)pool.excludedMeshes=ribs.slice();
   const fill=new B.HemisphericLight("overcast facade",new V(-.64,.45,-1).normalize(),s);
   fill.includedOnlyMeshes=ribs;
-  fill.diffuse.set(1,.94,.86);
+  fill.diffuse.set(.73,.86,1);
   fill.specular.setAll(0);
   fill.groundColor.setAll(.07);
-  fill.intensity=1.72;
+  fill.intensity=.74;
   airVolume(g);
   flurry(g);
   vapor(g);
@@ -116,21 +116,21 @@ function airVolume(g){
 function atmosphere(g){
   const p=g.camera.position,s=g.scene;
   const pit=g.id==="pit",core=g.id==="core",end=g.id==="horizon";
-  const outside=ease((3-p.z)/12);
-  s.fogDensity=end?.013:core?.019: .032+.004*outside;
-  s.fogColor.set(.029*outside,.052*outside,.068*outside);
+  const outside=ease((-8-p.z)/6);
+  s.fogDensity=end?.013:core?.019: .032-.006*outside;
+  s.fogColor.set(.505*outside,.535*outside,.575*outside);
   s.clearColor.set(...s.fogColor.asArray(),1);
-  const indoor=ease((p.z+2)/6);
-  g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.47*outside;
+  const indoor=ease((p.z+14)/6);
+  g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.74*outside;
   const hall=indoor*(1-ease((p.z-14)/6))*(g.id==="ward"?1:0);
   g.kit.fill+=.39*hall;
   g.sky.intensity=g.kit.fill;
   const heat=g.ignition;
   if(g.lenses)g.lenses.emissiveColor.set(.044+2.3*heat,.061+2.54*heat,.065+2.4*heat);
-  g.day.intensity=g.kit.power=end?.49:pit?.17:core?.022:.075+.115*outside;
+  g.day.intensity=g.kit.power=end?.49:pit?.17:core?.022:.075+.24*outside;
   if(g.shadowZone!==g.camera.layerMask){
     g.shadowZone=g.camera.layerMask;
-    g.day.position=new V(0,0,[0,26,96,60,420,0,0,0,636][g.shadowZone]).subtract(g.kit.direction.scale(89));
+    g.day.position=new V(0,0,[0,10,96,60,420,0,0,0,636][g.shadowZone]).subtract(g.kit.direction.scale(89));
     const map=g.shadows.getShadowMap();
     map.renderList=g.building.filter(m=>m.layerMask===g.shadowZone&&
       ["steel","copper","sea","rust","basalt","iron","rubber","shear"].includes(m.material.name));
@@ -153,7 +153,7 @@ function atmosphere(g){
     pool.specular=src.color;
     const lamp=src.circuit==="fire"?.08+.92*g.fire:
       src.pos.y>0&&src.pos.z===data.site.table[1]?.14+.86*heat:1;
-    pool.intensity=lamp*src.power*clamp((g.sources[4].d-src.d)*5,0,1);
+    pool.intensity=lamp*src.power*(src.pos.z< -12?.24:1)*clamp((g.sources[4].d-src.d)*5,0,1);
   }
   g.rain();
   g.dust();
@@ -193,7 +193,7 @@ function floorReturn(g){
     mat.emissiveColor=color;
     streaks.push(mat);
   }
-  streak(0,-.72,-17,3.1,20,new B.Color3(.32,.47,.62));
+  streak(0,-.72,-29,3.1,20,new B.Color3(.09,.12,.15));
   streak(0,0,4,2.3,9,new B.Color3(.12,.18,.29));
   for(const [x,y,z] of data.world.screen){
     if(y<0||z<0||z>100||y>2&&y<5)continue;
@@ -201,7 +201,7 @@ function floorReturn(g){
   }
   g.rain=()=>{
     const water=g.id==="core";
-    mirror.mirrorPlane.d=water?-.9:g.id==="exterior"&&g.player.position.z< -5.5?-.705:.015;
+    mirror.mirrorPlane.d=water?-.9:g.id==="exterior"&&g.player.position.z< -17.5?-.705:.015;
     mirror.level=water?.53:.21;
     streaks.forEach((m,i)=>m.alpha=options.motion?.81+.13*Math.sin(g.time*2.2+i):.85);
   };
@@ -244,32 +244,32 @@ function flurry(g){
   mat.backFaceCulling=false;
   mat.disableDepthWrite=true;
   mat.alpha=.55;
-  const sky=B.MeshBuilder.CreateSphere("low cloud",{diameter:158,segments:24},g.scene);
-  sky.position.z=-14;
+  const sky=B.MeshBuilder.CreateSphere("low cloud",{diameter:232,segments:24},g.scene);
+  sky.position.z=-29;
   sky.layerMask=1;
   sky.isPickable=false;
-  const night=sky.material=new B.StandardMaterial("overcast",g.scene);
-  night.disableLighting=true;
-  night.fogEnabled=night.backFaceCulling=false;
-  night.diffuseColor.setAll(0);
+  const cloud=sky.material=new B.StandardMaterial("overcast",g.scene);
+  cloud.disableLighting=true;
+  cloud.fogEnabled=cloud.backFaceCulling=false;
+  cloud.diffuseColor.setAll(0);
   const map=new Uint8Array(256*256*4);
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){
     const a=x*Math.PI/128;
     const mist=Math.cos(a*4+y*.23+Math.sin(a*7))+.46*Math.sin(a*13-y*.49);
-    const value=5+Math.exp(-(((y-121)/32)**2))*(23+3*mist+rng()*2);
-    map.set([value*.64,value*.89,value,255],(y*256+x)*4);
+    const value=127+18*Math.exp(-(((y-128)/44)**2))+1.5*mist;
+    map.set([value*.90,value*.95,value,255],(y*256+x)*4);
   }
-  night.emissiveTexture=surfaceMap(g,map,256);
+  cloud.emissiveTexture=surfaceMap(g,map,256);
   const count=1550,points=new Float32Array(count*12);
-  const flakes=Array.from({length:count},()=>[rng()*32-16,rng()*16,-4.2-rng()*27,.65+rng()*.67,.009+.018*rng()]);
+  const flakes=Array.from({length:count},()=>[rng()*32-16,rng()*16,-16.2-rng()*27,.65+rng()*.67,.009+.018*rng()]);
   mesh.setVerticesData("position",points,true);
   mesh.setVerticesData("normal",Float32Array.from(points,(_,i)=>i%3===2?-1:0));
   mesh.setIndices(flakes.flatMap((_,i)=>[0,1,2,0,2,3].map(j=>4*i+j)));
   let last=-1;
   g.snow=()=>{
     const p=g.camera.position;
-    sky.setEnabled(g.id==="exterior"&&p.z<0);
-    const active=sky.isEnabled()&&options.motion;
+    sky.setEnabled(g.id==="exterior"||g.id==="ward");
+    const active=g.id==="exterior"&&options.motion;
     mesh.setEnabled(!!active);
     if(!active||g.time===last)return;
     const t=last=g.time,a=Math.cos(g.yaw),b=-Math.sin(g.yaw);

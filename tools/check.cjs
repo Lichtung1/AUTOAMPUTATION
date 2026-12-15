@@ -197,7 +197,8 @@ function snapshot(id){
   console.log("CPU projection",id,mean.toFixed(1),"mean channel");
   assert(mean>12&&mean<210,id+" exposure");
   if(id.startsWith("feed"))return rgb;
-  fs.writeFileSync("/tmp/"+id+".ppm",Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`),rgb]));
+  fs.mkdirSync(".tmp",{recursive:true});
+  fs.writeFileSync(".tmp/"+id+".ppm",Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`),rgb]));
 }
 // GPU readiness is not a meaningful condition in NullEngine.
 g.scene.executeWhenReady=fn=>fn();
@@ -233,6 +234,10 @@ function turnTo(yaw){
   const p=g.player.position;
   console.log("Loaded",g.building.length,"batches");
   assert.equal(g.pages.length,36);
+  for(const part of ["approach","intake"]){
+    assert.equal(g.building.filter(m=>m.name===part+"_shear").length,1);
+    assert(!g.building.some(m=>m.name===part+"_reed"));
+  }
   for(const key of ["east","west","left","right","gate","lift"])assert(g.machines.some(([k])=>k===key));
   for(const [file,keys] of Object.entries(ctx.ASSETS.data.world.parts))
     for(const finish of keys)assert(g.building.some(m=>m.name.startsWith(file.slice(9,-4)+"_")&&m.name.endsWith("_"+finish)));
@@ -283,7 +288,7 @@ function turnTo(yaw){
   }
   if(process.env.WINTER){
     const snow=g.scene.getMeshByName("forecourt snow");
-    place(0,-.72,-23,0,ctx.ASSETS.data.site.pitch.exterior);
+    place(0,-.72,-35,0,ctx.ASSETS.data.site.pitch.exterior);
     const before=snow.getVerticesData("position").slice();
     advance(.4);
     assert(snow.isEnabled()&&before.some((v,i)=>v!==snow.getVerticesData("position")[i]));
@@ -293,14 +298,14 @@ function turnTo(yaw){
       ["plinth",5.7,-.72,-10,.21,.04],["steps",3.5,-.72,-8,-.1,.32],
       ["west",-9,-.72,-12,.5,-.49],["east",10,-.72,-11,-.63,-.51],
       ["reveal",-1.45,-.72,-7,-.44,-.72],["porch",.65,0,-3.6,.36,-.56],["arrival",0,0,1.6,0,-.32]
-    ]){place(x,y,z,yaw,pitch);shot(name)}
+    ]){place(x,y,z-12,yaw,pitch);shot(name)}
     assert(!snow.isEnabled());
     g.scene.dispose();return;
   }
   function syncViews(){run("syncZones")(g,true)}
   if(process.env.VIEWS){
     for(const [name,x,y,z,a,b] of [
-      ["approach",0,-.72,-23,0,-.27],["hall",0,0,1,0,-.29],
+      ["approach",0,-.72,-35,0,-.27],["hall",0,0,1,0,-.29],
       ["clinic",0,0,21,0,-.11],["junction",0,0,40,0,-.17],
       ["power",-7.7,0,29],["stairs",7.5,0,36,0,-.25],
       ["dormant",0,0,53,0,-.21],["gallery",-.81,4.95,51.14,-.1,.32],["ready",-.81,4.95,51.14,-.1,.32],["overlook",0,4.95,52.81,0,.55],
@@ -337,12 +342,12 @@ function turnTo(yaw){
     }
     g.scene.dispose();return;
   }
-  place(0,-.72,-23);
+  place(0,-.72,-35);
   shot("approach");
   const pad=elements["#joy"],view=elements["#world"];
   pad.onpointerdown({pointerId:1,clientX:65,clientY:110});
   pad.onpointermove({pointerId:1,clientX:65,clientY:55});
-  advance(.75);stop();assert(p.z>-22.2);
+  advance(.75);stop();assert(p.z>-34.2);
   view.onpointerdown({pointerType:"touch",pointerId:2,clientX:700,clientY:130});
   view.onpointermove({pointerId:2,clientX:760,clientY:124});
   advance(.3);stop();assert(g.yaw>.2);
@@ -373,19 +378,19 @@ function turnTo(yaw){
     stop();advance(.32);
     assert(Math.hypot(p.x-x,p.z-z)<.49,"Missed "+[x,z]+" at "+p);
   }
-  place(0,-.72,-22);
-  go(0,-1.6);turnTo(0);hold("w");advance(.65);stop();assert(p.z<=-1);
+  place(0,-.72,-34);
+  go(0,-10);go(0,1.8);turnTo(0);hold("w");advance(.65);stop();assert(p.z<=2.46);
   hold("f");step();stop();assert(!g.access.unlocked);
-  go(0,-14,true);go(-17.63,-14);go(-17.63,1.72);assert(Math.abs(p.y-4.7)<.01);
+  go(0,-9.5,true);go(-8.56,-9.5);go(-8.56,1.72);assert(Math.abs(p.y-4.7)<.01);
   go(-9,1.72);go(0,1.72);go(0,2.99);turnTo(0);
   hold("e");advance(.83);stop();advance(2.6);
   assert(g.access.landed&&!g.access.unlocked);
   hold("q");advance(.83);stop();go(0,1.6,true);go(2.94,1.6);turnTo(0);
   elements["#operate"].onclick();step();stop();assert(g.access.unlocked&&g.access.open<1);
   advance(1.6);assert.equal(g.access.open,1);
-  go(10,1.72);go(17.63,1.72);go(17.63,-14);go(0,-14);
-  go(0,3);go(0,2,true);
-  go(4,4);go(4,13);go(0,17);go(0,26);go(0,40);go(0,51);go(0,58.25);
+  go(8.56,1.72);go(8.56,-9.5);go(0,-9.5);
+  go(0,3.85);go(4,3.85);
+  go(4,13);go(0,17);go(0,26);go(0,40);go(0,51);go(0,58.25);
   assert(!g.cut&&g.clinic===0&&g.lenses.emissiveColor.r<.1);
   go(0,37,true);go(7.5,37);go(7.5,50);go(-1.38,50.6);turnTo(0);
   hold("f");step();stop();assert.equal(g.clinic,0);

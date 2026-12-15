@@ -3,6 +3,101 @@ import bpy, math, sys
 from math import sin,cos,pi
 from pathlib import Path
 root=Path(__file__).resolve().parent
+
+def clinic_fins():
+    """Recast only the Clinic blades on the edited master. Export batches by finish."""
+    from mathutils import Vector
+    approach = bpy.data.collections['approach']
+    intake = bpy.data.collections['intake']
+    assert approach.objects.get('Lobby slab'), 'Requires the indoor stair refit'
+    for collection in (approach, intake):
+        for obj in list(collection.objects):
+            if obj.get('clinic_fin') or obj.name.startswith(('Cast blade', 'Hall return fin', 'Lower intake blade')):
+                bpy.data.objects.remove(obj, do_unlink=True)
+
+    def blade(collection, x, y, bottom, top, angle=0, width=.30, depth=.62, solid=False):
+        # Local -Y points out of the wall. Unroll all six faces at 4 m per tile.
+        mesh = bpy.data.meshes.new('Cast blade')
+        vertices = [(u, v, z) for u, v in [(-width/2, -depth), (width/2, -depth),
+                    (width/2, 0), (-width/2, 0)] for z in (0, top-bottom)]
+        faces = [(0, 6, 4, 2), (1, 3, 5, 7)]
+        faces.extend((i, (i+2)%8, (i+3)%8, i+1) for i in range(0, 8, 2))
+        mesh.from_pydata(vertices, [], faces)
+        mesh.update()
+        mesh.materials.append(bpy.data.materials['shear'])
+        uv = mesh.uv_layers.new()
+        for face in mesh.polygons:
+            for j in face.loop_indices:
+                u, v, z = vertices[mesh.loops[j].vertex_index]
+                a = v if abs(face.normal.x) > .5 else u
+                b = v if abs(face.normal.z) > .5 else z
+                uv.data[j].uv = ((a+x+y)/4, (b+bottom)/4)
+        obj = bpy.data.objects.new('Cast blade', mesh)
+        collection.objects.link(obj)
+        obj.location = (x, y, bottom)
+        obj.rotation_euler.z = angle
+        obj['clinic_fin'] = True
+        if collection == approach:
+            obj['facade_shell'] = 'blade'
+        if solid:
+            obj['role'] = 'solid'
+
+    for side, name in [(-1, 'west'), (1, 'east')]:
+        for obj in list(approach.objects):
+            if obj.name.startswith(name+' fluted pier'):
+                offsets = (-.325, .325)
+            elif obj.name in (name+' tower', 'Shear pier '+name):
+                offsets = (-.40, .40)
+            else:
+                continue
+            points = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+            center = (min(v.x for v in points)+max(v.x for v in points))/2
+            # Center a 65 cm blade pitch over the original 128 cm pier pitch.
+            if offsets[1] == .325:
+                center += side * .02 * (round((abs(center)-5.05)/1.28)-2.5)
+            front = min(v.y for v in points)
+            low, high = min(v.z for v in points), max(v.z for v in points)
+            # Leave the east radiograph recessed in a break in the blades.
+            spans = [(low, 1.4), (3, high)] if obj.name == 'Shear pier east' else [(low, high)]
+            for dx in offsets:
+                for a, b in spans:
+                    blade(approach, center+dx, front+.05, a, b,
+                          width=.25 if abs(dx)<.4 else .32, solid=low<0)
+
+        # Follow the battered outer face. Radial blades clear the wider toe.
+        for index, count in [(1, 9), (2, 12)]:
+            wall = approach.objects[f'Buttress {name} {index}']
+            for slot, mat in enumerate(wall.data.materials):
+                if mat.name == 'reed':
+                    wall.data.materials[slot] = bpy.data.materials['shear']
+            pts = [wall.matrix_world @ v.co for v in wall.data.vertices]
+            for i in range(count):
+                t = (i+.5)/count
+                j = int(t*24)
+                tip = pts[4*j+3].lerp(pts[4*j+7], t*24-j)
+                angle = side*(t-1)*pi/2
+                blade(approach, tip.x-.015*sin(angle), tip.y+.015*cos(angle),
+                      -.73, tip.z-.12, angle, .30, .67)
+
+        for i in range(15):
+            blade(intake, side*10.6, -11.6+.8*i, 0, 7.8, -side*pi/2, solid=True)
+        for i in range(20):
+            y = 4.0+.8*i
+            blade(intake, side*10.8, y, 0, 3.9, -side*pi/2, solid=True)
+            blade(intake, side*11.2, y, 4.7, 11.72, -side*pi/2)
+        for i in range(6):
+            blade(intake, side*(3.0+.8*i), 2.58, 0, 3.78, solid=True)
+        for i in range(10):
+            blade(intake, side*7.14, -7.6+.8*i, 0, .8+(i+1)*.47, -side*pi/2, solid=True)
+
+
+if '--clinic-fins' in sys.argv:
+    assert Path(bpy.data.filepath) == root/'world.blend'
+    clinic_fins()
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+    raise SystemExit(0)
+
 # Run with world.blend loaded and "-- --clinic-wings" to retain the refit.
 def fit_clinic_wings():
     peak = 20.0

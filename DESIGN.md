@@ -10,9 +10,9 @@ Keep that explanation in the design notes. Let the empty room, the misplaced cha
 
 ### Winter forecourt
 
-The center of the approach has thawed. Leave the wet paving open between the drains. Let dirty snow catch against the outer treads, bollards, plinths and sheltered returns. Keep the falling flakes sparse enough to see the overhead lines. Stop snowfall at the canopy and disable motion for reduced-motion visitors. Cold low cloud separates the distant service buildings from the poles. Keep those silhouettes beyond the walking boundary. A single input-sensitive glance lifts toward the cross on approach.
+The center of the approach has thawed. Leave the wet paving open between the drains. Let dirty snow catch against the outer treads, bollards, plinths and sheltered returns. Keep the falling flakes sparse enough to see the overhead lines. Stop snowfall at the canopy and disable motion for reduced-motion visitors. Keep the winter sky a dim slate grey. Let soft blue-grey daylight catch the blade edges while the recesses stay dark. A low bank of ash-grey mist separates the poles, vent stacks and distant service slabs. Stagger the slabs in depth so the farthest roofs nearly disappear. Keep the exterior fog and diffuse light local to the forecourt and fade them through the lobby. A single input-sensitive glance lifts toward the cross on approach.
 
-From the road the Clinic reads as a Winnipeg civic building from the 1970s. Square parapets step down from a central cross bay to two wings. Keep the short mechanical penthouses, louvered intakes and roof curbs visible between the upper piers. Alternating fluted and plain concrete piers stand proud of deep, dark vertical recesses. The split-circuit cross sits against four concrete panels 10.65 m above the landing.
+From the road the Clinic reads as a Winnipeg civic building from the 1970s. Square parapets step down from a central cross bay to two wings. Keep the short mechanical penthouses, louvered intakes and roof curbs visible between the upper piers. Deeply finned concrete piers stand proud of deep, dark vertical recesses. The split-circuit cross sits against four concrete panels 10.65 m above the landing.
 
 Two pairs of battered concrete buttresses turn through 90 degrees in plan. Their parabolic shoulders descend toward the retaining walls and their broad feet extend below the paving. Separate concrete blocks carry the cable drops. Keep the gaps between the piers dark. Use diffuse winter light on the flutes and keep the portal and CRT point lights off the buttress curves.
 
@@ -24,13 +24,13 @@ Use BETH’s poured concrete at one four-metre repeat, measured along each curve
 
 ### The observation deck
 
-At **01 // FORECOURT** the main entrance is locked. Follow either set of retaining-wall arrows to the illuminated stair head. Thirty concrete treads rise along each flank to a walkway 4.70 m above the lobby. Enter through the side of the building. Both walks reach the same **02 // OBSERVATION DECK**.
+Walk straight from **01 // FORECOURT** through the open MOYAMOYA / 04 portico. The locked blast doors ahead belong to **03 // INTAKE**. The two staircases are inside the lobby, one along each side wall. Each flight climbs 26 concrete treads to the same **02 // OBSERVATION DECK**, 4.70 m above the processing floor.
 
-The upper facade blades project 46 cm from the piers. Narrower blades frame the entrance. Keep the deep slots between them visible when approaching from the corners. Inside, paired concrete blades, recessed panels and heavy lintels repeat this rhythm. Cold suspended strips pick out the balcony edges and terminal pools light the slab beneath the deck.
+Solid concrete blades follow the entrance piers, wing piers and four sweeping buttresses. Keep the blade thickness between 25 and 35 cm, the clear gaps between 40 and 60 cm and the projection between 45 and 70 cm. Repeat the rhythm along the lobby, stair stringers, security wall and processing hall. The sides of each blade carry the same four-metre concrete repeat as the face. Cold suspended strips pick out the balcony and stair edges.
 
-Walk up to the center pane between the two override stations and look down at the receiving tray. The amber warning lights come up once, the two chute leaves separate and a strapped specimen drops onto the tray. Let the impact ring out. The specimen remains in the hall. The player retains control of the view throughout.
+Approach the center window between the two override stations and look down. Entering the viewing bay triggers the chute once, independent of camera pitch. Two slow amber pulses mark the opening. Reduced motion gives a steady warning. A strapped specimen falls onto the receiving tray with a heavy impact and remains there.
 
-After impact, face either station and press F or tap Override Intake. Both stations share one relay. Give the entrance leaves room to retract before allowing passage. Descend by either flight and return to **03 // INTAKE**. The doors seal behind the visitor once they reach the processing floor.
+After impact, face either station and press F or tap Override Intake. Both stations share one relay. The inner leaves retract into the blast wall. Descend either stair and pass through the cleared opening. The doors seal after the visitor steps onto the processing floor. The exterior entrance stays open.
 
 ### Intake and procedure
 

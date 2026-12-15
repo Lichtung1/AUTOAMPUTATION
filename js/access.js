@@ -58,28 +58,27 @@ function accessPanels(g){
 
 function accessStep(g,dt){
   const a=g.access,p=g.player.position,deck=p.y>4.5&&p.z<3.7;
-  if(!g.zones.Zone1_Intake.loading&&Math.abs(p.x)>13&&p.z> -17)g.activate("Zone1_Intake");
+  if(!g.zones.Zone1_Intake.loading&&p.z> -30)g.activate("Zone1_Intake");
   if(g.clinic===2&&!g.zones.Zone2.loading)g.activate("Zone2");
   if(g.foundry===3&&!g.zones.Zone3.loading)g.activate("Zone3");
   if(g.id==="core"&&p.z>=425&&!g.zones.Zone4.loading)g.activate("Zone4");
   if((g.id!=="exterior"&&g.id!=="ward")||(a.sealed&&!a.open))return;
-  // Require the receiving tray to be within the forward view. No forced turn.
-  if(deck&&Math.abs(p.x)<1.75&&p.z>2.82&&a.start===undefined&&!a.landed){
-    const view=new V(-p.x,1.3-g.camera.position.y,4.98-p.z).normalize();
-    if(V.Dot(view,g.camera.getForwardRay().direction)>.89&&Math.cos(g.yaw)>.48){
-      a.start=g.time;
-      SOUND.play("latch");
-    }
+  // Entering the central observation bay arms the chute, regardless of pitch.
+  if(deck&&Math.abs(p.x)<1.85&&p.z>2.35&&a.start===undefined&&!a.landed){
+    a.start=g.time;
+    SOUND.play("latch");
   }
   const t=a.start===undefined?-1:g.time-a.start;
   const warning=t>=0&&t<2.14;
   if(g.warning.isEnabled()!==warning)g.warning.setEnabled(warning);
-  g.warning.intensity=warning?2.1*ease(t/.3)*(1-ease((t-1.7)/.44)):0;
+  // Two slow amber pulses. Reduced motion keeps the beacon steady.
+  const pulse=options.motion?.72-.28*Math.cos(t*2*Math.PI):1;
+  g.warning.intensity=warning?2.8*pulse*ease(t/.3)*(1-ease((t-1.7)/.44)):0;
   if(t>=1.86&&!a.landed){
     a.landed=true;
     SOUND.play("impact");
   }
-  if(a.unlocked&&p.z>3.7&&p.y<1&&!a.sealed){
+  if(a.unlocked&&p.z>4.1&&p.y<1&&!a.sealed){
     a.sealed=true;
     SOUND.play("latch");
   }
@@ -104,7 +103,7 @@ function accessStep(g,dt){
 function accessPanel(g){
   const a=g.access,p=g.player.position,ui=data.site.access,button=$("#operate");
   const deck=p.y>4.5&&p.z<3.7;
-  const door=p.y<.1&&p.z<0&&p.z> -5&&Math.abs(p.x)<3.8;
+  const door=p.y<.1&&p.z<2.85&&p.z> -2&&Math.abs(p.x)<3.8;
   if(a.open===1||a.sealed||(!deck&&!door))return false;
   const dx=(p.x<0?-2.95:2.95)-p.x,dz=2.66-p.z;
   const near=Math.hypot(dx,dz)<2.12&&dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)>.15;
@@ -124,7 +123,7 @@ function accessPanel(g){
 }
 
 function zoneFor(g,y,z){
-  const name=z>=590?"Zone4":z>=390?"Zone3":z>73||y< -1?"Zone2":z<0?"Zone1_Exterior":"Zone1_Intake";
+  const name=z>=590?"Zone4":z>=390?"Zone3":z>73||y< -1?"Zone2":z< -12?"Zone1_Exterior":"Zone1_Intake";
   if(name==="Zone1_Intake"&&z>=20)return g.procedure;
   return g.zones[name].root;
 }

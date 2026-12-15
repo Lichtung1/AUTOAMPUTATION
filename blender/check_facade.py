@@ -67,3 +67,16 @@ for i, rib in enumerate(ribs):
     assert any(rib.overlap(tree) for tree in supports), 'Detached buttress'
     assert not any(rib.overlap(other) for other in ribs[:i]), 'Intersecting buttresses'
 print(f'Verified {len(shells)+1} closed facade shells including four seated buttresses')
+
+# The export joins these closed blades with each collection's shear batch.
+for name in ('approach', 'intake'):
+    collection = bpy.data.collections[name]
+    fins = [obj for obj in collection.objects if obj.get('clinic_fin')]
+    assert fins, f'Missing concrete blades in {name}'
+    for obj in fins:
+        assert obj.data.materials[0].name == 'shear' and not obj.get('motion')
+        width, depth, height = obj.dimensions
+        assert .24999 <= width <= .35001 and .44999 <= depth <= .70001, obj.name
+        if name == 'intake':
+            check_shell(obj)
+    print(f'Checked {len(fins)} solid concrete blades in {name}')

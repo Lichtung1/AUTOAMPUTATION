@@ -3,6 +3,7 @@
 
 /blender/*.blend[0-9]*
 /MOYAMOYA-Blender.zip
+/.tmp/
 
 # Local backups, captures and installed dependencies
 /AUTOAMPUTATION.bundle
