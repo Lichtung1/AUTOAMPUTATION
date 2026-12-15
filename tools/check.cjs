@@ -107,9 +107,9 @@ function snapshot(id){
     if(!(mesh.layerMask&g.camera.layerMask))continue;
     assert(mesh.material);
     const v=mesh.getPositionData(!!mesh.skeleton),idx=mesh.getIndices(),points=[];
+    if(!mesh.getVerticesData("normal"))continue;
     const mat=mesh.material, color=mat.diffuseColor.asArray(),em=mat.emissiveColor.asArray();
     if(mat.diffuseTexture?.url&&!mat.diffuseTexture.pixels)mat.diffuseTexture.pixels=pixels(mat.diffuseTexture.url);
-    if(!mesh.getVerticesData("normal"))continue;
     const uv=Array.from(mesh.getVerticesData("uv")||[]),ao=Array.from(mesh.getVerticesData("color")||[]);
     const light=B.Color3.FromHexString(g.kit.light).asArray();
     const normals=mesh.getNormalsData(!!mesh.skeleton);
@@ -255,19 +255,27 @@ function turnTo(yaw){
     const uv=mesh.getVerticesData("uv");
     assert(uv.length===2*mesh.getTotalVertices()&&uv.every(Number.isFinite));
     if(mesh.material.disableLighting||mesh.material.name==="clear")continue;
-    if(mesh.material.name==="form"||mesh.material.name==="screed"){
+    if(mesh.name==="approach_screed"){
+      // Only the dry 1.13 m threshold remains. Verify its exact tile scale.
+      const top=[];
+      for(let i=0;i<normals.length;i+=3)if(normals[i+1]>.99)top.push(uv[2*i/3+1]);
+      assert(Math.abs((Math.max(...top)-Math.min(...top))*2.4-1.13)<.001);
+    }else if(mesh.material.name==="form"||mesh.material.name==="screed"){
       for(const axis of [0,1]){
         let min=Infinity,max=-Infinity;
         for(let j=axis;j<uv.length;j+=2){min=Math.min(min,uv[j]);max=Math.max(max,uv[j])}
         assert(max-min>1,mesh.name+" did not tile on axis "+axis);
       }
     }
-    for(const map of ["diffuseTexture","bumpTexture","specularTexture"])assert.equal(mesh.material[map].samplingMode,1);
+    if(g.streetMeshes.includes(mesh)){
+      assert.equal(mesh.material.diffuseTexture.samplingMode,1);
+      assert(!mesh.material.bumpTexture&&!mesh.material.specularTexture);
+    }else for(const map of ["diffuseTexture","bumpTexture","specularTexture"])assert.equal(mesh.material[map].samplingMode,1);
   }
   assert(!g.scene.getMeshByName("light wells"));
   assert.equal(run("PS1.lines"),480);
   assert(!g.inks.block);
-  assert.equal(g.prefs.strength,.3);
+  assert.equal(g.prefs.strength,1);
   assert.notEqual(g.lenses,g.inks.moon);
   assert(!g.scene.materials.some(m=>m.reflectionTexture));
   assert.equal(g.inks.screed.specularColor.r,0);
@@ -296,9 +304,9 @@ function turnTo(yaw){
   if(process.env.WINTER){
     const snow=g.scene.getMeshByName("forecourt snow");
     place(0,-.72,-35,0,ctx.ASSETS.data.site.pitch.exterior);
-    const before=snow.getVerticesData("position").slice();
+    const before=snow.material._floats.elapsed;
     advance(.4);
-    assert(snow.isEnabled()&&before.some((v,i)=>v!==snow.getVerticesData("position")[i]));
+    assert(snow.isEnabled()&&snow.material._floats.elapsed>before);
     shot("road");
     for(const [name,x,y,z,yaw,pitch] of [
       ["crown",0,-.72,-12,0,-.56],["poles",7,-.72,-19,.36,-.19],

@@ -8,7 +8,7 @@ function ease(n){
 }
 function aim(g,dx,dy){
   if(BOOT.waiting||g.finale)return;
-  if(dy)g.manualPitch=true;
+  if(dy)g.lastTilt=g.time;
   if(dx||dy)g.lookAtTime=g.time;
   g.targetYaw+=dx;
   g.targetPitch=clamp(g.targetPitch+dy,-1.38,1.38);
@@ -17,20 +17,13 @@ function follow(g,dt){
   const c=g.camera,p=g.player.position;
   const k=dt===0?0:dt&&options.motion?1-Math.exp(-dt*19):1;
   g.yaw+=(g.targetYaw-g.yaw)*k;
-  // Keep the stair landing and controls visible without requiring tilt input.
-  if(dt&&g.short&&!g.finale&&!g.manualPitch&&options.motion){
-    const slope=Math.abs(p.x)>7&&p.z<0&&p.z> -9;
-    const level=p.y>4.5?.15:p.z>3?.28:0;
-    const pitch=slope?-.34*Math.cos(g.yaw):level;
-    g.targetPitch+=(-.3+(pitch+.3)*ease((p.z+13)/5)-g.targetPitch)*(1-Math.exp(-dt*4));
-  }
   g.pitch+=(g.targetPitch-g.pitch)*k;
-  c.rotation.set(g.pitch,g.yaw,0);
+  c.rotation.set(clamp(g.pitch+g.stairPitch,-1.38,1.38),g.yaw,0);
   c.position.set(p.x,p.y+1.61+(options.motion?Math.sin(g.phase*2)*.013*g.swing:0),p.z);
-  c.minZ=.034;c.maxZ=145;
-  c.fov=clamp(1.12/(+params.get("cam")||1),.78,1.36);
 }
 
+const viewKeys=["w","s","a","d","q","e","arrowup","arrowdown","arrowleft","arrowright"];
+const viewOffset=V.Zero();
 // Offset the rendered view only. Guidance never changes the walking heading.
 function guideView(g,dt){
   if(g.cut||g.menu||g.finale)return;
@@ -41,10 +34,12 @@ function guideView(g,dt){
   }
   if(!options.motion)return;
   const p=g.player.position;
-  const steering=joy.x||joy.y||["w","s","a","d","q","e","arrowup","arrowdown","arrowleft","arrowright"].some(k=>keys.has(k));
-  for(const [index,[room,center,radius,target,stage]] of data.site.views.entries()){
+  let steering=joy.x||joy.y;
+  for(const key of viewKeys)if(keys.has(key)){steering=true;break}
+  for(let index=0;index<g.viewCenters.length;index++){
+    const [room,,radius,target,stage]=data.site.views[index];
     if(g.short&&room==="ward")continue;
-    if((stage!==undefined&&stage!==g.foundry)||room!==g.id||g.seen.has(index)||V.Distance(p,V.FromArray(center))>radius)continue;
+    if((stage!==undefined&&stage!==g.foundry)||room!==g.id||g.seen.has(index)||V.DistanceSquared(p,g.viewCenters[index])>radius*radius)continue;
     g.seen.add(index);
     if(g.time-(g.lookAtTime??-4)>.45)g.guide={start:g.time,target:V.FromArray(target),moving:!!steering};
   }
@@ -52,7 +47,7 @@ function guideView(g,dt){
   const a=g.guide,t=g.time-a.start;
   if(g.lookAtTime>=a.start||(!a.focus&&steering&&!a.moving))a.cancel=true;
   a.moving=!!steering;
-  const v=a.target.subtract(g.camera.position);
+  const v=a.target.subtractToRef(g.camera.position,viewOffset);
   const angle=Math.atan2(v.x,v.z)-g.yaw;
   const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
   const hold=a.hold??2.05;

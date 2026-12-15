@@ -207,3 +207,10 @@ Keep the display shaders, selected line count and nearest sampling. Performance 
 - Preserve the existing room fog and lighting by blending to the original values by the inside edge of the threshold. Restrict the new light rig to exterior meshes. Keep the lobby queue board and inner security leaves independent of the outer doors.
 - Open once per visit and leave the slabs retracted. Use a dark overlap behind the joint to stop light leaks. Cache the exterior shadow map for static architecture.
 - A selected preset is a ceiling. On a 390-pixel-high viewport, selecting 480 or above draws 390 lines. The canvas stays sharp when upscaled.
+
+## Winter courtyard and stair framing
+
+- The requested 1.0 dithering default supersedes 0.30. Keep the amount adjustable and preserve the 480-line default and viewport cap.
+- Keep the old drain meshes buried in the Blender source and omit them from export. Use independent snow caps and preserve the original walk bounds. Keep the last 1.13 m of sheltered threshold dry.
+- Camera tilt follows measured height change and never writes into manual aim. Ignore recent manual tilt for automatic movement assistance and disable the bias under reduced motion. Keep the existing one-shot story cues.
+- Scope the cheaper material variants and the fog change to the exterior. The architectural shadow map excludes snow from its caster list to avoid self-shadowing across overlapping snow surfaces.

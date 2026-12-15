@@ -147,6 +147,17 @@ async function hospital(g){
           mat.specularColor.setAll(0);
         }
       }
+      // Opaque courtyard concrete uses geometric normals. Keep the indoor maps intact.
+      if(part[0]==="approach"&&(part.length===2||district||slab)&&!mesh.material.disableLighting){
+        if(mesh.material===g.inks[key])mesh.material=mesh.material.clone(key);
+        mesh.material.bumpTexture=null;
+        mesh.material.specularTexture=null;
+        mesh.material.specularColor.setAll(0);
+        if(key==="drift"){
+          mesh.alphaIndex=0;
+          mesh.material.emissiveColor.set(.13,.17,.19);
+        }
+      }
       if(slab)g.slabs.push([section==="slabW"?-1:1,mesh]);
       if(section==="processing")g.processingMeshes.push(mesh);
       if(part.length===3&&!page&&!pulse&&!district&&section!=="lobby"&&section!=="processing"){

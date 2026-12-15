@@ -195,19 +195,28 @@ function displays(g){
     speakers.get(parent).box("vent",x,y,z,.72,.44,.19);
   }
   for(const [parent,parts] of speakers)parts.finish("speakers",0,0,0,"detail").parent=parent;
+  const sight=new B.Ray(V.Zero(),V.Zero()),delta=V.Zero();
+  const channels=Object.entries(feeds);
+  let nextScan=0;
   g.signals=()=>{
     const p=g.camera.position;
+    if(p.z< -17){
+      // All terminals are beyond their update radius on the open court.
+      if(g.time<nextScan)return;
+      nextScan=g.time+.2;
+    }
     const targets=g.scene.customRenderTargets;
-    for(const feed of Object.values(feeds))feed.visible=false;
-    const direction=g.camera.getForwardRay().direction;
+    for(const [,feed] of channels)feed.visible=false;
+    g.camera.getForwardRayToRef(sight);
+    const direction=sight.direction;
     for(const {panel,feed,live} of screens){
       if(!panel.isEnabled())continue;
       const d=V.Distance(panel.position,p);
       const archive=g.id==="horizon"&&panel.position.z<100;
-      if(!live&&!archive&&(d>18||V.Dot(panel.position.subtract(p),direction)<-1))continue;
+      if(!live&&!archive&&(d>18||V.Dot(panel.position.subtractToRef(p,delta),direction)<-1))continue;
       if(!live||d<70)feed.visible=true;
     }
-    for(const [key,feed] of Object.entries(feeds)){
+    for(const [key,feed] of channels){
       if(!data.site.cameras[key]){
         if(feed.visible)feed.draw(options.motion?g.time:0);
         continue;
@@ -217,7 +226,8 @@ function displays(g){
       if(!feed.visible&&i>=0)targets.splice(i,1);
     }
     for(const panel of signs){
-      const delta=panel.position.subtract(p),d=delta.length();
+      panel.position.subtractToRef(p,delta);
+      const d=delta.length();
       const gaze=V.Dot(delta.normalize(),direction);
       panel.material.emissiveTexture.level=(panel.position.z<0?1.13:.78)+.72*ease((5-d)/3)*ease((gaze-.8)*5);
     }

@@ -24,7 +24,7 @@ function lighting(g){
   const s=g.scene,dir=new V(.46,-1,.38).normalize();
   s.fogMode=B.Scene.FOGMODE_EXP2;
   s.fogDensity=.032;
-  g.courtFog=new B.Color3(.03,.035,.04);
+  g.courtFog=new B.Color3(.08,.12,.14);
   s.fogColor=g.courtFog.clone();
   g.kit={direction:dir,light:"#8faee2",fill:.43,power:.67};
   const sun=g.day=new B.DirectionalLight("winter",dir,s);
@@ -67,10 +67,10 @@ function lighting(g){
   moon.intensity=.85;
   moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
   const hard=g.courtShadows=new B.ShadowGenerator(1024,moon);
-  hard.bias=.00032;hard.normalBias=.018;
-  hard.setDarkness(.12);
+  hard.bias=.00085;hard.normalBias=.038;
+  hard.setDarkness(.28);
   const depth=hard.getShadowMap();
-  depth.renderList=street.filter(m=>!m.name.includes("_district_")&&!m.name.includes("_slab"));
+  depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
   depth.refreshRate=0;
   const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
   threshold.diffuse.set(.82,.9,.97);
@@ -130,7 +130,7 @@ function airVolume(g){
   let last=-1;
   g.dust=()=>{
     const t=options.motion?g.time:0;
-    if(t-last<.05)return;
+    if(t-last<(g.camera.position.z< -17?.12:.05))return;
     last=t;
     dust.forEach(([x,y,z,q],i)=>{
       const v=t*.56+q;
@@ -153,7 +153,7 @@ function atmosphere(g){
   for(const m of g.processingMeshes)m.isVisible=processing;
   // Keep the lobby shell, doors and physics independent of street visibility.
   const street=p.z< -11.6||(!g.access.sealed&&Math.cos(g.yaw)<.94);
-  for(const m of g.streetMeshes)m.isVisible=street;
+  if(g.streetVisible!==street)for(const m of g.streetMeshes)m.isVisible=street;
   g.streetVisible=street;
   const outside=ease((-8-p.z)/6);
   s.fogDensity=end?.013:core?.019: .032+.004*outside;
@@ -164,7 +164,7 @@ function atmosphere(g){
     s.fogDensity+=court*(.019-s.fogDensity);
     B.Color3.LerpToRef(s.fogColor,g.courtFog,court,s.fogColor);
   }
-  s.clearColor.set(...s.fogColor.asArray(),1);
+  s.clearColor.set(s.fogColor.r,s.fogColor.g,s.fogColor.b,1);
   if(street){
     const t=g.time;
     const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
@@ -255,15 +255,41 @@ function vapor(g){
 // attached to the street as the visitor turns around or walks up the steps.
 function flurry(g){
   const rng=TEX.rng(404),mesh=new B.Mesh("forecourt snow",g.scene);
-  const mat=mesh.material=new B.StandardMaterial("ice",g.scene);
+  // Static diamond billboards. A single time uniform animates the entire snowfall.
+  const mat=mesh.material=new B.ShaderMaterial("ice",g.scene,{
+    vertexSource:`
+      precision highp float;
+      attribute vec3 position;
+      attribute vec2 uv;
+      attribute float velocity;
+      uniform mat4 view, projection;
+      uniform float elapsed;
+      varying float depth;
+      void main(){
+        vec3 p=position;
+        p.x+=1.15*sin(.45*elapsed+p.y)+.24*sin(elapsed*velocity+p.x);
+        p.y=15.28-mod(p.y+elapsed*velocity,16.);
+        vec4 eye=view*vec4(p,1.);
+        depth=length(eye.xyz);
+        eye.xy+=uv*smoothstep(.7,1.6,depth);
+        gl_Position=projection*eye;
+      }`,
+    fragmentSource:`
+      precision highp float;
+      uniform vec3 fogTint;
+      uniform float density;
+      varying float depth;
+      void main(){
+        float d=depth*density;
+        gl_FragColor=vec4(mix(fogTint,vec3(.64,.77,.85),exp(-d*d)),.53);
+      }`
+  },{attributes:["position","uv","velocity"],uniforms:["view","projection","elapsed","fogTint","density"],needAlphaBlending:true});
   mesh.layerMask=1;
   mesh.alwaysSelectAsActiveMesh=true;
   mesh.isPickable=false;
-  mat.disableLighting=true;
-  mat.emissiveColor.set(.71,.85,.93);
+
   mat.backFaceCulling=false;
   mat.disableDepthWrite=true;
-  mat.alpha=.55;
   // A stationary sky texture keeps the stars distinct from falling snow.
   const sky=B.MeshBuilder.CreateSphere("winter sky",{diameter:232,segments:24},g.scene);
   sky.position.z=-29;
@@ -277,37 +303,28 @@ function flurry(g){
   for(let y=0;y<n;y++){
     const haze=Math.exp(-(((y-n/2)/190)**2));
     for(let i=4*y*n;i<4*(y+1)*n;i+=4){
-      const star=stars()<.00034?62+stars()*90:0;
-      map[i]=9+star+44*haze;map[i+1]=10+star+53*haze;
-      map[i+2]=12+star+62*haze;map[i+3]=255;
+      const star=stars()<.00012?36+stars()*46:0;
+      map[i]=28+star+47*haze;map[i+1]=40+star+56*haze;
+      map[i+2]=47+star+61*haze;map[i+3]=255;
     }
   }
   night.emissiveTexture=surfaceMap(g,map,n);
-  const count=1550,points=new Float32Array(count*12);
-  const flakes=Array.from({length:count},()=>[rng()*32-16,rng()*16,-16.2-rng()*27,.65+rng()*.67,.009+.018*rng()]);
-  mesh.setVerticesData("position",points,true);
-  mesh.setVerticesData("normal",Float32Array.from(points,(_,i)=>i%3===2?-1:0));
-  mesh.setIndices(flakes.flatMap((_,i)=>[0,1,2,0,2,3].map(j=>4*i+j)));
-  let last=-1;
+  const count=1550,points=[],corners=[],speeds=[],indices=[];
+  for(let i=0;i<count;i++){
+    const x=rng()*32-16,y=rng()*16,z=-16.2-rng()*27,v=.65+rng()*.67,r=.009+.018*rng();
+    for(let j=0;j<4;j++){points.push(x,y,z);speeds.push(v)}
+    corners.push(-r,0,0,-r,r,0,0,r);
+    const k=i*4;
+    indices.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  mesh.setVerticesData("position",points);
+  mesh.setVerticesData("uv",corners);
+  mesh.setVerticesData("velocity",speeds,false,1);
+  mesh.setIndices(indices);
   g.snow=()=>{
-    const p=g.camera.position;
     sky.setEnabled(g.streetVisible&&(g.id==="exterior"||g.id==="ward"));
     const active=g.id==="exterior"&&options.motion;
-    mesh.setEnabled(!!active);
-    if(!active||g.time===last)return;
-    const t=last=g.time,a=Math.cos(g.yaw),b=-Math.sin(g.yaw);
-    for(let i=0;i<count;i++){
-      const [x0,y0,z,v,r]=flakes[i];
-      const x=x0+1.15*Math.sin(.45*t+y0)+.24*Math.sin(t*v+x0);
-      const y=15.28-(y0+t*v)%16;
-      const dx=p.x-x,dy=p.y-y,dz=p.z-z;
-      const size=r*clamp((dx*dx+dy*dy+dz*dz-.55)*.5,0,1);
-      const u=a*size,w=b*size,j=i*12;
-      points[j]=x-u;points[j+1]=y;points[j+2]=z-w;
-      points[j+3]=x;points[j+4]=y-size;points[j+5]=z;
-      points[j+6]=x+u;points[j+7]=y;points[j+8]=z+w;
-      points[j+9]=x;points[j+10]=y+size;points[j+11]=z;
-    }
-    mesh.updateVerticesData("position",points);
+    mesh.setEnabled(active);
+    if(active)mat.setFloat("elapsed",g.time).setColor3("fogTint",g.scene.fogColor).setFloat("density",g.scene.fogDensity);
   };
 }

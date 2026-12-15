@@ -43,7 +43,7 @@ joyEl.onpointerup=joyEl.onpointercancel=joyEl.onlostpointercapture=e=>{
 const right=$("#world");
 let drag=null;
 right.onpointerdown=e=>{
-  if(e.pointerType!=="touch"||drag)return;
+  if(drag||(e.pointerType==="mouse"&&e.button!==0))return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   right.setPointerCapture(e.pointerId);
 };
@@ -100,12 +100,13 @@ function walk(g,dt){
 
   const x=joy.x;
   const z=-joy.y+held("w","arrowup")-held("s","arrowdown");
-  const p=g.player.position,ox=p.x,oz=p.z;
+  const p=g.player.position,ox=p.x,oy=p.y,oz=p.z;
   const ladder=g.id==="pit"&&p.z>=data.site.foundry.ladder-.3;
   const pace=ladder?.51:g.prefs.walk*(keys.has("shift")||joy.extended?1.5:1)/Math.max(1,Math.hypot(x,z));
   const c=Math.cos(g.yaw),s=Math.sin(g.yaw);
   const velocity=g.velocity;
-  for(const [key,delta] of [["x",x*c+z*s],["z",z*c-x*s]]){
+  for(let axis=0;axis<2;axis++){
+    const key=axis?"z":"x",delta=axis?z*c-x*s:x*c+z*s;
     const old=p[key],speed=pace*delta;
     const tau=Math.abs(speed)<Math.abs(velocity[key])?.062:.106,blend=1-Math.exp(-dt/tau);
     if(ladder)velocity[key]=clamp(velocity[key],-.65,.65);
@@ -118,6 +119,10 @@ function walk(g,dt){
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
+  // The offset follows actual travel, independently of the player's aim.
+  const assist=options.motion&&!ladder&&g.time-(g.lastTilt??-1)>.35;
+  const bias=assist?-.145*clamp((p.y-oy)/(dt*.69),-1,1):0;
+  g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*6));
   g.phase+=dist*Math.PI/.696;
   g.swing+=(Math.min(1,dist/dt)-g.swing)*(1-Math.exp(-dt*11));
   if(Math.floor(g.phase/Math.PI)!==before)contact(g);

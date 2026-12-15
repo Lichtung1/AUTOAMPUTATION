@@ -33,7 +33,7 @@ function printPass(g){
   };
 }
 function settings(g){
-  const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:.3,
+  const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:1,
     fast:false,bits:5,scale:480,brightness:exposure,bloom:.29,volume:80};
   const menu=$("#settings"),button=$("#configure");
   function toggle(){

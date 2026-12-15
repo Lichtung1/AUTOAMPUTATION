@@ -1,6 +1,16 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Exterior and render lines
+## Current build · Snow and camera movement
+
+A continuous snow bed covers the drains and rises around the bollards. Snow caps sit above the steps, ledges and exposed flat roofs. The approach uses cold blue-grey fog, a shadow map for the architecture and a snow surface that only receives shadows. Dithering starts at 1.0 and resolution at 480 lines.
+
+The default view starts level. Mouse drag, Q/E and touch set manual pitch. An additive stair adjustment follows vertical travel and eases away on landings. Pointer motion skips scene picking. Falling flakes animate in the vertex shader with static buffers.
+
+A 36-frame look sweep in headless Chrome at 480p reduced WebGL buffer updates from 104 to 55 and calls to the allocating camera ray function from 36 to zero. Neither run compiled shaders or uploaded textures during the sweep. Synchronized SwiftShader frame times still varied. This does not establish hardware frame rates.
+
+Desktop and landscape phone emulation completed the short. The archived route reached the Horizon. Checked mouse drag, stair pitch in both directions, landing recovery, presets and resize. Facade, winding, path, audio, print, rig and view checks passed. Compared with f75aa6e, the room GLBs, shared lobby and security door buffers and world manifest are unchanged. Captures are local in `.tmp/flake/`, `.tmp/frostphone/` and `.tmp/frostarchive/`.
+
+## Previous build · Exterior and render lines
 
 Removed the two exterior sign assemblies. The circuit cross sits closer to the ribs with a slow cool pulse. Concrete shutters open automatically above the steps. The courtyard has a separate hard shadow map and distant industrial silhouettes. The selected resolution starts at 480p and caps at viewport height.
 

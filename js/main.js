@@ -3,7 +3,13 @@ async function build(g,id){
   g.short=!params.has("archive");
   if(g.short)id="exterior";
   g.scene=new B.Scene(g.engine);
+  // Interactions use proximity. Pointer drags never need triangle picking.
+  g.scene.skipPointerMovePicking=true;
+  g.stairPitch=0;
+  g.viewCenters=data.site.views.map(([,center])=>V.FromArray(center));
   g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
+  g.camera.minZ=.034;g.camera.maxZ=145;
+  g.camera.fov=clamp(1.12/(+params.get("cam")||1),.78,1.36);
   g.player=new B.TransformNode("listener",g.scene);
   const [x,y,z,yaw=0]=data.site.spawn[id]||data.site.spawn.exterior;
   g.player.position.set(x,y,z);

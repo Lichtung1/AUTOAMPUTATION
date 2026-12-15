@@ -43,7 +43,12 @@ async function visit(browser){
     assert.deepEqual(errors,[]);
   }
   const pose=()=>page.evaluate(()=>[game.player.position.x,game.player.position.z,game.targetYaw]);
-  const wait=t=>page.evaluate(t=>{for(let i=0;i<Math.round(t*60);i++)tick(game,1/60)},t);
+  const wait=t=>page.evaluate(t=>{
+    for(let i=0;i<Math.round(t*60);i++){
+      tick(game,1/60);
+      if(game.stairPitch>.09)window.descending=true;
+    }
+  },t);
   async function key(k,t){
     if(short&&(k==="q"||k==="e"))return;
     await page.keyboard.down(k);await wait(t);await page.keyboard.up(k);
@@ -71,6 +76,15 @@ async function visit(browser){
   }
   await page.locator("#load").waitFor({state:"hidden"});
   await shot("00-default");
+  assert(await page.evaluate(()=>game.camera.rotation.x===0&&game.prefs.strength===1));
+  if(!phone){
+    await page.mouse.move(750,320);await page.mouse.down();
+    await page.mouse.move(750,200,{steps:12});await wait(.4);
+    assert(await page.evaluate(()=>game.camera.rotation.x<-.3));
+    await shot("00-look");
+    await page.mouse.move(750,320,{steps:12});await page.mouse.up();await wait(.6);
+    assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x)<.002));
+  }
   if(!phone){
     await page.setViewportSize({width:1600,height:900});
     await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===900/480);
@@ -113,6 +127,7 @@ async function visit(browser){
   await go(0,-20);await face(0);await shot("00-steps");
   assert(await page.evaluate(()=>game.slabGap===0));
   await go(0,-16.55);await shot("00-parting");
+  assert(await page.evaluate(()=>game.stairPitch<-.009));
   assert(await page.evaluate(()=>game.slabGap>0&&game.slabGap<2.3));
   await go(0,-15.6);await shot("00-porch");
   await key("e",.23);await go(0,-12.6);await shot("00-open");
@@ -151,6 +166,7 @@ async function visit(browser){
   assert(await page.evaluate(()=>game.access.open===1&&game.machines.every(([key,m])=>!key.startsWith("entry")||Math.abs(m.position.x)>2.3)));
   await go(8.56,1.7);await go(8.56,-9.5);
   await go(0,-9.5);await face(0);await go(0,-3);await shot("01-sign");
+  assert(await page.evaluate(()=>window.descending&&Math.abs(game.stairPitch)<.001));
   await go(0,3.85);await face(0);await shot("01-tree");
   if(short){
     await wait(2);
