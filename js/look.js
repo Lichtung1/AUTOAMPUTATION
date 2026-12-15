@@ -20,23 +20,25 @@ function film(g){
 
 }
 
+const outdoorLighting={
+  ambient:0,skyR:.9,skyG:.94,skyB:.98,groundR:.09,groundG:.13,groundB:.19,
+  moon:.2,elevation:45.6,azimuth:180,
+  cross:.6,range:6.6,decay:.85,entrance:.77,side:.33,fog:1.48,
+  bollards:.12
+};
+
 function lighting(g){
   const s=g.scene;
   s.fogMode=B.Scene.FOGMODE_LINEAR;
-  s.fogStart=20;s.fogEnd=72;
+
   g.courtFog=new B.Color3(.245,.315,.405);
   s.fogColor=g.courtFog.clone();
+  g.circuit.setColor3("fogTint",s.fogColor);
   s.clearColor.set(s.fogColor.r,s.fogColor.g,s.fogColor.b,1);
   const street=g.streetMeshes;
   const fill=new B.HemisphericLight("Court bounce",V.Up(),s);
-  fill.groundColor.set(.09,.13,.19);
-  fill.diffuse.set(.9,.94,.98);
-  fill.intensity=.15;
-  const axis=new V(.86,-.84,.78).normalize();
-  const moon=new B.DirectionalLight("Court moon",axis,s);
-  moon.position=new V(0,5,-22).subtract(axis.scale(45));
+  const moon=new B.DirectionalLight("Court moon",new V(1,-1,1),s);
   moon.diffuse.set(.73,.84,.98);
-  moon.intensity=.64;
   moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
   const hard=g.courtShadows=new B.ShadowGenerator(2048,moon);
   hard.bias=.00045;hard.normalBias=.022;
@@ -46,13 +48,38 @@ function lighting(g){
   depth.refreshRate=0;
   const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
   threshold.diffuse.set(.82,.9,.97);
-  threshold.intensity=.48;
   threshold.range=5.8;
   for(const light of [fill,moon,threshold]){
     light.includedOnlyMeshes=street.slice();
     light.specular.setAll(0);
   }
-  flurry(g);
+  const snow=flurry(g);
+  const cfg=g.outdoor={...outdoorLighting};
+  g.applyOutdoor=key=>{
+    fill.intensity=cfg.ambient;
+    fill.diffuse.set(cfg.skyR,cfg.skyG,cfg.skyB);
+    fill.groundColor.set(cfg.groundR,cfg.groundG,cfg.groundB);
+    moon.intensity=cfg.moon;
+    if(!key||key==="elevation"||key==="azimuth"){
+      const el=cfg.elevation*Math.PI/180,az=cfg.azimuth*Math.PI/180;
+      const axis=new V(Math.cos(el)*Math.sin(az),-Math.sin(el),Math.cos(el)*Math.cos(az));
+      moon.direction=axis;
+      moon.position=new V(0,5,-22).subtract(axis.scale(45));
+      depth.resetRefreshCounter();
+    }
+    g.halo.intensity=cfg.cross;
+    g.halo.range=cfg.range;
+    threshold.intensity=cfg.entrance;
+    for(const light of g.sideLights)light.intensity=cfg.side;
+    for(const light of g.bollardLights)light.intensity=cfg.bollards;
+    // In linear mode density scales inverse visibility distance.
+    const density=Math.max(.001,cfg.fog);
+    s.fogStart=20/density;
+    s.fogEnd=72/density;
+    const range=new B.Vector2(s.fogStart,s.fogEnd);
+    for(const mat of [snow,g.circuit])mat.setVector2("fogRange",range);
+  };
+  g.applyOutdoor();
   const strip=new B.PointLight("Airlock strip",new V(0,3.8,-11.7),s);
   strip.includedOnlyMeshes=street.filter(m=>/^approach_(airlock|lobby)_/.test(m.name));
   strip.diffuse.set(.72,.86,.96);
@@ -64,7 +91,7 @@ function lighting(g){
 function atmosphere(g){
   const t=g.time;
   const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
-  g.circuit.emissiveColor.set(1.09*glow,1.36*glow,1.46*glow);
+  g.circuit.setFloat("pulse",glow);
   g.snow();
 }
 
@@ -122,7 +149,6 @@ function flurry(g){
     const k=i*4;
     indices.push(k,k+1,k+2,k,k+2,k+3);
   }
-  mat.setVector2("fogRange",new B.Vector2(g.scene.fogStart,g.scene.fogEnd));
   mesh.setVerticesData("position",points);
   mesh.setVerticesData("uv",corners);
   mesh.setVerticesData("velocity",speeds,false,1);
@@ -132,4 +158,5 @@ function flurry(g){
     mesh.setEnabled(active);
     if(active)mat.setFloat("elapsed",g.time).setColor3("fogTint",g.scene.fogColor);
   };
+  return mat;
 }

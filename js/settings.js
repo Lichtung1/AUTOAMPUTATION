@@ -64,6 +64,7 @@ function settings(g){
   function toggle(){
     release();
     g.menu=!g.menu;
+    if(g.menu&&document.pointerLockElement)document.exitPointerLock();
     menu.hidden=!g.menu;
     button.setAttribute?.("aria-expanded",String(g.menu));
     if(g.menu)$("#close").focus?.();
@@ -72,6 +73,14 @@ function settings(g){
   button.onclick=$("#close").onclick=toggle;
   addEventListener("keydown",e=>{
     if(e.key==="Escape"&&!e.repeat&&!BOOT.waiting)toggle();
+    if(e.key.toLowerCase()==="l"&&!e.repeat&&!BOOT.waiting&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      const panel=$("#outdoor");
+      if(g.menu&&panel.open){toggle();return}
+      if(!g.menu)toggle();
+      panel.open=true;
+      menu.scrollTop=0;
+      panel.querySelector("summary").focus();
+    }
   });
   const presets=menu.querySelectorAll?.("[data-lines]")||[];
   function selectPreset(){
@@ -105,4 +114,79 @@ function settings(g){
       if(key==="volume")SOUND.volume(prefs.volume/100);
     };
   }
+}
+
+function outdoorControls(g){
+  const cfg=g.outdoor,container=$("#lightSliders"),copy=$("#copyLights");
+  const resets=[];
+  function slider(key,title,max=1,min=0,step=.01){
+    const row=document.createElement("div"),label=document.createElement("label");
+    const reset=document.createElement("button"),input=document.createElement("input");
+    const value=document.createElement("output");
+    Object.assign(input,{type:"range",min,max,step,value:cfg[key],id:"light-"+key});
+    value.setAttribute("for",input.id);
+    value.textContent=input.value;
+    input.oninput=()=>{
+      value.textContent=input.value;
+      cfg[key]=Number(input.value);
+      g.applyOutdoor(key);
+    };
+    function restore(){
+      cfg[key]=outdoorLighting[key];
+      input.value=cfg[key];
+      value.textContent=input.value;
+    }
+    resets.push(restore);
+    reset.type="button";
+    reset.textContent="↺";
+    reset.title="Reset "+title;
+    reset.setAttribute("aria-label",reset.title);
+    reset.onclick=()=>{
+      restore();
+      g.applyOutdoor(key);
+    };
+    label.append(title,input,value);
+    row.append(label,reset);
+    container.append(row);
+  }
+  slider("ambient","Hemisphere",3);
+  slider("moon","Moonlight",4);
+  for(const channel of "RGB"){
+    slider("sky"+channel,"Sky · "+channel);
+    slider("ground"+channel,"Ground · "+channel);
+  }
+  slider("elevation","Elevation °",89,1);
+  slider("azimuth","Azimuth °",180,-180);
+  slider("cross","Cross spill",5);
+  slider("range","Range · m",30,.1,.1);
+  slider("decay","Decay",5,.1,.05);
+  slider("fog","Fog density ×",5);
+  slider("entrance","Entrance tube",5);
+  slider("side","Side tubes",5);
+  slider("bollards","Courtyard bollards",.5);
+  $("#resetLights").onclick=()=>{
+    for(const restore of resets)restore();
+    g.applyOutdoor();
+  };
+  let timer;
+  copy.onclick=async()=>{
+    const fields=Object.entries(cfg).map(([key,value])=>"  "+key+": "+value);
+    const snippet="const outdoorLighting = {\n"+fields.join(",\n")+"\n};";
+    let ok=false;
+    try{
+      await navigator.clipboard.writeText(snippet);
+      ok=true;
+    }catch{
+      const area=document.createElement("textarea");
+      area.value=snippet;
+      copy.after(area);
+      area.select();
+      try{ok=document.execCommand("copy")}catch{}
+      area.remove();
+      copy.focus();
+    }
+    copy.textContent=ok?"Copied":"Copy failed";
+    clearTimeout(timer);
+    timer=setTimeout(()=>copy.textContent="Copy Lighting Values",1500);
+  };
 }

@@ -44,20 +44,94 @@
     return c;
   }
 
+  function cross(g){
+    // One cutout quad. Sample the baked RGB565 sheet at texel centers
+    // and add only the luminous ink to the linear HDR courtyard pass.
+    const mat=g.circuit=new B.ShaderMaterial("DNA processor",g.scene,{
+      vertexSource:`
+        precision highp float;
+        attribute vec3 position;
+        attribute vec2 uv;
+        uniform mat4 worldView, projection;
+        varying vec2 atlasUV;
+        varying vec3 eye;
+        void main(){
+          atlasUV=uv;
+          eye=(worldView*vec4(position,1.)).xyz;
+          gl_Position=projection*vec4(eye,1.);
+        }`,
+      fragmentSource:`
+        precision highp float;
+        uniform sampler2D casting, emission;
+        uniform float pulse;
+        uniform vec3 fogTint;
+        uniform vec2 fogRange;
+        varying vec2 atlasUV;
+        varying vec3 eye;
+        void main(){
+          vec2 st=(floor(atlasUV*256.)+.5)/256.;
+          vec4 paint=texture2D(casting,st);
+          if(paint.a<.5) discard;
+          vec3 concrete=pow(paint.rgb,vec3(2.2))*.46;
+          float ink=texture2D(emission,st).r;
+          vec3 color=concrete+vec3(1.09,1.36,1.46)*pulse*ink;
+          float fog=clamp((length(eye)-fogRange.x)/(fogRange.y-fogRange.x),0.,1.);
+          gl_FragColor=vec4(mix(color,fogTint,fog),1.);
+        }`
+    },{attributes:["position","uv"],samplers:["casting","emission"],
+       uniforms:["worldView","projection","pulse","fogTint","fogRange"]});
+    function map(key){
+      const tex=new B.Texture(crossMaps[key],g.scene,true,true,B.Texture.NEAREST_SAMPLINGMODE,
+        null,()=>BOOT.fail(Error("Cross "+key)));
+      tex.wrapU=tex.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+      tex.anisotropicFilteringLevel=1;
+      return tex;
+    }
+    mat.setTexture("casting",map("color"));
+    mat.setTexture("emission",map("light"));
+    mat.setFloat("pulse",1);
+    return mat;
+  }
+
   // Share the finished street materials, including their court fog shaders.
   function districtFinishes(g){
     const street=key=>g.streetMeshes.find(m=>m.name==="approach_"+key)?.material ||
       g.streetMeshes.find(m=>m.name.endsWith("_"+key)).material;
     const concrete=street("shear"), metal=street("iron");
-    const rust=metal.clone("Oxidized door hardware");
+    const rust=metal.clone("Oxidized bollard bands");
     rust.customShaderNameResolve=metal.customShaderNameResolve;
     rust.diffuseColor.set(.85,.39,.18);
     rust.emissiveColor.set(.12,.046,.019);
     const lamp=new B.StandardMaterial("Service light",g.scene);
     lamp.disableLighting=true;
-    lamp.emissiveColor.set(.92,.74,.49);
+    lamp.emissiveColor.set(1.12,1.46,1.6);
     return {lamp,near:concrete,far:concrete,snow:street("drift"),iron:rust,recess:street("recess")};
   }
 
-  window.TEX={rng,noise,fbm,canvas,formwork:4,districtFinishes};
+  // Use the same metre-based projection for imported and generated concrete.
+  const formwork=4;
+  function faceAxes(n){
+    const u=Math.abs(n.y)<.99 ? V.Cross(V.Up(),n).normalize()
+      : new V(1,0,0).subtract(n.scale(n.x)).normalize();
+    return {u,v:V.Cross(n,u)};
+  }
+  function concreteUV(mesh){
+    // A shared GLB vertex can border different planes. Split only the runtime
+    // buffers so each triangle can have its own UVs, including the door header.
+    mesh.convertToUnIndexedMesh();
+    const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    const uv=new Float32Array(xyz.length/3*2);
+    for(let i=0,j=0;i<xyz.length;i+=9){
+      const a=V.FromArray(xyz,i),b=V.FromArray(xyz,i+3),c=V.FromArray(xyz,i+6);
+      const n=V.Cross(b.subtract(a),c.subtract(a)).normalize();
+      const {u,v}=faceAxes(n);
+      for(const p of [a,b,c]){
+        uv[j++]=V.Dot(p,u)/formwork;
+        uv[j++]=-V.Dot(p,v)/formwork;
+      }
+    }
+    mesh.setVerticesData(B.VertexBuffer.UVKind,uv);
+  }
+
+  window.TEX={faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
 })();

@@ -28,15 +28,17 @@ async function build(g){
   await hospital(g);
   BOOT.set(.97,"preparing courtyard");
   lighting(g);
+  outdoorControls(g);
   atmosphere(g);
 }
-const titleEnd=8.5;
-function opening(g){
-  if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));
-  if(g.titleDone)return;
-  const finished=g.time>=titleEnd||g.phase>0||g.lookAtTime!==undefined||g.menu;
-  $("#intro").classList.toggle("visible",!finished&&g.time>=1.85);
-  g.titleDone=finished;
+function drawSubtitle(){
+  const line=$("#intro p"),text=line.textContent;
+  const canvas=TEX.canvas(1,16),ctx=canvas.getContext("2d");
+  const style={font:PX.SCRIPT,size:12,color:"#d7f4ff"};
+  canvas.width=PX.text(ctx,text,0,8,style)+4;
+  PX.text(ctx,text,2,8,style);
+  line.setAttribute("aria-label",text);
+  line.replaceChildren(canvas);
 }
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
@@ -48,11 +50,12 @@ function tick(g,dt,present=true){
   accessStep(g,dt);
   SOUND.tick(g.player.position,0,g.yaw);
   if(present){
-    if(!g.titleDone||g.camera.fov!==g.spawnFov)opening(g);
+    if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));
     atmosphere(g);
   }
 }
 function start(g){
+  drawSubtitle();
   controls();
   const canvas=$("#world");
   if(!canvas.getContext("webgl2",{antialias:false}))throw Error("WebGL 2 required");

@@ -8,6 +8,19 @@ async function hospital(g){
     `#ifdef FOG
        color.rgb=mix(toGammaSpace(vFogColor),color.rgb,CalcFogFactor());
      #endif`);
+  // The cross is the first light created and only reaches shear and weep.
+  // Babylon's standard point falloff is linear. Raise just its contribution
+  // to the selected power before accumulating the remaining lights.
+  shaders.spillPixelShader=shaders.courtPixelShader
+    .replace(/void\s+main\s*\(/,"uniform vec4 crossSpill;\nuniform float crossRange;\n$&")
+    .replace(
+    /#include<lightFragment>\[0\.\.maxSimultaneousLights\]/,
+    `#include<lightFragment>[0..1]
+     #ifdef POINTLIGHT0
+       float spill=max(0.00001,1.0-distance(vPositionW,crossSpill.xyz)/crossRange);
+       diffuseBase*=pow(spill,crossSpill.w-1.0);
+     #endif
+     #include<lightFragment>[1..maxSimultaneousLights]`);
   // Share one nearest sampler between broad drifts and rotated fine grain.
   shaders.windpackPixelShader=shaders.courtPixelShader.replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
     `mix(texture2D(diffuseSampler,.41*vDiffuseUV),
@@ -71,6 +84,11 @@ async function hospital(g){
   for(const kind of ["walk","ramp","solid"]){
     g.bounds[kind]=data.world[kind].slice(...data.world.bounds.approach[kind]);
   }
+  // The original round posts share the iron and steel batches. Their
+  // footprints also identify the buried pair inside the new snow beds.
+  const posts=g.bounds.solid.filter(([x,z,,X,Z])=>
+    Math.abs(x+X)===13.2 && [-48,-58,-68].includes(z+Z));
+  g.bounds.solid=g.bounds.solid.filter(box=>!posts.includes(box));
   const path="models/w_approach.glb",keys=data.world.parts[path];
   let bytes;
   if(location.protocol==="file:"){
@@ -92,7 +110,7 @@ async function hospital(g){
   root.scaling.set(1,1,-1);
   container.addAllToScene();
   for(const mesh of meshes){
-    if(mesh.name.startsWith("approach_district_")){mesh.dispose();continue}
+    if(mesh.name==="approach_pulse_beacon"||mesh.name.startsWith("approach_district_")){mesh.dispose();continue}
     const key=mesh.name.split("_").pop();
     if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
     // The shared export includes inner doors and walls beyond the sealed airlock.
@@ -101,7 +119,8 @@ async function hospital(g){
       continue;
     }
     mesh.material=surface(key);
-    // Keep the cast-concrete maps and UVs. Only the street batch gets moonlight tint.
+    if(["shear","weep","plinth","recess","screed"].includes(key))TEX.concreteUV(mesh);
+    // Only the street batch gets moonlight tint.
     if(["approach_shear","approach_weep"].includes(mesh.name)){
       mesh.material=mesh.material.clone(key);
       mesh.material.diffuseTexture.level=2.1;
@@ -112,20 +131,27 @@ async function hospital(g){
     mesh.computeWorldMatrix(true);
     mesh.layerMask=1;
     const section=mesh.name.split("_")[1];
-    const pulse=section==="pulse";
+    if(mesh.name==="approach_iron"||mesh.name==="approach_steel"){
+      const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+      mesh.setIndices(mesh.getIndices().filter(i=>{
+        const x=xyz[3*i],z=-xyz[3*i+2];
+        return !posts.some(([l,b,,r,t])=>x>=l-.001&&x<=r+.001&&z>=b-.001&&z<=t+.001);
+      }));
+    }
+    if(mesh.name==="approach_rubber"){
+      // This batch combines the old emblem backing (above 8 m) with
+      // portico seals below 5 m. They share no triangles.
+      const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+      mesh.setIndices(mesh.getIndices().filter(i=>xyz[3*i+1]<8));
+    }
     const slab=section==="slabW"||section==="slabE";
     g.streetMeshes.push(mesh);
-    mesh.receiveShadows=!pulse;
-    if(pulse||slab){
+    mesh.receiveShadows=true;
+    if(slab){
       const mat=mesh.material=mesh.material.clone(section+" "+key);
-      if(slab){
-        if(key==="shear")mat.diffuseTexture.level=1.88;
-      }else if(pulse){
-        g.circuit=mat;
-        mat.fogEnabled=true;
-      }
+      if(key==="shear")mat.diffuseTexture.level=1.88;
     }
-    if(!pulse&&!mesh.material.disableLighting){
+    if(!mesh.material.disableLighting){
       if(mesh.material===g.inks[key])mesh.material=mesh.material.clone(key);
       mesh.material.bumpTexture=null;
       mesh.material.specularTexture=null;
@@ -142,5 +168,18 @@ async function hospital(g){
     mesh.isPickable=false;
   }
   buildDistrict(g);
+  for(const mesh of g.halo.includedOnlyMeshes){
+    // The district shares the original shear material but receives no spill.
+    const mat=mesh.material=mesh.material.clone(mesh.name+" spill");
+    mat.customShaderNameResolve=(name,uniforms)=>{
+      uniforms.push("crossSpill","crossRange");
+      return {vertex:"default",fragment:"spill"};
+    };
+    mat.onBindObservable.add(()=>{
+      const p=g.halo.position,effect=mat.getEffect();
+      effect.setFloat4("crossSpill",p.x,p.y,p.z,g.outdoor.decay);
+      effect.setFloat("crossRange",g.halo.range);
+    });
+  }
   for(const mat of container.materials)mat.dispose();
 }

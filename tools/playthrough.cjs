@@ -116,7 +116,9 @@ async function visit(browser){
   await go(-9,-20);await face(.74);await key("q",.23);await shot("00-buttress");
   await go(-3.7,-19.6);await face(-.56);await shot("00-fins");await key("e",.23);
   await go(0,-20);await face(0);await shot("00-steps");
-  assert(await page.evaluate(()=>game.slabGap===0&&document.querySelector("#intro").classList.contains("dismissed")));
+  // The title uses wall time, independent of accelerated movement ticks.
+  await page.evaluate(()=>document.querySelector("#intro").getAnimations()[0].finished);
+  assert(await page.evaluate(()=>game.slabGap===0&&getComputedStyle(document.querySelector("#intro")).opacity==="0"));
   if(phone)assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x)<.01));
   await go(0,-16.55);await shot("00-parting");
   assert(await page.evaluate(()=>game.stairPitch<-.009));

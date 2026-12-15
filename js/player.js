@@ -49,6 +49,8 @@ right.onlostpointercapture=right.onpointerup=right.onpointercancel=e=>{
   if(drag?.id===e.pointerId)drag=null;
 };
 function release(){
+  if(drag&&right.hasPointerCapture?.(drag.id))right.releasePointerCapture(drag.id);
+  if(joy.id!==null&&joyEl.hasPointerCapture?.(joy.id))joyEl.releasePointerCapture(joy.id);
   drag=null;keys.clear();releasePad();
 }
 for(const event of ["pagehide","orientationchange","blur"])addEventListener(event,release);
@@ -109,7 +111,8 @@ function walk(g,dt){
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
   if(options.motion&&g.id==="exterior"&&g.lastTilt===undefined){
-    g.approach=Math.min(15,(g.approach||0)+Math.max(0,p.z-oz)+(g.time>titleEnd?dt:0));
+    // Preserve the idle camera drift delay independently of the title.
+    g.approach=Math.min(15,(g.approach||0)+Math.max(0,p.z-oz)+(g.time>8.5?dt:0));
     g.targetPitch=g.spawnPitch*(1-ease(g.approach/15));
   }
   // The offset follows actual travel, independently of the player's aim.

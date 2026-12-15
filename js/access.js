@@ -1,4 +1,5 @@
-const lockPrompt=$("#use"),denied="[LOCKED — NO POWER / ACCESS DENIED]";
+const lockPrompt=$("#use"),lockHint=lockPrompt.textContent,
+  denied="[LOCKED] · Follow the cross to the main hospital entrance";
 function trySideDoor(){
   if(game.menu||lockPrompt.hidden||game.time<game.lockUntil)return;
   game.lockUntil=game.time+.65;
@@ -16,7 +17,7 @@ function accessStep(g,dt){
     Math.abs(p.z-z)<1.72&&Math.abs(p.x-x)<2.5&&Math.sign(x)*Math.sin(g.yaw)>.45);
   if(lockPrompt.hidden===visible)lockPrompt.hidden=!visible;
   if(visible&&!(g.time<g.lockUntil)&&lockPrompt.textContent===denied)
-    lockPrompt.textContent="[F] "+denied;
+    lockPrompt.textContent=lockHint;
 
   // One-way stair trigger. Each moving leading edge also defines its collision plane.
   if(g.slabStart===undefined&&p.z>=-17.45&&p.z<=-12&&Math.abs(p.x)<5.2){

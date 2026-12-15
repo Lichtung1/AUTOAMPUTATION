@@ -1,32 +1,77 @@
 // Static courtyard scenery in game coordinates (Y up). Material batches share
 // the court fog shader and stay outside the hospital shadow map.
 function buildDistrict(g){
+  // Center the casting between the canopy and the top of the fluted bay.
+  const crossY=10.15, frontZ=-14.93;
+  const cross=B.MeshBuilder.CreatePlane("approach_district_cross",{size:4.65},g.scene);
+  cross.material=TEX.cross(g);
+  cross.position.set(0,crossY,frontZ-.012);
+  cross.layerMask=1;
+  cross.isPickable=false;
+  cross.freezeWorldMatrix();
+  g.streetMeshes.push(cross);
+  const halo=new B.PointLight("Cross spill",new V(0,crossY,frontZ-1.15),g.scene);
+  halo.includedOnlyMeshes=g.streetMeshes.filter(m=>/^approach_(shear|weep)$/.test(m.name));
+  halo.diffuse.set(.55,.83,1);
+  halo.specular.setAll(0);
+  halo.renderPriority=10; // Keep the spill first even when shadow lights are sorted.
+  g.halo=halo;
+  g.sideLights=[];
+
   const near=new B.VertexData(), far=new B.VertexData();
   const snow=new B.VertexData(), iron=new B.VertexData(), recess=new B.VertexData();
   const lamp=new B.VertexData();
-  const batches={near,far,snow,iron,recess,lamp};
+  const road=new B.VertexData(), plaza=new B.VertexData(), steps=new B.VertexData();
+  const pavement=new Map([[road,[]],[plaza,[]],[steps,[]]]);
+  const batches={near,far,snow,iron,recess,lamp,road,plaza,steps};
   for(const batch of Object.values(batches)){
     batch.positions=[];batch.indices=[];batch.normals=[];batch.uvs=[];batch.colors=[];
   }
   let batch=near;
-  const up=new V(0,1,0), east=new V(1,0,0);
   // Project onto an orthonormal frame in the face plane. The second axis
   // follows the slope of a raker, so its formwork retains true metre spacing.
-  function face(points,tone=1,offset=0){
+  function face(points,tone=1,offset=0,frame=null){
     const [a,b,c]=points, n=V.Cross(b.subtract(a),c.subtract(a)).normalize();
-    const wall=Math.abs(n.y)<.99;
-    const u=wall?V.Cross(up,n).normalize():east.subtract(n.scale(n.x)).normalize();
-    const v=V.Cross(n,u), start=batch.positions.length/3;
+    // A helical lip can twist slightly. Unfold its fourth corner around
+    // the shared diagonal so both triangles retain their true edge lengths.
+    const {u,v}=frame??TEX.faceAxes(n), start=batch.positions.length/3;
     const shade=tone*(n.y<-.5?.58:1);
     for(const p of points){
+      let mapped=p;
+      if(points.length===4&&p===points[3]){
+        const q=p.subtract(a),height=V.Dot(q,n);
+        if(Math.abs(height)>1e-8){
+          const across=V.Cross(n,c.subtract(a).normalize());
+          const side=V.Dot(q,across);
+          mapped=p.subtract(n.scale(height)).add(across.scale(Math.sign(side)*Math.hypot(side,height)-side));
+        }
+      }
       batch.positions.push(p.x,p.y,p.z);
       batch.normals.push(n.x,n.y,n.z);
-      batch.uvs.push((V.Dot(p,u)+offset)/TEX.formwork,-V.Dot(p,v)/TEX.formwork);
+      batch.uvs.push((V.Dot(mapped,u)+offset)/TEX.formwork,-V.Dot(mapped,v)/TEX.formwork);
       batch.colors.push(shade,shade,shade,1);
     }
     // Babylon uses clockwise front faces in the left-handed court.
     for(let i=2;i<points.length;i++)batch.indices.push(start,start+i,start+i-1);
   }
+  // Follow the artwork's plus silhouette. The back seats just inside the
+  // flute crests (-14.675), with a 45 mm chamfer around the front edge.
+  function housing(w,h,z){
+    return [[-w,h],[w,h],[w,w],[h,w],[h,-w],[w,-w],
+      [w,-h],[-w,-h],[-w,-w],[-h,-w],[-h,w],[-w,w]]
+      .map(([x,y])=>new V(x,crossY+y,z));
+  }
+  const back=housing(.98,2.36,-14.65),edge=housing(.98,2.36,frontZ+.045);
+  const front=housing(.935,2.315,frontZ);
+  const center=new V(0,crossY,frontZ),rear=new V(0,crossY,-14.65);
+  for(let i=0;i<front.length;i++){
+    const j=(i+1)%front.length;
+    face([back[i],back[j],edge[j],edge[i]]);
+    face([edge[i],edge[j],front[j],front[i]]);
+    face([center,front[i],front[j]]);
+    face([rear,back[j],back[i]]);
+  }
+
   function block(x,X,z,Z,y,Y,tone=1,dx=0,dz=0){
     const base=[new V(x,y,z),new V(X,y,z),new V(X,y,Z),new V(x,y,Z)];
     prism(base,Y,tone,dx,dz);
@@ -35,7 +80,7 @@ function buildDistrict(g){
     const top=base.map(p=>new V(p.x+dx,Y,p.z+dz));
     // One flat 35 mm cut per edge. Join adjacent cuts with a triangular
     // corner, retaining the original planes and the batter of each pier.
-    if(batch===near||batch===far){
+    if(batch===near||batch===far||pavement.has(batch)){
       const cut=.035;
       function cap(points,sign){
         const inner=[],rim=[];
@@ -73,27 +118,41 @@ function buildDistrict(g){
 
   // East parkade. A continuous helical deck and raised outer parapet
   // wind around a drum. Unroll each curved wall by its actual chord length.
-  const count=36, turn=2*Math.PI/count, rise=4.8, dy=rise/count;
+  const axisX=28,count=36, turn=2*Math.PI/count, rise=4.8, dy=rise/count;
   function ring(i,r,y){
-    return new V(26+r*Math.cos(i*turn),y,-27+r*Math.sin(i*turn));
+    return new V(axisX+r*Math.cos(i*turn),y,-27+r*Math.sin(i*turn));
   }
   function arc(i,r,y,Y,dy,tone,inward=false){
     const q=[ring(i,r,y),ring(i,r,Y),ring(i+1,r,Y+dy),ring(i+1,r,y+dy)];
     const length=2*r*Math.sin(turn/2);
     const angle=(i+.5)*turn;
-    const origin=26*Math.sin(angle)+27*Math.cos(angle);
+    const origin=axisX*Math.sin(angle)+27*Math.cos(angle);
     face(inward?q.reverse():q,tone,(inward?1:-1)*((i+.5)*length+origin));
   }
-  // Solid plinth, central bearing and stepped penthouse.
-  for(const [r,y,Y,tone] of [[10,-2,3.4,.86],[6,3.4,29,.59],[5,29,31,.9]]){
+  // A continuous footing ties the new setback to the underside of the walk.
+  block(14.85,axisX+11.4,-37.55,-16.6,-2.25,-.62,.83);
+  // Set the retaining wall back from the parapet. Its top follows the
+  // underside of the first turn instead of cutting through the outer skin.
+  for(let i=0;i<count;i++)arc(i,9.82,-2,2.68+i*dy,dy,.86);
+  face([ring(0,9.82,2.64),ring(0,9.82,2.68+rise),
+    ring(0,5.96,2.68+rise),ring(0,5.96,2.64)]);
+  // Three radial piers pass through the parapets and seat in the final deck.
+  for(const i of [13,18,23]){
+    const a=i*turn,c=Math.cos(a),s=Math.sin(a);
+    const foot=[[8.96,-.64],[10.42,-.64],[10.42,.64],[8.96,.64]]
+      .map(([r,t])=>new V(axisX+r*c-t*s,-2,-27+r*s+t*c));
+    prism(foot,3.4+4*rise+i*dy-.32);
+  }
+  // Central bearing and stepped penthouse.
+  for(const [r,y,Y,tone] of [[6,-2,29,.59],[5,29,31,.9]]){
     for(let i=0;i<count;i++)arc(i,r,y,Y,0,tone);
     face(Array.from({length:count},(_,i)=>ring(-i,r,Y)),tone);
   }
   // Landings step into the east return at the end of each turn.
   for(let j=0;j<5;j++){
     const y=3.4+j*rise;
-    block(31,37,-30,-26,y-.76,y+.18,.85);
-    block(34,37,-30,-29,y+.18,y+1.64);
+    block(axisX+5,axisX+11,-30,-26,y-.76,y+.18,.85);
+    block(axisX+8,axisX+11,-30,-29,y+.18,y+1.64);
   }
   const end=count*5;
   for(let i=0;i<end;i++){
@@ -123,7 +182,7 @@ function buildDistrict(g){
 
   // Local depth increases toward the courtyard. Broad rakers carry the
   // outside piers, leaving a recessed service bay between them.
-  function tower(x,z,side,width,height){
+  function tower(x,z,side,width,height,cornerInset=0){
     const w=width/2;
     function slab(l,r,b,f,y,Y,tone=1,retreat=0){
       const point=(u,d)=>side?new V(x+side*d,y,z-side*u):new V(x+u,y,z+d);
@@ -131,8 +190,13 @@ function buildDistrict(g){
         -side*retreat,side?0:-retreat);
     }
     const crown=height-12;
-    batch=recess;
-    slab(-w,w,-12,0,-2,crown,.65);
+    // The east return is an exposed end wall, continuous with the piers.
+    const eastReturn=side<0;
+    const leftEntrance=side===1 && z===-27;
+    batch=near;
+    if(leftEntrance)slab(-w,w,-12,0,-2,3.6);
+    batch=eastReturn?near:recess;
+    slab(-w+cornerInset,w,-12,0,leftEntrance?3.6:-2,crown,eastReturn?1:.65);
     batch=near;
     for(const l of [-w,w-2.4]){
       slab(l,l+2.4,-3,5.9,-1,6,1,4.4);
@@ -157,11 +221,14 @@ function buildDistrict(g){
   }
   tower(-20,-27,1,18,30);
   tower(-20,-10,1,16,39);
-  tower(20,-9,-1,16,33);
-  for(const [x,h] of [[-20,32],[0,40],[20,29]])tower(x,-44,0,20,h);
+  // Keep the east tower, rear rakers and skyline blocks outside the
+  // spiral envelope (x 18..38, z -37..-17), including the landing at x 39.
+  // Set the east end wall behind the corner pier and raker at Z = -16.
+  tower(20,-8,-1,16,33,.12);
+  for(const [x,h] of [[-20,32],[0,40],[20,29]])tower(x,x===20?-45:-44,0,20,h);
   batch=far;
   for(const s of [-1,1]){
-    const x=s*34;
+    const x=s>0?axisX+17:-34;
     block(x-5,x+5,-55,7,-2,25,.8);
     block(x-4,x+4,-38,-16,25,44-s*3);
     block(x-5,x+5,-15,5,25,38+s*4);
@@ -176,11 +243,30 @@ function buildDistrict(g){
     block(-w,w,z,Z,-.88,h,.89);
     g.bounds.walk.push([-w,z,-.88,w,Z,h]);
   }
+  batch=road;
   tread(4,-36.9,-30.6,-.675);
   tread(4,-30.6,-30,-.58);
+  batch=plaza;
   tread(15,-30,-24,-.48);
+  batch=steps;
   tread(4,-24,-23.4,-.58);
   tread(4,-23.4,-19,-.675);
+  batch=near;
+  g.bollardLights=[];
+  function bollard(x,z,grade,receiver){
+    block(x-.21,x+.21,z-.21,z+.21,grade-.095,grade+.795);
+    batch=lamp;
+    block(x-.19,x+.19,z-.19,z+.19,grade+.795,grade+.895);
+    batch=near;
+    block(x-.21,x+.21,z-.21,z+.21,grade+.895,grade+1.015);
+    g.bounds.solid.push([x-.21,z-.21,-1,x+.21,z+.21,grade+1.015]);
+    const light=new B.PointLight("Courtyard bollard",new V(x,grade+.845,z),g.scene);
+    light.diffuse.set(.68,.88,1);
+    light.specular.setAll(0);
+    light.range=1.65;
+    pavement.get(receiver).push(light);
+    g.bollardLights.push(light);
+  }
   for(const s of [-1,1]){
     function guard(a,b,z,Z,h){
       const x=s>0?a:-b,X=s>0?b:-a;
@@ -198,16 +284,10 @@ function buildDistrict(g){
     guard(3.96,4.84,-30.55,-29.71,.32);
     guard(3.96,4.84,-24.29,-23.45,.15);
     guard(3.98,5.12,-19.65,-19,.04);
-    // Paired concrete bollards mark the two ends of the central walk.
-    for(const z of [-31.5,-20.65]){
-      const x=s*3.18;
-      block(x-.21,x+.21,z-.21,z+.21,-.77,.12);
-      batch=iron;
-      block(x-.19,x+.19,z-.19,z+.19,.12,.22);
-      batch=near;
-      block(x-.21,x+.21,z-.21,z+.21,.22,.34);
-      g.bounds.solid.push([x-.21,z-.21,-1,x+.21,z+.21,.34]);
-    }
+    bollard(s*3.18,-31.5,-.675,road);
+    bollard(s*3.18,-20.65,-.675,steps);
+    bollard(s*6.6,-29,-.48,plaza);
+    bollard(s*6.6,-24.45,-.48,plaza);
     // Recessed snow beds with a second retaining ledge at the flank.
     for(const [z,Z] of [[-36.9,-31],[-23,-19.1]]){
       guard(8,8.65,z,Z,.38);
@@ -221,7 +301,7 @@ function buildDistrict(g){
     }
   }
 
-  // Reinforced double leaves, oxidized straps and a boxed central bolt.
+  // Fixed shear leaves in a deep concrete reveal, with a flush soffit light.
   g.sideDoors=[];
   for(const s of [-1,1]){
     const z=-27;
@@ -229,27 +309,21 @@ function buildDistrict(g){
       block(s>0?b:-f,s>0?f:-b,z+l,z+r,y,Y,tone);
     }
     batch=near;
-    panel(-2.7,2.7,15.5,s>0?18:20,-1,3.34,.78);
+    // Leave a 580 mm reveal between the east bay and the nearest ramp pier.
+    panel(-2.7,2.7,15.5,s>0?17:20,-1,3.34,.78);
+    // A single 140 mm step from the crosswalk, including walkable support.
+    panel(-2.86,2.86,13.54,15.49,-.96,-.34,.93);
+    g.bounds.walk.push([s>0?13.54:-15.49,z-2.86,-.96,s>0?15.49:-13.54,z+2.86,-.34]);
     panel(-2.8,2.8,13.98,15.5,2.48,3.34);
     for(const l of [-2.7,1.72])panel(l,l+.98,14.24,15.5,-1,2.48);
-    batch=iron;
-    panel(-1.72,1.72,15.24,15.5,-1,2.48);
-    for(const l of [-1.59,.055]){
-      batch=near;
-      panel(l,l+1.535,15.09,15.24,-.72,2.34,.63);
-      batch=iron;
-      for(const y of [-.36,1.62])panel(l,l+1.535,14.99,15.09,y,y+.31);
-    }
-    // Diagonal steel webs across the recessed concrete leaves.
-    for(const l of [-1.59,.055])for(const dir of [-1,1]){
-      const a=l+(dir>0?.06:1.31),d=dir>0?14.96:14.915;
-      block(s>0?d:-15.09,s>0?15.09:-d,z+a,z+a+.17,-.05,1.64,.94,0,dir*1.25);
-    }
-    panel(-.83,.83,14.18,14.92,2.26,2.49);
+    batch=recess;
+    panel(-1.72,1.72,15.08,15.5,-.72,2.48);
+    panel(-1.51,1.51,14.15,14.96,2.40,2.49);
+    batch=near;
+    for(const l of [-1.67,.018])
+      panel(l,l+1.652,14.89,15.08,-.58,2.39,.92);
     batch=lamp;
-    panel(-.66,.66,14.21,14.78,2.19,2.26);
-    batch=iron;
-    panel(-.59,.59,14.89,15.09,.56,1.02);
+    panel(-1.43,1.43,14.20,14.91,2.37,2.40);
     g.bounds.solid.push([s>0?14.78:-20,z-2.7,-1,s>0?20:-14.78,z+2.7,3.34]);
     for(const l of [-2.7,1.72])
       g.bounds.solid.push([s>0?14.24:-15,z+l,-1,s>0?15:-14.24,z+l+.98,2.48]);
@@ -276,28 +350,63 @@ function buildDistrict(g){
   for(const [x,z,w,y,angle] of [[-11,-39.5,5,1.6,.52],[-5,-38.8,4,1.1,-.67],
     [0,-39.7,6,2,.44],[4,-38.4,3,.65,-.36],[10,-39.5,6,1.6,-.48]]){
     const c=Math.cos(angle),s=Math.sin(angle);
+    const local=(u,h,d)=>new V(x+u*c-h*s,y+u*s+h*c,z+d);
     function layer(h){
       return [[-w/2,-1],[w/2,-1],[w/2,1],[-w/2,1]].map(([u,d])=>
-        new V(x+u*c-h*s,y+u*s+h*c,z+d));
+        local(u,h,d));
     }
     const bottom=layer(-.82),top=layer(.56),cap=layer(.68);
     batch=near;
-    face(bottom,.76);
+    const along=new V(c,s,0), depth=new V(0,0,1), height=new V(-s,c,0);
+    face(bottom,.76,0,{u:along,v:depth});
+    // Unwrap the perimeter in metres, keeping board courses level in slab space.
+    let run=0;
     for(let i=0;i<4;i++){
       const j=(i+1)%4;
       batch=near;
-      face([bottom[i],top[i],top[j],bottom[j]],.88);
+      const u=[along,depth,along.scale(-1),depth.scale(-1)][i];
+      face([bottom[i],top[i],top[j],bottom[j]],1,run-V.Dot(bottom[i],u),{u,v:height});
+      run+=i%2?2:w;
       batch=snow;
       face([top[i],cap[i],cap[j],top[j]]);
     }
     face(cap.reverse());
+
+    // Four-sided bars share a ring at the bend and start inside the raised end.
+    batch=iron;
+    const endSign=Math.sign(angle);
+    function ringAt(distance,h,d){
+      return [[-.025,0],[0,.025],[.025,0],[0,-.025]].map(([dh,dd])=>
+        local(endSign*(w/2+distance),h+dh,d+dd*endSign));
+    }
+    for(const [d,h,length,bend] of [[-.72,.31,.93,.19],[-.29,-.22,.65,-.16],
+      [.18,.28,1.16,-.29],[.69,.06,.77,.24]]){
+      const root=ringAt(-.06,h,d), elbow=ringAt(length*.55,h,d);
+      const tip=ringAt(length,h+bend,d+.16*Math.sin(x+4*d));
+      for(const [a,b] of [[root,elbow],[elbow,tip]]){
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4;
+          face([a[i],b[i],b[j],a[j]],.42);
+        }
+      }
+      face(tip.reverse(),.42);
+    }
   }
 
   const finish=TEX.districtFinishes(g),lit=[];
   for(const [name,data] of Object.entries(batches)){
     const mesh=new B.Mesh("approach_district_"+name,g.scene);
     data.applyToMesh(mesh);
-    mesh.material=finish[name];
+    if(pavement.has(data)){
+      // Keep the two service lights on the crosswalk and budget only
+      // the nearby posts alongside the three general outdoor lights.
+      const lights=pavement.get(data);
+      mesh.material=finish.near.clone(name);
+      mesh.material.customShaderNameResolve=finish.near.customShaderNameResolve;
+      mesh.material.maxSimultaneousLights=3+lights.length+(data===plaza?2:0);
+      if(data===plaza)lit.push(mesh);
+      for(const light of lights)light.includedOnlyMeshes=[mesh];
+    }else mesh.material=finish[name];
     if(data===near||data===iron)lit.push(mesh);
     mesh.layerMask=1;
     mesh.isPickable=false;
@@ -306,12 +415,12 @@ function buildDistrict(g){
   }
   for(const {x,z} of g.sideDoors){
     const s=Math.sign(x);
-    const light=new B.SpotLight("Service recess",new V(s*14.29,2.14,z),
+    const light=new B.SpotLight("Service recess",new V(s*14.32,2.32,z),
       new V(s*.47,-1,0).normalize(),1.62,2,g.scene);
     light.includedOnlyMeshes=lit;
-    light.diffuse.set(1,.78,.51);
+    light.diffuse.set(.82,.9,.97);
     light.specular.setAll(0);
-    light.intensity=.75;
+    g.sideLights.push(light);
     light.range=3.6;
   }
 }
