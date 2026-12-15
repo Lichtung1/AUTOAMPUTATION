@@ -99,7 +99,7 @@ body::after{
 }
 #intro{
   position:fixed;top:9vh;left:0;width:100%;pointer-events:none;
-  text-align:center;color:#eff5ff;opacity:0;z-index:1;transition:opacity .5s ease;
+  text-align:center;color:#eff5ff;opacity:0;z-index:1;transition:opacity .85s ease;
   filter:drop-shadow(0 2px 3px #152134aa);
 }
 #intro.visible{opacity:1;transition:opacity 1.1s ease}

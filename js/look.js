@@ -70,7 +70,7 @@ function atmosphere(g){
 
 function flurry(g){
   const rng=TEX.rng(404),mesh=new B.Mesh("forecourt snow",g.scene);
-  // Static diamond billboards. A single time uniform animates the entire snowfall.
+  // Feathered billboards. A single time uniform animates the entire snowfall.
   const mat=mesh.material=new B.ShaderMaterial("ice",g.scene,{
     vertexSource:`
       precision highp float;
@@ -79,13 +79,16 @@ function flurry(g){
       attribute float velocity;
       uniform mat4 view, projection;
       uniform float elapsed;
-      varying float depth;
+      varying float depth, opacity;
+      varying vec2 flake;
       void main(){
         vec3 p=position;
         p.x+=1.15*sin(.45*elapsed+p.y)+.24*sin(elapsed*velocity+p.x);
         p.y=15.28-mod(p.y+elapsed*velocity,16.);
         vec4 eye=view*vec4(p,1.);
         depth=length(eye.xyz);
+        flake=sign(uv);
+        opacity=.38+.32*fract(position.x*13.71+position.z*7.39);
         eye.xy+=uv*smoothstep(.7,1.6,depth);
         gl_Position=projection*eye;
       }`,
@@ -93,10 +96,16 @@ function flurry(g){
       precision highp float;
       uniform vec3 fogTint;
       uniform vec2 fogRange;
-      varying float depth;
+      varying float depth, opacity;
+      varying vec2 flake;
       void main(){
         float visibility=clamp((fogRange.y-depth)/(fogRange.y-fogRange.x),0.,1.);
-        gl_FragColor=vec4(mix(fogTint,vec3(.64,.77,.85),visibility),.53);
+        // Six soft tips around a round core, stable as the flake drifts.
+        float r=length(flake);
+        vec2 n=flake/max(r,.001);
+        float spoke=abs(n.x*(n.x*n.x-3.*n.y*n.y));
+        float alpha=1.-smoothstep(.08,.72+.28*spoke*spoke,r);
+        gl_FragColor=vec4(mix(fogTint,vec3(.64,.77,.85),visibility),opacity*alpha);
       }`
   },{attributes:["position","uv","velocity"],uniforms:["view","projection","elapsed","fogTint","fogRange"],needAlphaBlending:true});
   mesh.layerMask=1;
@@ -107,9 +116,9 @@ function flurry(g){
   mat.disableDepthWrite=true;
   const count=1550,points=[],corners=[],speeds=[],indices=[];
   for(let i=0;i<count;i++){
-    const x=rng()*32-16,y=rng()*16,z=-16.2-rng()*27,v=.65+rng()*.67,r=.009+.018*rng();
+    const x=rng()*32-16,y=rng()*16,z=-16.2-rng()*27,v=.65+rng()*.67,r=.016+.03*rng();
     for(let j=0;j<4;j++){points.push(x,y,z);speeds.push(v)}
-    corners.push(-r,0,0,-r,r,0,0,r);
+    corners.push(-r,-r,r,-r,r,r,-r,r);
     const k=i*4;
     indices.push(k,k+1,k+2,k,k+2,k+3);
   }

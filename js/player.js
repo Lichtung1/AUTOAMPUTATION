@@ -109,8 +109,8 @@ function walk(g,dt){
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
   if(options.motion&&g.id==="exterior"&&g.lastTilt===undefined){
-    g.approach=Math.min(15,(g.approach||0)+Math.max(0,p.z-oz)+(g.time>6?dt:0));
-    g.targetPitch=data.site.pitch.exterior*(1-ease(g.approach/15));
+    g.approach=Math.min(15,(g.approach||0)+Math.max(0,p.z-oz)+(g.time>titleEnd?dt:0));
+    g.targetPitch=g.spawnPitch*(1-ease(g.approach/15));
   }
   // The offset follows actual travel, independently of the player's aim.
   const assist=options.motion&&g.time-(g.lastTilt??-1)>.35;

@@ -13,7 +13,9 @@ async function build(g){
   g.player.position.set(x,y,z);
   g.yaw=g.targetYaw=yaw;
   g.swing=g.phase=0;
-  g.pitch=g.targetPitch=data.site.pitch.exterior||0;
+  // Babylon pitches upward with negative X rotation.
+  g.spawnPitch=(data.site.pitch.exterior||0)-.045;
+  g.pitch=g.targetPitch=g.spawnPitch;
   g.velocity=V.Zero();
   g.steps=0;
   follow(g,0);
@@ -28,10 +30,11 @@ async function build(g){
   lighting(g);
   atmosphere(g);
 }
+const titleEnd=8.5;
 function opening(g){
   if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));
   if(g.titleDone)return;
-  const finished=g.time>=6||g.phase>0||g.lookAtTime!==undefined||g.menu;
+  const finished=g.time>=titleEnd||g.phase>0||g.lookAtTime!==undefined||g.menu;
   $("#intro").classList.toggle("visible",!finished&&g.time>=1.85);
   g.titleDone=finished;
 }

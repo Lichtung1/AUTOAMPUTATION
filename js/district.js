@@ -31,8 +31,8 @@ function buildDistrict(g){
   function prism(base,Y,tone=1,dx=0,dz=0){
     const top=base.map(p=>new V(p.x+dx,Y,p.z+dz));
     face(base,tone);
-    for(let i=0;i<4;i++){
-      const j=(i+1)%4;
+    for(let i=0;i<base.length;i++){
+      const j=(i+1)%base.length;
       face([base[i],top[i],top[j],base[j]],tone);
     }
     face(top.reverse(),tone);
@@ -70,9 +70,9 @@ function buildDistrict(g){
     rim(i,6,6.6,22.15,22.8);
     rim(i,5.1,5.65,24.55,24.96);
     if(i%4===0){
-      fin(i,9.75,10.64,.28,-2,16.05+i*dy);
-      fin(i,9.7,10.92,.47,-2,.28);
-      fin(i,4.94,5.44,.18,23,24.55);
+      fin(i,10.24,10.64,.28,.28,16.05+i*dy);
+      fin(i,10.24,10.92,.47,-2,.28);
+      fin(i,5.1,5.44,.18,23,24.55);
     }
     arc(i,5.1,23,25,0,.94);
   }
@@ -82,8 +82,8 @@ function buildDistrict(g){
   block(-30,-24,-30,-24,25,28.4,.66);
   for(let j=0;j<8;j++){
     const a=-30+j*.8;
-    block(-24.1,-23.45,a,a+.34,25,28.4);
-    block(a,a+.34,-24.1,-23.45,25,28.4);
+    block(-24,-23.45,a,a+.34,25,28.4);
+    block(a,a+.34,-24,-23.45,25,28.4);
   }
   block(-30.72,-23.28,-30.72,-23.28,28.4,29.08);
   block(-29,-26,-29,-25,29.08,30.4);
@@ -117,109 +117,103 @@ function buildDistrict(g){
     }
   }
 
-  // East hall. Paired inclined webs branch from common plinths to
-  // carry a projecting transfer beam and three receding floors.
-  block(25,34,-42,-9,-2,8,.57);
-  for(const z of [-36,-25,-14]){
-    block(18.95,25,z-3.6,z+3.6,4.55,5.36);
-    block(17.35,25,z-5.1,z+5.1,7.18,8);
-    block(19.7,24,z-1.45,z+1.45,-2,.65,.82);
-    for(const s of [-1,1])
-      block(20,23,z+(s<0?-1.3:0),z+(s<0?0:1.3),.65,7.18,1,-2.4,3.65*s);
-  }
-  block(16.2,27,-42,-8,8,9.65);
-  for(let i=0;i<3;i++){
-    const y=9.65+i*4.6,x=16.8+i*2;
-    block(x+2,32,-40,-10,y,y+1.25,.52);
-    // The dark backing is set behind the jambs, not painted on the wall.
-    block(x,33,-41,-9,y+1.55,y+4.16);
-    block(x-.68,33.4,-41.4,-8.6,y+4.16,y+4.6);
-    block(x-.36,33,-41,-9,y+1.25,y+1.55);
-    for(let z=-41;z<-9;z+=2){
-      block(x-.26,x+.12,z+.12,z+.46,y+1.55,y+4.16);
-      block(x+.22,x+2.12,z,z+1.53,y,y+1.25);
+  // Build in frontage coordinates. Local +Z faces the court, with the
+  // origin on the recessed wall. Side walls stay solid for bridge bearings.
+  function frontage(cx,cz,width,depth,h,side=0,tiers=2){
+    const w=width/2;
+    function point(u,y,d){
+      return side?new V(cx+side*d,y,cz-side*u):new V(cx+u,y,cz+d);
     }
-  }
-
-  // Paired mullions flank the recessed clerestory above the east hall.
-  block(24.6,32,-39,-11,23.45,26.8,.48);
-  for(let z=-39;z<-11;z+=3.5){
-    for(const offset of [0,.68])
-      block(23.1,24.6,z+offset,z+offset+.38,23.45,26.8);
-  }
-  block(22.8,32.5,-39.5,-10.5,26.8,27.45);
-  block(26,31,-36,-16,27.45,29.6);
-
-  // Shafts have deep, narrow webs on both exposed elevations.
-  function shaft(x,z,w,h){
-    block(x,x+w,z,z+w,-2,h,.74);
-    block(x-1.2,x+w+1.2,z-.48,z+w+1.2,h+.45,h+1.1);
-    block(x+.58,x+w-.58,z+.58,z+w-.58,h+2.5,h+2.88);
-    block(x+1.6,x+w-1.6,z+1.6,z+w-1.6,h+2.88,h+5.6,.82);
-    block(x+1.3,x+w-1.3,z+1.3,z+w-1.3,h+5.6,h+6);
-    for(let y=5;y<h-2;y+=8){
-      block(x-1.14,x+w+1.14,z-.26,z+w+1.14,y,y+.5);
-      block(x-.64,x+w+.64,z-.15,z+w+.64,y+1.9,y+2.18);
+    function slab(l,r,b,f,y,Y,tone=1,cut=0,lean=0){
+      const plan=cut?[[l,b],[r,b],[r,f-cut],[r-cut,f],[l+cut,f],[l,f-cut]]:
+                     [[l,b],[r,b],[r,f],[l,f]];
+      prism(plan.map(([u,d])=>point(u,y,d)),Y,tone,side?0:lean,side?-side*lean:0);
     }
-    block(x+1,x+w-1,z+1,z+w-1,h,h+2.5,.55);
-    for(let i=.45;i<w-.62;i+=1.55){
-      const edge=x<0?x+w:x;
-      block(edge-(x<0?.12:1),edge+(x<0?1:.12),z+i,z+i+.62,-2,h+.45);
-      block(x+i,x+i+.62,z+w-.1,z+w+1,-2,h+.45);
-      for(let y=5;y<h-2;y+=8){
-        const edgeX=x<0?edge:edge-.08;
-        block(edgeX,edgeX+.08,z+i+.62,Math.min(z+i+1.55,z+w),y+.5,y+1.9,.37);
-        block(x+i+.62,Math.min(x+i+1.55,x+w),z+w,z+w+.08,y+.5,y+1.9,.37);
+    const base=width>24?7.2:5;
+    slab(-w,w,-depth,-2,-2,base,.58);
+    const bays=Math.max(2,Math.round(width/7)), span=(width-2)/bays;
+    for(let i=0;i<bays;i++){
+      const u=-w+1+(i+.5)*span, s=Math.min(.68,span*.18);
+      slab(u-s-.25,u+s+.25,-1.9,.85,-2,.6,.83);
+      for(const sign of [-1,1]){
+        const a=u+(sign<0?-s:0);
+        slab(a,a+s,-1.6,.6,.6,base,1,0,sign*(span*.46-s));
       }
     }
+    slab(-w,w,-depth,1.35,base,base+1.2,1,1.45);
+
+    // Broad shear panels change ends at each setback. Fins terminate
+    // at the soffits, leaving the dark horizontal reveals uninterrupted.
+    const start=base+1.2;
+    for(let i=0;i<tiers;i++){
+      const y=start+i*(h-start)/tiers, top=start+(i+1)*(h-start)/tiers;
+      const d=-i*(width>24?1.15:.48), end=w-1;
+      slab(-w,w,-depth,d,y,top-1.65,.61,1);
+      const left=(i%2===0)===(cx<0);
+      const edge=(left?-1:1)*end*.34;
+      slab(left?-end:edge,left?edge:end,d,d+1.05,y,top-1.65,1,.4);
+      const a=left?edge:-end,b=left?end:edge;
+      const n=Math.max(3,Math.round((b-a)/1.42));
+      for(let j=0;j<n;j++){
+        const u=a+(j+.5)*(b-a)/n;
+        slab(u-.21,u+.21,d,d+(j%3===0?1.22:.84),y,top-1.65);
+      }
+      slab(-w,w,-depth,d-.95,top-1.65,top-.65,.46,1);
+      slab(-w,w,-depth,d+1.32,top-.65,top,1,1.45);
+    }
+
+    // Recessed roof well, parapet, louvres and paired buttress caps.
+    const f=-(tiers-1)*(width>24?1.15:.48);
+    const lip=w-.55;
+    slab(-lip,lip,f-.32,f,h,h+.85);
+    slab(-lip,lip,-depth+.4,-depth+.72,h,h+.85);
+    for(const u of [-lip,lip-.32])
+      slab(u,u+.32,-depth+.72,f-.32,h,h+.85);
+    slab(-w+.95,w-.95,-depth+.85,f-.42,h,h+.85,.72,.5);
+    const p=w*.59, roof=h+(width>14?5.4:4.2);
+    slab(-p,p,-depth+1.3,f-1.35,h+.85,roof,.51);
+    for(let y=h+1.15;y<roof-.15;y+=.55)
+      slab(-p,p,f-1.35,f-.8,y,y+.16,.85);
+    for(const u of [-p-.62,p])
+      slab(u,u+.62,-depth+1.3,f-.6,h+.85,roof);
+    slab(-p-.8,p+.8,-depth+1,f-.32,roof,roof+.62);
   }
-  shaft(-29,-15,9,32);
-  shaft(36,-31,8,39);
-  shaft(25,-52,8,26);
-  shaft(-23,-56,11,34);
-  shaft(10,-59,12,29);
-  // Seat the rear span on the tips of the two rows of shaft webs.
-  // The webs project one metre beyond the cores at -12 and +10.
-  block(-11,9,-52,-48,7.25,8);
-  block(-11,9,-51.5,-48.5,8,10.4,.46);
-  block(-11,9,-52,-48,10.4,11.15);
-  for(let x=-10;x<9;x+=2)
-    block(x,x+.42,-48.5,-48.06,8,10.4);
+
+  frontage(19,-25,34,15,23.45,-1,3);
+  frontage(-21.5,-10.5,9,9,32,1);
+  frontage(36,-27,8,8,39,-1,3);
+  frontage(29,-44,8,8,26);
+  frontage(-17.5,-45,11,11,34);
+  frontage(16,-47,12,12,29);
+  frontage(-1,-55,16,8,25);
+
+  // Continuous side piers span the full bridge height on both towers.
+  block(-12,-11.3,-52.4,-48.2,-2,11.65);
+  block(9.3,10,-52.4,-48.2,-2,11.65);
+  block(-11.3,9.3,-52,-48.5,7.25,8);
+  block(-11.3,9.3,-51.65,-49,8,10.4,.46);
+  block(-11.3,9.3,-52,-48.5,10.4,11.15);
+  for(let x=-11;x<9;x+=2)
+    block(x,x+.42,-49,-48.56,8,10.4);
 
   // The west link sits above the last turn and below the drum cornice.
   // Follow the polygonal drum at its bearing instead of burying a box
   // in the core. Three facets either side of the north tangent.
+  block(-29.65,-24.35,-15.65,-15,-2,22.45);
   for(let i=9;i<15;i++){
     for(const [y,Y,tone] of [[19.6,20.1,1],[20.1,21.6,.5],[21.6,22,1]]){
       const a=ring(i+1,6,y),b=ring(i,6,y);
-      prism([a,b,new V(b.x,y,-15),new V(a.x,y,-15)],Y,tone);
+      prism([a,b,new V(b.x,y,-15.65),new V(a.x,y,-15.65)],Y,tone);
     }
   }
-
-  // Rear civic hall. Full-height paired blades stand proud of the
-  // spandrels, with a deep projecting header over the lower arcade.
-  block(-9,7,-63,-55,-2,24,.64);
-  block(-9.65,7.65,-55,-52.6,5,6.15);
-  for(let x=-9;x<7;x+=2){
-    block(x,x+.46,-55,-53,-2,5);
-    for(const offset of [0,.79])
-      block(x+offset,x+offset+.36,-55,-53.48,6.15,24);
-    for(let y=8;y<24;y+=4){
-      block(x+.36,x+.79,-55,-54.86,y,y+2.75,.38);
-      block(x+1.15,x+2,-55,-54.4,y,y+.55,.85);
-    }
-  }
-  block(-9.5,7.5,-63.4,-53.14,24,24.86);
-  block(-8,6,-62,-56,24.86,30,.76);
-  block(-8.4,6.4,-62.4,-55.6,30,30.6);
-  block(-6,3,-61,-57,30.6,34);
 
   // Staggered return wings close the corners behind the starting point.
   for(const [x,X,h] of [[-35,-25,19],[-24,-14,13],[14,23,17]]){
-    block(x,X,-43.6,-43,-2,h,.68);
-    block(x-.24,X+.24,-43.7,-42.3,h,h+.64);
+    const z=x===-24?-42.3:-43;
+    block(x,X,z-.6,z,-2,h,.68);
+    block(x-.24,X+.24,z-.7,z+.7,h,h+.64);
     for(let u=x+.4;u<X-.5;u+=1.6)
-      block(u,u+.48,-43,-42.48,-2,h);
+      block(u,u+.48,z,z+.52,-2,h);
   }
 
   // A continuous low enclosure catches horizontal sightlines through
