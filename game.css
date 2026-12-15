@@ -64,7 +64,7 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 
 @media (hover:hover) and (pointer:fine){#joy{pointer-events:none}}
 
-#world{image-rendering:pixelated}
+#world{image-rendering:crisp-edges;image-rendering:pixelated}
 #configure{top:0;opacity:.65}
 #configure:hover,#configure:focus-visible{opacity:1}
 #sound{right:calc(var(--right) + 94px)}

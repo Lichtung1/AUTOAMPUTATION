@@ -69,6 +69,15 @@ function accessPanels(g){
 
 function accessStep(g,dt){
   const a=g.access,p=g.player.position,deck=p.y>4.5&&p.z<3.7;
+  // One-way stair trigger. Each moving leading edge also defines its collision plane.
+  if(g.slabStart===undefined&&p.z>=-17.45&&p.z<=-12&&Math.abs(p.x)<5.2){
+    g.slabStart=g.time;
+    SOUND.play("latch");
+  }
+  if(g.slabStart!==undefined&&g.slabGap<2.4){
+    g.slabGap=2.4*ease((g.time-g.slabStart)/2.5);
+    for(const [side,slab] of g.slabs)slab.position.x=side*g.slabGap;
+  }
   if(!g.zones.Zone1_Intake.loading&&p.z> -30)g.activate("Zone1_Intake");
   if(g.clinic===2&&!g.zones.Zone2.loading)g.activate("Zone2");
   if(g.foundry===3&&!g.zones.Zone3.loading)g.activate("Zone3");

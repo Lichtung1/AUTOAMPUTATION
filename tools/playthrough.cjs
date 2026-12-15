@@ -69,26 +69,37 @@ async function visit(browser){
     else await key("f",.1);
     await wait(1.5);
   }
+  await page.locator("#load").waitFor({state:"hidden"});
+  await shot("00-default");
+  if(!phone){
+    await page.setViewportSize({width:1600,height:900});
+    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===900/480);
+    assert(await page.evaluate(()=>game.engine.getRenderHeight()===480));
+    await page.setViewportSize({width:1080,height:540});
+    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===540/480);
+  }
   await page.evaluate(()=>{
+    if(game.prefs.scale!==480||game.engine.getRenderHeight()!==Math.min(480,innerHeight))
+      throw Error("Unexpected default resolution");
     document.querySelector("#configure").click();
     for(const n of [300,480,1080,540]){
       document.querySelector('[data-lines="'+n+'"]').click();
-      if(game.engine.getRenderHeight()!==Math.min(n,innerHeight*2))throw Error("Unexpected height "+game.engine.getRenderHeight());
+      if(game.engine.getRenderHeight()!==Math.min(n,innerHeight))throw Error("Unexpected height "+game.engine.getRenderHeight());
     }
     const fast=document.querySelector("#fast");
     for(const enabled of [true,false]){
       fast.click();
       if(game.scene.shadowsEnabled===enabled||B.MaterialFlags.BumpTextureEnabled===enabled||
-          game.engine.getRenderHeight()!==540)throw Error("Performance switch changed the wrong settings");
+          game.engine.getRenderHeight()!==Math.min(540,innerHeight))throw Error("Performance switch changed the wrong settings");
     }
     document.querySelector("#close").click();
     document.activeElement.blur();
   });
-  await page.locator("#load").waitFor({state:"hidden"});
   await wait(.7);await shot("00-entry");
   assert.deepEqual(requests,["w_approach.glb"]);
   assert(await page.evaluate(()=>!game.zones.Zone1_Intake.ready&&!game.zones.Zone2.ready));
-  await face(1.03);await shot("00-night");await face(0);
+  await face(1.03);await shot("00-night");
+  await face(2.98);await shot("00-rear");await face(0);
   await go(0,-27);
   for(const [side,label] of [[-1,"left"],[1,"right"]]){
     await go(side*9.65,-27);await face(-side*.66);await shot("00-"+label);
@@ -100,8 +111,12 @@ async function visit(browser){
   await go(-9,-20);await face(.74);await key("q",.23);await shot("00-buttress");
   await go(-3.7,-19.6);await face(-.56);await shot("00-fins");await key("e",.23);
   await go(0,-20);await face(0);await shot("00-steps");
+  assert(await page.evaluate(()=>game.slabGap===0));
+  await go(0,-16.55);await shot("00-parting");
+  assert(await page.evaluate(()=>game.slabGap>0&&game.slabGap<2.3));
   await go(0,-15.6);await shot("00-porch");
   await key("e",.23);await go(0,-12.6);await shot("00-open");
+  assert(await page.evaluate(()=>game.slabGap>=2.3));
   await go(0,-10);await wait(.44);await shot("00-lobby");
   if(short)assert(await page.evaluate(()=>game.lantern.getShadowGenerator().getShadowMap().renderList.length>0));
   await face(-.88);await shot("00-stair");

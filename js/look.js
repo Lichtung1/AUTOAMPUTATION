@@ -24,7 +24,8 @@ function lighting(g){
   const s=g.scene,dir=new V(.46,-1,.38).normalize();
   s.fogMode=B.Scene.FOGMODE_EXP2;
   s.fogDensity=.032;
-  s.fogColor=new B.Color3(.25,.32,.33);
+  g.courtFog=new B.Color3(.03,.035,.04);
+  s.fogColor=g.courtFog.clone();
   g.kit={direction:dir,light:"#8faee2",fill:.43,power:.67};
   const sun=g.day=new B.DirectionalLight("winter",dir,s);
   sun.position=new V(0,0,26).subtract(dir.scale(89));
@@ -52,21 +53,33 @@ function lighting(g){
   }
   for(const l of g.sources)l.zone=zoneFor(g,l.pos.y,l.pos.z);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
-  // Balance opposing portico faces. Keep local light spill off the blades.
-  const facade=g.building.filter(m=>m.name==="approach_shear"||m.name==="approach_weep");
-  for(const pool of g.pools)pool.excludedMeshes=facade.slice();
-  const fill=new B.HemisphericLight("portico fill",new V(0,.25,-1).normalize(),s);
-  fill.groundColor.set(.33,.36,.4);
-  fill.includedOnlyMeshes=facade;
-  fill.diffuse.set(.88,.92,1);
-  fill.specular.setAll(0);
-  fill.intensity=.72;
-  const cross=new B.SpotLight("cross wash",new V(0,6.85,-18.5),
-    new V(0,.78,.64).normalize(),1.15,6,s);
-  cross.includedOnlyMeshes=facade;
-  cross.diffuse.set(.78,.9,1);
-  cross.range=9;
-  cross.intensity=1.95;
+  // Restrict the courtyard rig to the exterior batches, including the moving shutters.
+  const street=g.streetMeshes;
+  for(const light of [sun,sky,...g.pools])light.excludedMeshes=street.slice();
+  const fill=new B.HemisphericLight("Court bounce",V.Up(),s);
+  fill.groundColor.set(.19,.2,.22);
+  fill.diffuse.set(.82,.89,.97);
+  fill.intensity=.3;
+  const axis=new V(.67,-.92,.79).normalize();
+  const moon=new B.DirectionalLight("Court moon",axis,s);
+  moon.position=new V(0,5,-22).subtract(axis.scale(45));
+  moon.diffuse.set(.73,.84,.98);
+  moon.intensity=.85;
+  moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
+  const hard=g.courtShadows=new B.ShadowGenerator(1024,moon);
+  hard.bias=.00032;hard.normalBias=.018;
+  hard.setDarkness(.12);
+  const depth=hard.getShadowMap();
+  depth.renderList=street.filter(m=>!m.name.includes("_district_")&&!m.name.includes("_slab"));
+  depth.refreshRate=0;
+  const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
+  threshold.diffuse.set(.82,.9,.97);
+  threshold.intensity=.68;
+  threshold.range=5.8;
+  for(const light of [fill,moon,threshold]){
+    light.includedOnlyMeshes=street.slice();
+    light.specular.setAll(0);
+  }
   airVolume(g);
   flurry(g);
   if(!g.short)vapor(g);
@@ -75,6 +88,7 @@ function lighting(g){
     // A fixed source behind the fins. Cache only static geometry on the first lobby frame.
     const key=g.lantern=new B.SpotLight("Lantern",new V(-4.7,10.35,-5.8),
       new V(.57,-1,.24).normalize(),1.85,2,s);
+    key.excludedMeshes=street.slice();
     key.diffuse.set(1,.74,.45);
     key.specular.setAll(0);
     key.intensity=2.45;
@@ -144,7 +158,18 @@ function atmosphere(g){
   const outside=ease((-8-p.z)/6);
   s.fogDensity=end?.013:core?.019: .032+.004*outside;
   s.fogColor.set(.029*outside,.044*outside,.065*outside);
+  // Blend back to the original room atmosphere over the slab threshold.
+  const court=ease((-12-p.z)/1.2);
+  if(court){
+    s.fogDensity+=court*(.019-s.fogDensity);
+    B.Color3.LerpToRef(s.fogColor,g.courtFog,court,s.fogColor);
+  }
   s.clearColor.set(...s.fogColor.asArray(),1);
+  if(street){
+    const t=g.time;
+    const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
+    g.circuit.emissiveColor.set(.87*glow,1.1*glow,1.17*glow);
+  }
   const indoor=ease((p.z+14)/6);
   g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.465*outside;
   const hall=indoor*(1-ease((p.z-14)/6))*(g.id==="ward"?1:0);
@@ -169,7 +194,7 @@ function atmosphere(g){
     g.shadowZone=g.camera.layerMask;
     g.day.position=new V(0,0,[0,10,96,60,420,0,0,0,636][g.shadowZone]).subtract(g.kit.direction.scale(89));
     const map=g.shadows.getShadowMap();
-    map.renderList=g.building.filter(m=>m.layerMask===g.shadowZone&&
+    map.renderList=g.building.filter(m=>m.layerMask===g.shadowZone&&!m.name.startsWith("approach_district_")&&!m.name.startsWith("approach_slab")&&
       ["steel","copper","sea","rust","basalt","iron","rubber","shear"].includes(m.material.name));
     map.resetRefreshCounter();
   }
@@ -250,11 +275,11 @@ function flurry(g){
   night.diffuseColor.setAll(0);
   const n=1024,map=new Uint8Array(n*n*4),stars=TEX.rng(1980);
   for(let y=0;y<n;y++){
-    const haze=Math.exp(-(((y-n/2)/85)**2));
+    const haze=Math.exp(-(((y-n/2)/190)**2));
     for(let i=4*y*n;i<4*(y+1)*n;i+=4){
-      const star=stars()<.00034?75+stars()*96:0;
-      map[i]=10+star+4*haze;map[i+1]=14+star+8*haze;
-      map[i+2]=20+star+13*haze;map[i+3]=255;
+      const star=stars()<.00034?62+stars()*90:0;
+      map[i]=9+star+44*haze;map[i+1]=10+star+53*haze;
+      map[i+2]=12+star+62*haze;map[i+3]=255;
     }
   }
   night.emissiveTexture=surfaceMap(g,map,n);

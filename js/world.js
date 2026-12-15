@@ -4,6 +4,8 @@ async function hospital(g){
   const scene=g.scene;
   g.inks={};
   g.streetMeshes=[];
+  g.slabs=[];
+  g.slabGap=0;
   g.processingMeshes=[];
   // Write large opaque walls and floors first. Depth testing then rejects
   // hidden detail before running the more expensive fragment shaders.
@@ -110,7 +112,7 @@ async function hospital(g){
       // Keep the cast-concrete maps and UVs. Only the street batch gets moonlight tint.
       if(["approach_shear","approach_weep"].includes(mesh.name)){
         mesh.material=mesh.material.clone(key);
-        mesh.material.diffuseTexture.level=2.58;
+        mesh.material.diffuseTexture.level=2.1;
         mesh.material.diffuseColor.set(.58,.60,.65);
         mesh.material.emissiveColor.set(.095,.107,.12);
       }
@@ -122,9 +124,32 @@ async function hospital(g){
       const page=mesh.name.match(/_page(\d+)_/);
       const part=mesh.name.split("_");
       const section=part[1];
-      if(part[0]==="approach"&&part.length===2)g.streetMeshes.push(mesh);
+      const district=section==="district",pulse=section==="pulse";
+      const slab=section==="slabW"||section==="slabE";
+      if(part[0]==="approach"&&(part.length===2||district||pulse||slab)){
+        g.streetMeshes.push(mesh);
+        mesh.receiveShadows=!district&&!pulse;
+      }
+      if(pulse||district||slab){
+        const mat=mesh.material=mesh.material.clone(section+" "+key);
+        if(slab){
+          if(key==="shear")mat.diffuseTexture.level=1.88;
+        }else if(pulse){
+          g.circuit=mat;
+          mat.fogEnabled=true;
+        }else if(key==="amber"){
+          // Keep these few sub-metre markers legible after five-bit quantization.
+          mat.fogEnabled=false;
+          mat.emissiveColor.set(.47,.065,.028);
+        }else{
+          mat.diffuseColor.set(.62,.68,.76);
+          mat.emissiveColor.set(.18,.21,.25);
+          mat.specularColor.setAll(0);
+        }
+      }
+      if(slab)g.slabs.push([section==="slabW"?-1:1,mesh]);
       if(section==="processing")g.processingMeshes.push(mesh);
-      if(part.length===3&&!page&&section!=="lobby"&&section!=="processing"){
+      if(part.length===3&&!page&&!pulse&&!district&&section!=="lobby"&&section!=="processing"){
         const name=part[1];
         g.machines.push([name,mesh]);
         if(name==="alarm"||name==="specimen")mesh.setEnabled(false);

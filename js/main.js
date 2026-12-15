@@ -52,13 +52,17 @@ function start(g){
   if(!canvas.getContext("webgl2",{antialias:false}))throw Error("WebGL 2 required");
   const engine=g.engine=new B.Engine(canvas,false);
   settings(g);
+  function setRenderLines(targetHeight){
+    PS1.lines=targetHeight;
+    const scale = Math.max(1, window.innerHeight / targetHeight);
+    engine.setHardwareScalingLevel(scale);
+    // Babylon truncates fractional dimensions. Keep the selected height exact.
+    const height=Math.min(window.innerHeight,targetHeight);
+    engine.setSize(Math.round(window.innerWidth*height/window.innerHeight),height);
+  }
   function resize(){
     if(innerHeight>=innerWidth)release();
-    PS1.lines=g.prefs.scale;
-    const [width,height]=ps1Size(innerWidth/innerHeight);
-    // At most two internal pixels per CSS pixel, independent of device DPR.
-    engine.setHardwareScalingLevel(Math.max(.5,innerWidth/width));
-    engine.setSize(Math.min(width,2*innerWidth),Math.min(height,2*innerHeight));
+    setRenderLines(g.prefs.scale);
   }
   g.resize=resize;
   addEventListener("resize",resize);

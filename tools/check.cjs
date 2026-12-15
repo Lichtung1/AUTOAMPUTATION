@@ -236,6 +236,7 @@ function turnTo(yaw){
   assert.equal(g.pages.length,36);
   const world=ctx.ASSETS.data.world;
   assert(world.screen.every(([, ,z])=>z>=0));
+  assert(!world.sign.some(([, ,z])=>z< -12));
   assert(world.sign.every(([, , ,label])=>!label.startsWith("XRAY:")));
   assert(g.processingMeshes.length&&g.streetMeshes.length);
   assert(!g.machines.some(([name])=>name==="lobby"||name==="processing"));
@@ -264,7 +265,7 @@ function turnTo(yaw){
     for(const map of ["diffuseTexture","bumpTexture","specularTexture"])assert.equal(mesh.material[map].samplingMode,1);
   }
   assert(!g.scene.getMeshByName("light wells"));
-  assert.equal(run("PS1.lines"),300);
+  assert.equal(run("PS1.lines"),480);
   assert(!g.inks.block);
   assert.equal(g.prefs.strength,.3);
   assert.notEqual(g.lenses,g.inks.moon);

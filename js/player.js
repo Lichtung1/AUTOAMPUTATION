@@ -111,7 +111,8 @@ function walk(g,dt){
     if(ladder)velocity[key]=clamp(velocity[key],-.65,.65);
     p[key]+=speed*dt+(velocity[key]-speed)*tau*blend;
     velocity[key]+=(speed-velocity[key])*blend;
-    const blocked=(g.short&&p.z>18.9)||(g.access.open<1&&p.y<1&&p.z>2.45&&p.z<3.25&&Math.abs(p.x)<2.4)||
+    const atSlab=Math.abs(p.z+12.84)<.27+.235&&Math.abs(p.x)+.235>g.slabGap+.015;
+    const blocked=atSlab||(g.short&&p.z>18.9)||(g.access.open<1&&p.y<1&&p.z>2.45&&p.z<3.25&&Math.abs(p.x)<2.4)||
       (!g.zones.Zone1_Intake.ready&&p.z> -12);
     const level=blocked||p.z<(g.minimum??-Infinity)||(g.id==="pit"&&!supported(g,p.x,p.z))?null:ground(p.x,p.y,p.z,g.bounds);
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;

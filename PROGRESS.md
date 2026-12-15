@@ -1,6 +1,12 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Hospital short
+## Current build · Exterior and render lines
+
+Removed the two exterior sign assemblies. The circuit cross sits closer to the ribs with a slow cool pulse. Concrete shutters open automatically above the steps. The courtyard has a separate hard shadow map and distant industrial silhouettes. The selected resolution starts at 480p and caps at viewport height.
+
+Desktop and 844 × 390 browser emulation covered preset switching and the stair trigger. The full archived route reached the Horizon. Compared the shared approach export against d2a3af8. The lobby and inner-door vertex, normal, UV and index buffers match exactly. All other scene GLBs are unchanged. Local captures are in `.tmp/exterior/`, `.tmp/yardphone/` and `.tmp/courtarchive/`. Physical phone performance remains unverified.
+
+## Previous build · Hospital short
 
 The default route uses the forecourt, raised lobby, deck and processing room. Match the overhead number and return to the same tray. The two camera cues and stair framing let the player finish without Q/E. The shadowed lobby uses a static 512² spotlight map. Keep the longer route available at `?archive` and the exact pre-cut build on `archive/full-route-5f56d52`.
 

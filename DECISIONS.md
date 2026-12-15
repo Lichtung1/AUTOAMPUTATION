@@ -201,3 +201,9 @@ Keep the display shaders, selected line count and nearest sampling. Performance 
 - Use a simple, recoverable number match. A wrong admission never repeats the drop or requires restarting.
 - Landscape preserves the two stair silhouettes and room for two thumbs. Framing cues steer the view while leaving movement independent. Preserve manual look and reduced motion.
 - Keep all seven exports and the full offline bundle for archival play. Only the first two GLBs are requested during a normal HTTP visit. The original Git branch preserves the exact preceding architecture.
+
+## Courtyard and render lines
+
+- Preserve the existing room fog and lighting by blending to the original values by the inside edge of the threshold. Restrict the new light rig to exterior meshes. Keep the lobby queue board and inner security leaves independent of the outer doors.
+- Open once per visit and leave the slabs retracted. Use a dark overlap behind the joint to stop light leaks. Cache the exterior shadow map for static architecture.
+- A selected preset is a ceiling. On a 390-pixel-high viewport, selecting 480 or above draws 390 lines. The canvas stays sharp when upscaled.
