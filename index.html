@@ -33,14 +33,39 @@
 </main>
 <section id="load" class="card" aria-label="Opening">
 
-  <button id="begin">Touch or press a key</button>
-  <span role="status"></span><i></i>
+  <h1>MOYAMOYA</h1>
+  <div class="track"><i></i></div>
+  <button id="begin">press any key to play</button>
+  <span role="status"></span>
 </section>
 <div id="rotate">Rotate your phone to landscape</div>
 <script src="js/sizes.js"></script>
 <header id="intro">
-  <h1>MOYAMOYA // INTAKE</h1>
-  <p>SELF-ADMINISTERED NEURAL-BUS GRAFT — VOLUNTARY UNBOUNDING</p>
+  <h1>AUTOAMPUTATION</h1>
+  <p>self-administered neural-bus graft — voluntary unbounding</p>
 </header>
+<script>
+// Hand-set five-row type remains sharp at the game's low render resolution.
+{
+
+  const glyphs={
+    M:[17,27,31,21,17],O:[14,17,17,17,14],Y:[17,17,10,4,4],
+    A:[14,17,31,17,17],U:[17,17,17,17,14],I:[31,4,4,4,31],
+    N:[17,25,21,19,17],T:[31,4,4,4,4],P:[30,17,30,16,16]
+  };
+  for(const heading of document.querySelectorAll("#load h1,#intro h1")){
+    const title=heading.textContent;
+    const canvas=document.createElement("canvas");
+    canvas.width=title.length*7-2;canvas.height=5;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#eff5ff";
+    [...title].forEach((letter,i)=>glyphs[letter]?.forEach((row,y)=>{
+      for(let x=0;x<5;x++)if(row&(16>>x))ctx.fillRect(i*7+x,y,1,1);
+    }));
+    heading.setAttribute("aria-label",title);
+    heading.replaceChildren(canvas);
+  }
+}
+</script>
 <script src="js/loader.js"></script>
 </body></html>

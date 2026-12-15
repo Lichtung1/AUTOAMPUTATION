@@ -108,14 +108,14 @@ function walk(g,dt){
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
-  if(options.motion&&g.id==="exterior"&&g.lastTilt===undefined&&p.z>oz){
-    g.approach=Math.min(15,(g.approach||0)+p.z-oz);
+  if(options.motion&&g.id==="exterior"&&g.lastTilt===undefined){
+    g.approach=Math.min(15,(g.approach||0)+Math.max(0,p.z-oz)+(g.time>6?dt:0));
     g.targetPitch=data.site.pitch.exterior*(1-ease(g.approach/15));
   }
   // The offset follows actual travel, independently of the player's aim.
   const assist=options.motion&&g.time-(g.lastTilt??-1)>.35;
-  const bias=assist?-.054*clamp((p.y-oy)/(dt*.69),-1,1):0;
-  g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*4));
+  const bias=assist?-.036*clamp((p.y-oy)/(dt*.69),-1,1):0;
+  g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*3.4));
   g.phase+=dist*Math.PI/.696;
   g.swing+=(Math.min(1,dist/dt)-g.swing)*(1-Math.exp(-dt*11));
   if(Math.floor(g.phase/Math.PI)!==before)contact(g);

@@ -23,31 +23,30 @@ function film(g){
 function lighting(g){
   const s=g.scene;
   s.fogMode=B.Scene.FOGMODE_LINEAR;
-  s.fogStart=5;s.fogEnd=48;
-  s.fogDensity=.019;
-  g.courtFog=new B.Color3(.06,.085,.10);
+  s.fogStart=20;s.fogEnd=72;
+  g.courtFog=new B.Color3(.245,.315,.405);
   s.fogColor=g.courtFog.clone();
   s.clearColor.set(s.fogColor.r,s.fogColor.g,s.fogColor.b,1);
   const street=g.streetMeshes;
   const fill=new B.HemisphericLight("Court bounce",V.Up(),s);
-  fill.groundColor.set(.19,.2,.22);
-  fill.diffuse.set(.82,.89,.97);
-  fill.intensity=.18;
-  const axis=new V(.67,-.92,.79).normalize();
+  fill.groundColor.set(.09,.13,.19);
+  fill.diffuse.set(.9,.94,.98);
+  fill.intensity=.15;
+  const axis=new V(.86,-.84,.78).normalize();
   const moon=new B.DirectionalLight("Court moon",axis,s);
   moon.position=new V(0,5,-22).subtract(axis.scale(45));
   moon.diffuse.set(.73,.84,.98);
-  moon.intensity=.45;
+  moon.intensity=.64;
   moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
-  const hard=g.courtShadows=new B.ShadowGenerator(1024,moon);
-  hard.bias=.00085;hard.normalBias=.038;
-  hard.setDarkness(.28);
+  const hard=g.courtShadows=new B.ShadowGenerator(2048,moon);
+  hard.bias=.00045;hard.normalBias=.022;
+  hard.setDarkness(.09);
   const depth=hard.getShadowMap();
   depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
   depth.refreshRate=0;
   const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
   threshold.diffuse.set(.82,.9,.97);
-  threshold.intensity=.68;
+  threshold.intensity=.48;
   threshold.range=5.8;
   for(const light of [fill,moon,threshold]){
     light.includedOnlyMeshes=street.slice();
@@ -65,7 +64,7 @@ function lighting(g){
 function atmosphere(g){
   const t=g.time;
   const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
-  g.circuit.emissiveColor.set(.87*glow,1.1*glow,1.17*glow);
+  g.circuit.emissiveColor.set(1.09*glow,1.36*glow,1.46*glow);
   g.snow();
 }
 

@@ -6,7 +6,8 @@ async function build(g){
   g.stairPitch=0;
   g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
   g.camera.minZ=.034;g.camera.maxZ=145;
-  g.camera.fov=clamp(1.12/(+params.get("cam")||1),.78,1.36);
+  g.spawnFov=clamp(.94/(+params.get("cam")||1),.78,1.36);
+  g.camera.fov=g.spawnFov*(options.motion?1.023:1);
   g.player=new B.TransformNode("listener",g.scene);
   const [x,y,z,yaw=0]=data.site.spawn.exterior;
   g.player.position.set(x,y,z);
@@ -23,8 +24,16 @@ async function build(g){
   film(g);
   printPass(g);
   await hospital(g);
+  BOOT.set(.97,"preparing courtyard");
   lighting(g);
   atmosphere(g);
+}
+function opening(g){
+  if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));
+  if(g.titleDone)return;
+  const finished=g.time>=6||g.phase>0||g.lookAtTime!==undefined||g.menu;
+  $("#intro").classList.toggle("visible",!finished&&g.time>=1.85);
+  g.titleDone=finished;
 }
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
@@ -35,11 +44,10 @@ function tick(g,dt,present=true){
   follow(g,0);
   accessStep(g,dt);
   SOUND.tick(g.player.position,0,g.yaw);
-  if(!g.dismissed&&(g.time>5||g.phase>0)){
-    g.dismissed=true;
-    $("#intro")?.classList.add("dismissed");
+  if(present){
+    if(!g.titleDone||g.camera.fov!==g.spawnFov)opening(g);
+    atmosphere(g);
   }
-  if(present)atmosphere(g);
 }
 function start(g){
   controls();
@@ -96,4 +104,4 @@ function start(g){
   });
   g.ready.then(()=>g.scene.executeWhenReady(()=>BOOT.done())).catch(BOOT.fail);
 }
-try{BOOT.set(.95,"WebGL 2 required");start(game)}catch(e){BOOT.fail(e)}
+try{BOOT.set(.83,"WebGL 2 required");start(game)}catch(e){BOOT.fail(e)}

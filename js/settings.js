@@ -7,11 +7,32 @@ uniform highp sampler2D textureSampler;
 uniform float levels;
 uniform float amount;
 uniform float wash;
+uniform vec2 breath;
+uniform float grainFrame;
 // Same 4x4 thresholds and rounding as the local ps1.js.
 float dwBayer2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float dwBayer4(vec2 a) { return dwBayer2(.5 * a) * .25 + dwBayer2(a); }
 void main(void) {
   vec4 color=texture2D(textureSampler,vUV);
+  // Stagger soft particles from below the lens before the dither pass.
+  vec2 p=vec2((vUV.x-.5)*breath.y,vUV.y);
+  if(breath.x>=0. && abs(p.x)<.48 && p.y<.65){
+    float vapor=0.;
+    float cycle=floor(breath.x/2.85);
+    for(int i=0;i<12;i++){
+      float n=float(i);
+      float age=clamp((mod(breath.x,2.85)-n*.041)/1.55,0.,1.);
+      vec2 drift=vec2(.13*sin(n*2.4)+.095*sin(cycle*2.1+.5),.4+.1*cos(n*4.));
+      vec2 q=(p-vec2(0.,-.065)-drift*sqrt(age))/(.034+.15*age);
+      vapor+=.073*smoothstep(0.,.2,age)*(1.-smoothstep(.24,1.,age))
+             *exp(-2.8*dot(q,q));
+    }
+    color.rgb=mix(color.rgb,vec3(.87,.93,1.),vapor);
+  }
+  // Monochrome film grain at render resolution, quantized with the scene.
+  vec2 cell=gl_FragCoord.xy+grainFrame*vec2(17.,31.);
+  float grain=fract(52.9829189*fract(dot(cell,vec2(.06711056,.00583715))));
+  color.rgb+=(grain-.5)*.047;
   if(levels>0.0){
     color.rgb+=(dwBayer4(gl_FragCoord.xy)-.5)*amount/levels;
     color.rgb=floor(color.rgb*levels+.5)/levels;
@@ -24,17 +45,20 @@ void main(void) {
   gl_FragColor=color;
 }`;
 function printPass(g){
-  g.print=new B.PostProcess("Screen print","hospitalPrint",["levels","amount","wash"],null,
+  g.print=new B.PostProcess("Screen print","hospitalPrint",["levels","amount","wash","breath","grainFrame"],null,
     1,g.camera,B.Texture.NEAREST_SAMPLINGMODE,g.engine);
   g.print.onApply=effect=>{
+    const outdoors=g.id==="exterior"&&g.player.position.z < -12.84;
+    effect.setFloat2("breath",outdoors&&options.motion?g.time:-1,g.engine.getAspectRatio(g.camera));
+    effect.setFloat("grainFrame",options.motion?Math.floor(g.time*12)%64:0);
     effect.setFloat("wash",g.wash||0);
     effect.setFloat("levels",g.prefs.dither&&g.prefs.bits<8?2**g.prefs.bits-1:0);
     effect.setFloat("amount",g.prefs.dither?g.prefs.strength:0);
   };
 }
 function settings(g){
-  const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:1,
-    fast:false,bits:5,scale:480,brightness:exposure,bloom:.29,volume:80};
+  const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:PS1.dither,
+    fast:false,bits:PS1.colorBits,scale:PS1.lines,brightness:exposure,bloom:.29,volume:80};
   const menu=$("#settings"),button=$("#configure");
   function toggle(){
     release();

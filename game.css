@@ -3,7 +3,6 @@ body{margin:0;background:#05080b;color:#e7e5dc;overflow:hidden;font:13px system-
 #world,#fade,#rotate,#load{position:fixed;inset:0;width:100%;height:100%}
 #fade{background:#05080b;opacity:0;transition:opacity .16s;pointer-events:none}
 #rotate{display:grid;place-content:center;background:#0b1014;letter-spacing:2px}
-#load i{height:1px;background:#c4cac1;margin-top:8px}
 #rotate{display:none}
 @media(orientation:portrait){#rotate{display:grid;z-index:10}}
 #joy{position:fixed;inset:0 45% 0 0;display:grid;place-items:center}
@@ -32,17 +31,18 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 .card button{position:static;padding:1em 1.5em;font:12px monospace;color:#afbab6}
 .card button:focus-visible{outline:1px solid #798583}
 #begin,.card nav,#load span{position:absolute;bottom:10%;right:auto}
-#load span,#load i,#load.failed #begin{display:none}
+#load span,#load.failed #begin,#load.failed .track{display:none}
 #load.failed span{display:block}
 #load.done,#ending{opacity:0;visibility:hidden;pointer-events:none}
-#load.done{transition:opacity 1.7s ease-in-out,visibility 0s 1.7s}
+#load.done{transition:opacity 1.55s .25s ease-in-out,visibility 0s 1.8s}
+#load.done>*{opacity:0;transition:opacity .25s ease-out}
 #ending{transition:opacity 1.4s,visibility 0s 1.4s}
 #ending.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 2.6s}
 #ending.visible nav{animation:invite 1.5s 1.9s both}
 #remain{color:#84928f}
 @keyframes invite{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
-  #load.done,#ending,#ending.visible{transition:none}
+  #load.done,#load.done>*,#ending,#ending.visible{transition:none}
   #ending.visible nav{animation:none}
 }
 
@@ -93,13 +93,30 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 #presets button{padding:6px 9px;border:1px solid #465957;min-height:34px}
 #presets button[aria-pressed=true]{background:#a0cabb;color:#12201e;text-shadow:none}
 
-#intro{
-  position:fixed;bottom:7vh;left:5vw;right:5vw;z-index:5;pointer-events:none;
-  color:#f3fafb;text-shadow:0 1px 4px #020709,0 0 12px #020709;
-  transition:opacity .85s ease;
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:6;
+  background:repeating-linear-gradient(#11192920 0 1px,transparent 1px 3px);
 }
-#intro h1{margin:0;font:700 clamp(18px,2.2vw,36px)/1.2 "Courier New",monospace;letter-spacing:.06em}
-#intro p{margin:.65em 0 0;color:#bcd3d7;font:500 clamp(9px,.95vw,14px)/1.5 system-ui,sans-serif;letter-spacing:.15em}
-#intro.dismissed,#load.failed~#intro{opacity:0}
-@media(prefers-reduced-motion:reduce){#intro{transition:none}}
-#load #begin{bottom:46vh}
+#intro{
+  position:fixed;top:9vh;left:0;width:100%;pointer-events:none;
+  text-align:center;color:#eff5ff;opacity:0;z-index:1;transition:opacity .5s ease;
+  filter:drop-shadow(0 2px 3px #152134aa);
+}
+#intro.visible{opacity:1;transition:opacity 1.1s ease}
+#intro h1{margin:0;font:900 6vw/1 monospace}
+#intro canvas{display:block;width:min(80vw,148vh);height:min(4.8vw,8.9vh);margin:auto;image-rendering:pixelated}
+#intro p{margin:.46em 0 0;font:normal min(1.55vw,3vh)/1.2 "Courier New",monospace;letter-spacing:.19em;text-shadow:0 1px 3px #081121}
+@media(prefers-reduced-motion:reduce){#intro,#intro.visible{transition:none}}
+#load{background:#000;z-index:7;align-content:center;gap:5vh}
+#load h1{margin:0;padding:0}
+#load canvas{display:block;width:min(60vw,94vh);height:auto;image-rendering:pixelated}
+#load .track{width:min(41vw,64vh);height:12px;padding:2px;border:1px solid #8996a4}
+#load i{display:block;background:#e2ebf5;height:100%;width:0;transition:width .18s linear}
+#load #begin{
+  top:68vh;bottom:auto;left:50%;transform:translateX(-50%);
+  visibility:hidden;opacity:0;transition:opacity .4s .18s;
+  white-space:nowrap;color:#f1f5fb;letter-spacing:.22em;
+  font:normal clamp(11px,1.4vw,20px)/1.4 "Courier New",monospace;
+}
+#load.ready:not(.done) #begin{visibility:visible;opacity:1}
+#load.done #begin{visibility:inherit;opacity:0;transition:opacity .25s ease-out}

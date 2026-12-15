@@ -37,10 +37,13 @@
     window.removeEventListener("keydown",begin,true);
   }
   function begin(e){
-    if(failed||!BOOT.waiting||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key==="Tab")return;
-    if(e.type==="keydown")e.stopImmediatePropagation();
+    if(failed||!BOOT.waiting||e.repeat||requested)return;
+    if(e.type==="keydown"){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
     requested=true;
-    document.querySelector("#begin").textContent="·";
+    if(!ready)document.querySelector("#begin").textContent="loading…";
     if(ready)return reveal();
     try{
       const Context=window.AudioContext||window.webkitAudioContext;
@@ -62,7 +65,7 @@
       if (text) stage = label.textContent = text;
     },
     fail,
-    done() {ready=true;reveal()},
+    done() {BOOT.set(1,"ready");ready=true;card.classList.add("ready");reveal()},
   };
 
   card.onpointerdown=card.onpointerup=card.onclick=begin;
