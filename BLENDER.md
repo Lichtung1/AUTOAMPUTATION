@@ -20,6 +20,8 @@ Save changes directly in the blend. The historical construction script predates 
 
 Custom property `role` marks walkable tops (walk), north-rising bounds (ramp) and obstacle boxes (solid). Bounds in data/world.json follow Blender axis order. Use several short boxes for curves. Wireframe proxies have `proxy` enabled and export only bounds. Empties supply screen, sign, light and speaker markers. Each horizon half-tile has a unique integer `page` from 0 to 35. Keep pairs in increasing north order. Moving a landmark also requires updating data/site.json and corresponding travel tests. Adjust the page edge calculation in js/beats.js or ladder speed interval in js/player.js if those dimensions change.
 
+The optional Blender string property `section` separates static finish batches across sightlines. Keep the `lobby` slab, lintel, door pockets and walls visible when the outdoor facade drops out of view. The `processing` section becomes visible during the climb, before reaching the observation window. These tags leave collisions and motion tracks independent.
+
 ## Machinery
 
 The inner security leaves use `entryW` and `entryE`. The observation mechanism uses `chuteW`, `chuteE`, `specimen` and `alarm`. Author the specimen at rest on the tray. The runtime lifts it to the start of its fall.

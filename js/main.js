@@ -30,7 +30,7 @@ async function build(g,id){
   g.signals();
   atmosphere(g);
 }
-function tick(g,dt){
+function tick(g,dt,present=true){
   if(BOOT.waiting)return;
   g.time+=dt;
   turn(g,dt);
@@ -41,7 +41,10 @@ function tick(g,dt){
   story(g,dt);
   machinery(g,dt);
   guideView(g,dt);
-  atmosphere(g);
+  if(present){
+    g.signals();
+    atmosphere(g);
+  }
 }
 function start(g){
   controls(g);
@@ -63,18 +66,24 @@ function start(g){
   const id=params.get("room");
   g.ready=build(g,Object.hasOwn(data.site.spawn,id)?id:"exterior");
   const debug=params.has("room")||params.has("debug");
-  const frameTimes=[];
+  const frameTimes=[],rate=$("#rate");
+  const software=/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.()?.renderer||"");
+  let nextRate=0;
   engine.runRenderLoop(()=>{
     if(!BOOT.waiting&&innerWidth>innerHeight){
       // Keep collision steps small even on a missed frame.
       let dt=Math.min(.08,engine.getDeltaTime()/1000);
       while(dt>1e-7){
         const step=Math.min(dt,1/60);
-        tick(g,step);
+        tick(g,step,dt-step<=1e-7);
         dt-=step;
       }
     }
     const fps=engine.getFps();
+    if(g.menu&&g.time>=nextRate){
+      rate.textContent=Math.round(fps)+" fps"+(software?" · software":"");
+      nextRate=g.time+.5;
+    }
     g.scene.render();
     if(debug&&!BOOT.waiting){
       frameTimes.push(engine.getDeltaTime());

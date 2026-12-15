@@ -234,6 +234,11 @@ function turnTo(yaw){
   const p=g.player.position;
   console.log("Loaded",g.building.length,"batches");
   assert.equal(g.pages.length,36);
+  const world=ctx.ASSETS.data.world;
+  assert(world.screen.every(([, ,z])=>z>=0));
+  assert(world.sign.every(([, , ,label])=>!label.startsWith("XRAY:")));
+  assert(g.processingMeshes.length&&g.streetMeshes.length);
+  assert(!g.machines.some(([name])=>name==="lobby"||name==="processing"));
   for(const part of ["approach","intake"]){
     assert.equal(g.building.filter(m=>m.name===part+"_shear").length,1);
     assert(!g.building.some(m=>m.name===part+"_reed"));

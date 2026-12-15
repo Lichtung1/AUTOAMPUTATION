@@ -68,6 +68,12 @@ async function visit(browser){
       document.querySelector('[data-lines="'+n+'"]').click();
       if(game.engine.getRenderHeight()!==n)throw Error("Unexpected height "+game.engine.getRenderHeight());
     }
+    const fast=document.querySelector("#fast");
+    for(const enabled of [true,false]){
+      fast.click();
+      if(game.scene.shadowsEnabled===enabled||B.MaterialFlags.BumpTextureEnabled===enabled||
+          game.engine.getRenderHeight()!==540)throw Error("Performance switch changed the wrong settings");
+    }
     document.querySelector("#close").click();
     document.activeElement.blur();
   });

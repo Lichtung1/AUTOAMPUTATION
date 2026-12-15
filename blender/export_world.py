@@ -82,6 +82,7 @@ for collection in sorted(bpy.context.scene.collection.children,key=lambda c:c.na
             if finish not in ('lamp','amber','clear','moon','port','beacon') and not (root/'textures'/(finish+'_albedo.png')).exists():
                 raise ValueError('Missing finish '+finish)
             batch=f"page{src['page']}_{finish}" if 'page' in src else finish
+            if src.get("section"): batch=src["section"]+"_"+finish
             if src.get("motion"): batch=src["motion"]+"_"+finish
             p,n,uv,indices=groups.setdefault(batch,([],[],[],[]))
             for i in (reversed(tri.loops) if M.determinant()<0 else tri.loops):

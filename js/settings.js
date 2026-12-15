@@ -34,7 +34,7 @@ function printPass(g){
 }
 function settings(g){
   const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:.3,
-    bits:5,scale:300,brightness:exposure,bloom:.29,volume:80};
+    fast:false,bits:5,scale:300,brightness:exposure,bloom:.29,volume:80};
   const menu=$("#settings"),button=$("#configure");
   function toggle(){
     release();
@@ -59,7 +59,7 @@ function settings(g){
   selectPreset();
   for(const key of Object.keys(prefs)){
     const item=$("#"+key);
-    const checkbox=key==="dither";
+    const checkbox=typeof prefs[key]==="boolean";
     const output=checkbox?null:$("#"+key+"Value");
     if(checkbox)item.checked=prefs[key];
     else item.value=output.textContent=prefs[key];
@@ -67,6 +67,15 @@ function settings(g){
       if(checkbox)prefs[key]=item.checked;
       else prefs[key]=Number(output.textContent=item.value);
       if(key==="scale"){selectPreset();g.resize()}
+      if(key==="fast"){
+        // Babylon shares these sampling switches across existing and streamed materials.
+        const detail=!prefs.fast;
+        g.scene.shadowsEnabled=detail;
+        B.MaterialFlags.BumpTextureEnabled=detail;
+        B.MaterialFlags.SpecularTextureEnabled=detail;
+        B.MaterialFlags.ReflectionTextureEnabled=detail;
+        if(detail)g.shadowZone=null;
+      }
       if(key==="brightness")g.scene.imageProcessingConfiguration.exposure=1.34*prefs.brightness;
       if(key==="bloom")g.pipeline.bloomWeight=prefs.bloom;
       if(key==="volume")SOUND.volume(prefs.volume/100);

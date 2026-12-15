@@ -1,6 +1,23 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Night Clinic and continuous fluting
+## Current build · Open entrance and performance pass
+
+The front doors are fully retracted with white guide lights. All exterior CRTs and X-ray posters are gone. The exterior uses a lighter concrete finish with the original cast texture and UVs. The indoor route and its security override are unchanged.
+
+Settings shows live FPS and identifies common software renderers. Try Performance mode and 300p on slower machines. The switch leaves resolution and the final display pass alone. The normal path now draws the large opaque surfaces first, culls hidden sections, uses smaller reflection and bloom targets, and updates screens and weather once per presented frame.
+
+Measured the previous commit 0c5da2c and the new build in the same headless Chrome session at 960 × 540 on SwiftShader. Each sample averages twelve frames after six warmup frames, with a one-pixel readback to wait for rendering. These are synchronized software rendering times. Hardware FPS and physical phones remain unverified.
+
+| 540p view | Previous mean | New mean | Previous draws | New draws |
+| --- | ---: | ---: | ---: | ---: |
+| Forecourt | 521 ms | 416 ms | 55 | 46 |
+| Lobby | 641 ms | 397 ms | 76 | 60 |
+
+The lobby measured 328 ms with Performance mode at 540p and 125 ms at the 300p preset. These results still show slow software rendering. The local comparison log is in `.tmp/compare.log`.
+
+Verified 276 closed facade shells, the exported scene and its embedded copies. Both HDR harnesses, CPU views, paths, audio and GLES checks passed. The local HTTP browser route reached Horizon with all seven GLBs requested once and zero page or console errors. Reviewed the 540p front, oblique, threshold and deck views in `.tmp/optimized/` and checked the restored theatre and furnace lights.
+
+## Earlier build · Night Clinic and continuous fluting
 
 Restored the near-black winter sky, sparse fixed stars, dark blue fog, wet-road reflections and cool directional lighting. A spotlight marks the upper cross. The exterior concrete gets its own tint with the existing BETH maps. The lobby remains open from the forecourt.
 

@@ -180,3 +180,11 @@ Keep one static batch per collection and finish. Never merge across a moving par
 The named image_1f6040.jpg was absent from the checkout. Use the saved Clinic night captures from the civic facade and first observation builds for contrast and spacing. Preserve the current 12 m lobby extension, distant service blocks and interior circulation. The narrower exterior rhythm supersedes the wide exterior blade spacing. Keep the larger indoor castings.
 
 Mount the diagnostic frame just beyond the fin tips. Seat the radial fins inside the battered wall and slope each top across its width using the welded shoulder profile. Keep the static shear batches, four-metre UV repeat and shared BETH maps. Apply the night tint to the approach material instance. The fixed stars use a separate random sequence from the snow.
+
+## Clear forecourt and frame cost
+
+The public opening and the processing checkpoint are separate. Keep the street doors fully parked in their pockets from spawn. Add lit jambs and a track so the opening is obvious. Preserve the observation override on the inner pair. Remove all eight outdoor screens, cases, short feeder looms, two radiographs and their mounting frames. Preserve the utility poles, step cables, indoor displays and archive.
+
+A synchronized browser probe showed high frame cost after loading had settled. Lighting, overdraw and full-screen effects warranted changes. Use static sections to cull the street when facing into the lobby and omit the hidden processing batches until the upstairs sightline or the override. Keep the lobby shell and collision independent. Maintain four spill lights in the theatre and Pit after a two-light trial left the table and kilns too dark.
+
+Keep the display shaders, selected line count and nearest sampling. Performance mode is opt-in. Its settings switch controls shadows and the Babylon reflection, normal and specular maps for current and future streamed rooms. The frame rate stays in Settings. Label recognized software renderers so CPU fallback is visible to players.

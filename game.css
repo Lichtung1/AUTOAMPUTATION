@@ -78,6 +78,8 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 #settings button{position:static;padding:8px 0 8px 12px}
 #settings input{accent-color:#a0cabb;margin-left:auto;min-height:25px}
 #settings input[type=range]{width:42%}
+#rate{margin-left:12px;color:#a0cabb}
+#fastHelp{display:block;color:#b0daca;line-height:1.4}
 #settings output{width:4em;text-align:right;color:#b0daca}
 #settings,#settings label,#settings header{touch-action:pan-y}
 @media(max-height:440px){

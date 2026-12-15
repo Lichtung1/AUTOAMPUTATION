@@ -88,7 +88,6 @@ function story(g,dt){
   if(g.id==="prep")buzz=Math.max(buzz,g.ignition*(1-ease(Math.hypot(p.x,p.z-60)/15)));
   if(g.id==="pit")buzz=Math.max(buzz,g.fire*.54,(1-ease(Math.abs(p.z-78)/9))*.88);
   SOUND.tick(p,proximity,g.yaw,buzz);
-  g.signals();
 }
 // Only the front of the correct console can operate its relay. Never
 // queue input from a previous room, or from a key held while approaching.

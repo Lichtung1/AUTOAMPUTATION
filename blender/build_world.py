@@ -47,12 +47,6 @@ def clinic_fins():
         if solid:
             obj['role'] = 'solid'
 
-    # Mount the diagnostic frame on the ribs instead of interrupting the casting.
-    for key, front in [('Diagnostic frame east', -16.98), ('Diagnostic bezel east', -17.0),
-                       ('sign XRAY:CRANIUM', -17.01)]:
-        frame = approach.objects[key]
-        frame.location.y += front - min((frame.matrix_world @ Vector(c)).y for c in frame.bound_box)
-
     for side, name in [(-1, 'west'), (1, 'east')]:
         for obj in list(approach.objects):
             if obj.name.startswith(name+' fluted pier'):

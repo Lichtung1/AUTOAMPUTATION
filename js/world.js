@@ -3,6 +3,11 @@
 async function hospital(g){
   const scene=g.scene;
   g.inks={};
+  g.streetMeshes=[];
+  g.processingMeshes=[];
+  // Write large opaque walls and floors first. Depth testing then rejects
+  // hidden detail before running the more expensive fragment shaders.
+  scene.setRenderingOrder(0,(a,b)=>a.getMesh().alphaIndex-b.getMesh().alphaIndex);
   g.building=[];g.pages=[];g.machines=[];
   const emit={lamp:[1.12,1.46,1.6],amber:[1.34,.35,.074],
     beacon:[2.4,2.6,2.45],port:[1.57,.52,.21],moon:[.27,.43,.66]};
@@ -80,8 +85,15 @@ async function hospital(g){
   async function load(part,parent){
     const path="models/w_"+part+".glb",keys=data.world.parts[path];
     let bytes;
-    if(location.protocol==="file:")bytes=Uint8Array.from(atob(ASSETS.models[path]),c=>c.charCodeAt(0));
-    else{
+    if(location.protocol==="file:"){
+      const encoded=ASSETS.models[path];
+      if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
+      else{
+        const binary=atob(encoded);
+        bytes=new Uint8Array(binary.length);
+        for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+      }
+    }else{
       const response=await fetch(path);
       if(!response.ok)throw Error("Could not load "+path);
       bytes=new Uint8Array(await response.arrayBuffer());
@@ -97,17 +109,23 @@ async function hospital(g){
       if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
       mesh.material=surface(key);
       // Keep the cast-concrete maps and UVs. Only the street batch gets moonlight tint.
-      if(mesh.name==="approach_shear"){
+      if(["approach_shear","approach_weep"].includes(mesh.name)){
         mesh.material=mesh.material.clone(key);
-        mesh.material.diffuseColor.set(.74,.94,1.2);
+        mesh.material.diffuseTexture.level=2.58;
+        mesh.material.diffuseColor.set(.58,.60,.65);
+        mesh.material.emissiveColor.set(.095,.107,.12);
       }
       if(mesh.name==="theatre_moon")mesh.material=g.lenses=mesh.material.clone("procedure");
-      mesh.receiveShadows=true;
+      mesh.receiveShadows=["form","shear","wet","steel","basalt","iron"].includes(key);
+      mesh.alphaIndex=["shear","form","recess","wet","plinth"].includes(key)?0:1;
       mesh.computeWorldMatrix(true);
       mesh.layerMask=({pit:2,core:4,horizon:8})[mesh.name.split("_")[0]]||1;
       const page=mesh.name.match(/_page(\d+)_/);
       const part=mesh.name.split("_");
-      if(part.length===3&&!page){
+      const section=part[1];
+      if(part[0]==="approach"&&part.length===2)g.streetMeshes.push(mesh);
+      if(section==="processing")g.processingMeshes.push(mesh);
+      if(part.length===3&&!page&&section!=="lobby"&&section!=="processing"){
         const name=part[1];
         g.machines.push([name,mesh]);
         if(name==="alarm"||name==="specimen")mesh.setEnabled(false);

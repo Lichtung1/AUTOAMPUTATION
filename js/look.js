@@ -10,10 +10,10 @@ function film(g){
   ip.vignetteWeight=.32;
   ip.vignetteCameraFov=.48;
   ip.ditheringEnabled=false;
-  pipe.bloomScale=.5;
+  pipe.bloomScale=.25;
   pipe.bloomThreshold=.80;
   pipe.bloomWeight=.29;
-  pipe.bloomKernel=28;
+  pipe.bloomKernel=14;
   pipe.bloomEnabled=true;
   pipe.grainEnabled=false;
   pipe.prepare();
@@ -35,41 +35,38 @@ function lighting(g){
   sky.specular.setAll(0);
   sky.diffuse.set(.79,.93,.99);
   sky.groundColor.set(.62,.69,.76);
-  const shadows=g.shadows=new B.ShadowGenerator(2048,sun);
+  const shadows=g.shadows=new B.ShadowGenerator(1024,sun);
   shadows.usePercentageCloserFiltering=true;
-  shadows.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;
+  shadows.filteringQuality=B.ShadowGenerator.QUALITY_LOW;
   shadows.bias=.00022;shadows.normalBias=.019;
   shadows.setDarkness(.14);
   const map=shadows.getShadowMap();
   map.renderList=g.building.filter(m=>["steel","copper","sea","oxblood"].includes(m.material.name));
   map.refreshRate=0;
-  // Fixed light count. Cross-fade the four closest
-  // sources at the boundary to avoid changing material shader variants.
+  // Reuse a small light pool as the player moves between sources.
   g.sources=data.site.lights.map(([x,y,z,range,color,power,circuit])=>({circuit,
     pos:new V(x,y,z),range,color:B.Color3.FromHexString(color),power}));
-  for(const [x,y,z,feed] of data.world.screen){
-    const scale=feed?.includes(":")?Number(feed.split(":")[1]):1;
-    if(z<0&&scale<.7)continue;
+  for(const [x,y,z] of data.world.screen){
     g.sources.push({pos:new V(x,y,z-.56),range:4.3,power:1.2,
       color:new B.Color3(.29,.96,.62)});
   }
   for(const l of g.sources)l.zone=zoneFor(g,l.pos.y,l.pos.z);
   floorReturn(g);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
-  // Rake the cast flutes from the west. Keep local CRT spill off the blades.
-  const facade=g.building.filter(m=>m.name==="approach_shear");
+  // Rake the cast flutes from the west. Keep local light spill off the blades.
+  const facade=g.building.filter(m=>m.name==="approach_shear"||m.name==="approach_weep");
   for(const pool of g.pools)pool.excludedMeshes=facade.slice();
   const rim=new B.DirectionalLight("moon rim",new V(.82,-.28,.55).normalize(),s);
   rim.includedOnlyMeshes=facade;
-  rim.diffuse.set(.71,.88,1);
+  rim.diffuse.set(.88,.92,1);
   rim.specular.setAll(0);
-  rim.intensity=3.05;
+  rim.intensity=1.14;
   const cross=new B.SpotLight("cross wash",new V(0,6.85,-18.5),
     new V(0,.78,.64).normalize(),1.15,6,s);
   cross.includedOnlyMeshes=facade;
   cross.diffuse.set(.78,.9,1);
-  cross.range=10;
-  cross.intensity=4.6;
+  cross.range=9;
+  cross.intensity=1.95;
   airVolume(g);
   flurry(g);
   vapor(g);
@@ -121,6 +118,14 @@ function airVolume(g){
 function atmosphere(g){
   const p=g.camera.position,s=g.scene;
   const pit=g.id==="pit",core=g.id==="core",end=g.id==="horizon";
+  // The inner gate blocks the lower processing floor. Reveal it before
+  // the player reaches the viewing slit or the doors start to move.
+  const processing=g.access.unlocked||p.y>3.2||p.z>2.9;
+  for(const m of g.processingMeshes)m.isVisible=processing;
+  // Keep the lobby shell, doors and physics independent of street visibility.
+  const street=p.z< -11.6||(!g.access.sealed&&Math.cos(g.yaw)<.94);
+  for(const m of g.streetMeshes)m.isVisible=street;
+  g.streetVisible=street;
   const outside=ease((-8-p.z)/6);
   s.fogDensity=end?.013:core?.019: .032+.004*outside;
   s.fogColor.set(.029*outside,.044*outside,.065*outside);
@@ -148,17 +153,24 @@ function atmosphere(g){
     l.d=l.zone.isEnabled()?V.DistanceSquared(l.pos,p)/(l.range*l.range):Infinity;
   }
   g.sources.sort((a,b)=>a.d-b.d);
+  // The theatre and furnace use paired practicals. Keep their extra two
+  // lights off in the forecourt and lobby, then fade them in through Intake.
+  const extra=ease((p.z-7)/8);
+  const limit=extra>0?4:2;
   for(const [i,pool] of g.pools.entries()){
     const src=g.sources[i];
-    if(pool.isEnabled()!==Number.isFinite(src.d))pool.setEnabled(Number.isFinite(src.d));
-    if(!Number.isFinite(src.d)){pool.intensity=0;continue}
+    const active=i<limit&&Number.isFinite(src.d);
+    if(pool.isEnabled()!==active)pool.setEnabled(active);
+    if(!active){pool.intensity=0;continue}
     pool.position.copyFrom(src.pos);
     pool.diffuse=src.color;
     pool.range=src.range;
     pool.specular=src.color;
     const lamp=src.circuit==="fire"?.08+.92*g.fire:
       src.pos.y>0&&src.pos.z===data.site.table[1]?.14+.86*heat:1;
-    pool.intensity=lamp*src.power*clamp((g.sources[4].d-src.d)*5,0,1);
+    const weight=clamp((g.sources[limit].d-src.d)*5,0,1);
+    const near=i<2?clamp((g.sources[2].d-src.d)*5,0,1):0;
+    pool.intensity=lamp*src.power*(near+(weight-near)*extra);
   }
   g.rain();
   g.dust();
@@ -167,11 +179,11 @@ function atmosphere(g){
 // Only the luminous parts of the building and the cables enter the wet
 // surface pass. No floor or post-process recursion on the security feeds.
 function floorReturn(g){
-  const mirror=g.mirror=new B.MirrorTexture("wet paving",384,g.scene,false);
+  const mirror=g.mirror=new B.MirrorTexture("wet paving",192,g.scene,false);
   mirror.mirrorPlane=new B.Plane(0,-1,0,.015);
   mirror.renderList=g.scene.meshes.filter(m=>m.name==="nerve"||m.name==="tube"||
     ["port","beacon","procedure","moon","lamp","amber"].includes(m.material?.name));
-  mirror.refreshRate=3;
+  mirror.refreshRate=5;
   mirror.level=.21;
   g.inks.wet.reflectionTexture=mirror;
   // Tapered, broken streaks of reflected light on the paving.
@@ -259,10 +271,13 @@ function flurry(g){
   night.fogEnabled=night.backFaceCulling=false;
   night.diffuseColor.setAll(0);
   const n=1024,map=new Uint8Array(n*n*4),stars=TEX.rng(1980);
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  for(let y=0;y<n;y++){
     const haze=Math.exp(-(((y-n/2)/85)**2));
-    const star=stars()<.00034?75+stars()*96:0;
-    map.set([10+star+4*haze,14+star+8*haze,20+star+13*haze,255],4*(y*n+x));
+    for(let i=4*y*n;i<4*(y+1)*n;i+=4){
+      const star=stars()<.00034?75+stars()*96:0;
+      map[i]=10+star+4*haze;map[i+1]=14+star+8*haze;
+      map[i+2]=20+star+13*haze;map[i+3]=255;
+    }
   }
   night.emissiveTexture=surfaceMap(g,map,n);
   const count=1550,points=new Float32Array(count*12);
@@ -273,7 +288,7 @@ function flurry(g){
   let last=-1;
   g.snow=()=>{
     const p=g.camera.position;
-    sky.setEnabled(g.id==="exterior"||g.id==="ward");
+    sky.setEnabled(g.streetVisible&&(g.id==="exterior"||g.id==="ward"));
     const active=g.id==="exterior"&&options.motion;
     mesh.setEnabled(!!active);
     if(!active||g.time===last)return;

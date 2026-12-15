@@ -3,8 +3,7 @@ const glyphs="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- >";
 const font="0e11111f111111 1e11111e11111e 0f10101010100f 1e11111111111e 1f10101e10101f 1f10101e101010 0f10101711110f 1111111f111111 1f04040404041f 0702020212120c 11121418141211 1010101010101f 111b1515111111 11191513111111 0e11111111110e 1e11111e101010 0e11111115120d 1e11111e141211 0f10100e01011e 1f040404040404 1111111111110e 11111111110a04 1111111515150a 11110a040a1111 11110a04040404 1f01020408101f 0e11131519110e 040c040404040e 0e11010204081f 1e01010601011e 02060a121f0202 1f10101e01011e 0e10101e11110e 1f010204080808 0e11110e11110e 0e11110f01010e 00000000000606 01010204081010 0000001f000000 00000000000000 10080402040810".split(" ").map(s=>s.match(/../g).map(v=>parseInt(v,16)));
 // A shared raster per channel. Keep lettering aligned to whole texels.
 function plate(g,n){
-  const ctx=TEX.canvas(n).getContext("2d"),image=ctx.createImageData?.(n,n);
-  const bytes=image?new Uint8Array(image.data.buffer):new Uint8Array(n*n*4);
+  const bytes=new Uint8Array(n*n*4);
   const pixels=new Uint32Array(bytes.buffer),texture=surfaceMap(g,bytes,n);
   texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   function rect(x,y,w,h,c){
@@ -25,14 +24,17 @@ function plate(g,n){
     for(let i=0;i<=count;i++)rect(x+i*(u-x)/count,y+i*(v-y)/count,r,r,c);
   }
   return {pixels,texture,text,rect,line,commit(){
-    if(image)ctx.putImageData(image,0,0);
     texture.update(bytes);
   }};
 }
 function broadcast(g,key){
   const {pixels,texture,text,line,rect,commit}=plate(g,512);
   if(key==="archive"){
+    let last=-1;
     return {texture,draw(t){
+      const frame=Math.floor(t*9);
+      if(frame===last)return;
+      last=frame;
       pixels.fill(0xff101e10);
       const [status,state]=data.site.archive;
       text(status,47,163,9,0xffb1ff91,12);
@@ -138,83 +140,17 @@ function glass(g,position,w,h,texture,depth,curve=0){
   m.backFaceCulling=false;
   return panel;
 }
-function radiograph(g,kind){
-  const {pixels,texture,text,line,rect,commit}=plate(g,256);
-  // Clinical backlit monochrome radiograph lightbox (little-endian 0xAABBGGRR!).
-  const rim=0xff2b261e,frame=0xff352f25,film=0xff3a3126,glow=0xff5b4e3e;
-  const bone=0xfff6f0e4,soft=0xffb9ada0,shade=0xff2a231c,bright=0xfffffaf2;
-  pixels.fill(0xffe8e0d4);
-  rect(0,0,256,8,rim);rect(0,248,256,8,rim);
-  rect(0,0,8,256,rim);rect(248,0,8,256,rim);
-  rect(125,0,6,256,frame);
-  for(const ox of [10,133]){
-    rect(ox,10,113,236,film);
-    rect(ox+3,13,107,230,glow);
-    rect(ox+6,16,101,224,film);
-  }
-  const disc=(cx,cy,rx,ry,c)=>{
-    for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)
-      for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
-        const d=((x-cx)/rx)**2+((y-cy)/ry)**2;
-        if(d<=1&&x>=13&&x<243&&y>=13&&y<243)pixels[y*256+x]=c;
-      }
-  };
-  if(kind==="THORAX"){
-    // Left pane: thoracic ribcage, clavicles, lungs & spine
-    disc(66,104,38,62,soft);disc(66,108,30,52,film);
-    for(let i=0;i<8;i++){
-      const y=56+i*14,w=24+Math.sin(i*.42)*15;
-      disc(66,y,w,4,bone);disc(66,y+3,Math.max(4,w-5),2.5,film);
-    }
-    rect(62,34,9,174,bone);
-    for(let y=38;y<204;y+=10)rect(60,y,13,3,soft);
-    line(32,46,64,52,bright,4);line(100,46,68,52,bright,4);
-    // Right pane: standing skeletal torso, ribcage & pelvis
-    disc(189,44,14,18,bone);disc(189,46,10,12,soft);
-    rect(186,60,7,102,bone);
-    for(let i=0;i<7;i++){
-      const y=70+i*10,w=21+Math.sin(i*.48)*8;
-      line(189-w,y,189+w,y,bone,3);
-    }
-    disc(189,164,24,13,bone);disc(189,167,14,7,shade);
-    line(174,172,171,224,bone,5);line(204,172,207,224,bone,5);
-  }else{
-    // Left pane: frontal cranial & cervical radiograph (clean clinical silhouette)
-    disc(66,74,31,37,bone);disc(66,70,25,29,soft);
-    disc(66,98,17,15,bone);disc(66,98,12,10,soft);
-    disc(55,80,7,5,shade);disc(77,80,7,5,shade);
-    rect(64,84,4,9,shade);
-    rect(61,112,10,98,bone);
-    for(let i=0;i<7;i++){
-      const y=126+i*12,w=16+i*4;
-      line(66-w,y,66+w,y,soft,3);
-      rect(60,y-2,12,5,bright);
-    }
-    // Right pane: lateral cranial & thoracic angiogram scan
-    disc(189,68,28,32,bone);disc(186,66,21,24,soft);
-    disc(199,86,12,11,bone);
-    rect(185,98,8,112,bone);
-    for(let i=0;i<8;i++){
-      const y=110+i*13,x=189+Math.sin(i*.42)*4;
-      rect(x-7,y,14,7,bone);
-      line(x-20,y+3,x+18,y+3,soft,2);
-    }
-    line(186,44,174,64,bright,2);line(186,44,199,62,bright,2);
-    line(174,64,184,82,bright,2);line(199,62,192,80,bright,2);
-  }
-  for(let y=24;y<236;y+=16){rect(14,y,6,2,bone);rect(236,y,6,2,bone)}
-  text(kind==="THORAX"?"SCAN 04A":"SCAN 04B",18,224,2,bright,2);
-  commit();
-  return texture;
-}
 function displays(g){
   const feeds={},screens=[],signs=[];
   for(const [x,y,z,rawKey,angle] of data.world.screen){
     const [key,scaleStr]=rawKey.split(":");
     const scale=scaleStr?Number(scaleStr):1;
     const live=!!data.site.cameras[key];
-    const feed=feeds[key]??=live?cctv(g,key):broadcast(g,key);
-    feed.draw(0);
+    if(!feeds[key]){
+      feeds[key]=live?cctv(g,key):broadcast(g,key);
+      feeds[key].draw(0);
+    }
+    const feed=feeds[key];
     const panel=glass(g,new V(x,y,z),1.217*scale,.91*scale,feed.texture,.043*scale);
     panel.parent=zoneFor(g,y,z);
     panel.layerMask=y<0?2:z<100?1:8;
@@ -237,17 +173,6 @@ function displays(g){
     screens.push({panel,feed,live:true});
   }
   for(const [x,y,z,label,angle] of data.world.sign){
-    if(label.startsWith("XRAY:")){
-      const tex=radiograph(g,label.slice(5));
-      const w=label==="XRAY:THORAX"?1.36:1.20,h=label==="XRAY:THORAX"?1.54:1.44;
-      const panel=glass(g,new V(x,y,z),w,h,tex,0,0);
-      panel.rotation.y=-angle;
-      panel.layerMask=1;
-      panel.material.disableLighting=true;
-      panel.material.emissiveTexture.level=1.08;
-      signs.push(panel);
-      continue;
-    }
     const board=plate(g,256);
     board.pixels.fill(0xff373f22);
     board.rect(0,0,10,256,0xff3863c0);
@@ -268,7 +193,7 @@ function displays(g){
   }
   for(const [parent,parts] of speakers)parts.finish("speakers",0,0,0,"detail").parent=parent;
   // One low-rate reflection for the nearest curved tube only.
-  const mirror=new B.MirrorTexture("room return",256,g.scene,false);
+  const mirror=new B.MirrorTexture("room return",128,g.scene,false);
   mirror.renderList=g.building;
   mirror.level=.15;
   mirror.refreshRate=5;
@@ -278,11 +203,14 @@ function displays(g){
     let nearest=null,distance=4;
     const targets=g.scene.customRenderTargets;
     for(const feed of Object.values(feeds))feed.visible=false;
+    const direction=g.camera.getForwardRay().direction;
     for(const {panel,feed,live} of screens){
       if(!panel.isEnabled())continue;
       const d=V.Distance(panel.position,p);
-      if(d<(live?70:18)||(!live&&g.id==="horizon"&&panel.position.z<100))feed.visible=true;
-      if(d<distance){nearest=panel;distance=d}
+      const archive=g.id==="horizon"&&panel.position.z<100;
+      if(!live&&!archive&&(d>18||V.Dot(panel.position.subtract(p),direction)<-1))continue;
+      if(!live||d<70)feed.visible=true;
+      if(!g.prefs.fast&&d<distance){nearest=panel;distance=d}
     }
     for(const [key,feed] of Object.entries(feeds)){
       if(!data.site.cameras[key]){
@@ -303,7 +231,6 @@ function displays(g){
         nearest.material.reflectionTexture=mirror;
       }
     }
-    const direction=g.camera.getForwardRay().direction;
     for(const panel of signs){
       const delta=panel.position.subtract(p),d=delta.length();
       const gaze=V.Dot(delta.normalize(),direction);
