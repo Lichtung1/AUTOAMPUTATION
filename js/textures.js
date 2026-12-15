@@ -53,7 +53,10 @@
     rust.customShaderNameResolve=metal.customShaderNameResolve;
     rust.diffuseColor.set(.85,.39,.18);
     rust.emissiveColor.set(.12,.046,.019);
-    return {near:concrete,far:concrete,snow:street("drift"),iron:rust,recess:street("recess")};
+    const lamp=new B.StandardMaterial("Service light",g.scene);
+    lamp.disableLighting=true;
+    lamp.emissiveColor.set(.92,.74,.49);
+    return {lamp,near:concrete,far:concrete,snow:street("drift"),iron:rust,recess:street("recess")};
   }
 
   window.TEX={rng,noise,fbm,canvas,formwork:4,districtFinishes};
