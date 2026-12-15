@@ -11,6 +11,7 @@ async function build(g,id){
   g.velocity=V.Zero();
   g.heard=new Set();
   g.steps=0;
+  g.access={open:id==="exterior"?0:1,unlocked:id!=="exterior",landed:id!=="exterior"};
   g.clinic=0;
   g.foundry=g.fire=g.lower=g.open=0;
   g.seen=new Set();
@@ -23,6 +24,7 @@ async function build(g,id){
   detailsFor(g);
   cables(g);
   displays(g);
+  accessPanels(g);
   lighting(g);
   g.nerves(0);
   g.signals();
@@ -35,6 +37,7 @@ function tick(g,dt){
   follow(g,dt);
   if(!g.cut||g.cut.moved)walk(g,dt);
   follow(g,0);
+  accessStep(g,dt);
   story(g,dt);
   machinery(g,dt);
   guideView(g,dt);
@@ -50,7 +53,8 @@ function start(g){
     if(innerHeight>=innerWidth)release();
     PS1.lines=g.prefs.scale;
     const [width]=ps1Size(innerWidth/innerHeight);
-    engine.setHardwareScalingLevel(innerWidth/width);
+    // At most two internal pixels per CSS pixel, independent of device DPR.
+    engine.setHardwareScalingLevel(Math.max(.5,innerWidth/width));
     engine.resize();
   }
   g.resize=resize;

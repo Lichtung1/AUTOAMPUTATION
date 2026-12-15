@@ -177,6 +177,13 @@ window.SOUND=(()=>{
   function play(kind){
     if(c?.state!=="running"||muted)return;
     const t=c.currentTime;
+    if(kind==="impact"){
+      strike(47,.28,t,.68,events);
+      strike(0,.24,t,.24,events,330);
+      strike(136,.09,t+.055,.51,events);
+      strike(86,.048,t+.19,.24,events);
+      return;
+    }
     if(kind==="hydraulic"){
       const duration=ASSETS.data.site.foundry.liftSeconds;
       for(let i=0;i<10;i++){

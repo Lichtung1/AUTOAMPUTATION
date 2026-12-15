@@ -159,3 +159,11 @@ Use the supplied winter elevation for the exterior proportions. The original doo
 The major piers, recesses, curbs, plant rooms and battered buttresses are geometry. The fine vertical flutes use a 250 mm repeating profile in the albedo and normal maps derived from BETH’s concrete. Plain returns prevent tight stripes from aliasing at grazing angles. The dry recessed finish uses the same four-metre tile in shadow. Re-seat the existing upper snow on the parapets. Keep the low snow over the cable supports.
 
 The two side floodlights are removed. Diffuse fill on the ribbed faces keeps them readable without catching bright point-light spill. The existing portal and CRT lights still illuminate the forecourt.
+
+## Upper access and zone loading
+
+The two staircases serve one deck. Either terminal operates the same relay. Require the player to reach the center pane, look down and witness the transfer before enabling it. This keeps both return paths available. The shrouded specimen lands on a receiving trolley in the lobby. The theatre table and its existing hatch are separate. The entrance seals behind the player once they have passed the trolley approach.
+
+Intake must be visible from the locked side of the process. Start its load on approach to the corner stairs and gate the interior crossing until it is ready. Transit and theatre belong to a child of Zone1_Intake that loads on override. Start later loads at the gallery relay, shaft release and Core approach, with passage held until each load completes. Retain the clinic for the archive cameras without restoring its collision bounds. Direct room jumps prepare the necessary earlier groups for inspection.
+
+Keep one static batch per collection and finish. Never merge across a moving part, UV seam, hard normal or collapsing page. Keep HTTP free of embedded model bytes and defer GLB decoding on disk. The 2× internal pixel cap limits supersampling on small viewports, so the highest requested line count can exceed the effective height. The original slider, 300-line default and 0.30 dither strength remain available.

@@ -53,6 +53,7 @@ function lighting(g){
     g.sources.push({pos:new V(x,y,z-.56),range:4.3,power:1.2,
       color:new B.Color3(.29,.96,.62)});
   }
+  for(const l of g.sources)l.zone=zoneFor(g,l.pos.y,l.pos.z);
   floorReturn(g);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
   // Keep the portal and CRT spill off the fluted exterior concrete.
@@ -120,25 +121,32 @@ function atmosphere(g){
   s.fogColor.set(.029*outside,.052*outside,.068*outside);
   s.clearColor.set(...s.fogColor.asArray(),1);
   const indoor=ease((p.z+2)/6);
-  g.sky.intensity=g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.47*outside;
+  g.kit.fill=end?.14:pit?.275:core?.014:.078+.13*indoor+.47*outside;
+  const hall=indoor*(1-ease((p.z-14)/6))*(g.id==="ward"?1:0);
+  g.kit.fill+=.39*hall;
+  g.sky.intensity=g.kit.fill;
   const heat=g.ignition;
-  g.lenses.emissiveColor.set(.044+2.3*heat,.061+2.54*heat,.065+2.4*heat);
+  if(g.lenses)g.lenses.emissiveColor.set(.044+2.3*heat,.061+2.54*heat,.065+2.4*heat);
   g.day.intensity=g.kit.power=end?.49:pit?.17:core?.022:.075+.115*outside;
   if(g.shadowZone!==g.camera.layerMask){
     g.shadowZone=g.camera.layerMask;
     g.day.position=new V(0,0,[0,26,96,60,420,0,0,0,636][g.shadowZone]).subtract(g.kit.direction.scale(89));
     const map=g.shadows.getShadowMap();
     map.renderList=g.building.filter(m=>m.layerMask===g.shadowZone&&
-      ["steel","copper","sea","rust","basalt","iron","rubber"].includes(m.material.name));
+      ["steel","copper","sea","rust","basalt","iron","rubber","shear"].includes(m.material.name));
     map.resetRefreshCounter();
   }
-  g.inks.port.emissiveColor.set(.17+2.05*g.fire,.06+.56*g.fire,.027+.095*g.fire);
+  if(g.inks.port)g.inks.port.emissiveColor.set(.17+2.05*g.fire,.06+.56*g.fire,.027+.095*g.fire);
   g.steam();
   g.snow();
-  for(const l of g.sources)l.d=V.DistanceSquared(l.pos,p)/(l.range*l.range);
+  for(const l of g.sources){
+    l.d=l.zone.isEnabled()?V.DistanceSquared(l.pos,p)/(l.range*l.range):Infinity;
+  }
   g.sources.sort((a,b)=>a.d-b.d);
   for(const [i,pool] of g.pools.entries()){
     const src=g.sources[i];
+    if(pool.isEnabled()!==Number.isFinite(src.d))pool.setEnabled(Number.isFinite(src.d));
+    if(!Number.isFinite(src.d)){pool.intensity=0;continue}
     pool.position.copyFrom(src.pos);
     pool.diffuse=src.color;
     pool.range=src.range;
@@ -154,7 +162,7 @@ function atmosphere(g){
 // Only the luminous parts of the building and the cables enter the wet
 // surface pass. No floor or post-process recursion on the security feeds.
 function floorReturn(g){
-  const mirror=new B.MirrorTexture("wet paving",384,g.scene,false);
+  const mirror=g.mirror=new B.MirrorTexture("wet paving",384,g.scene,false);
   mirror.mirrorPlane=new B.Plane(0,-1,0,.015);
   mirror.renderList=g.scene.meshes.filter(m=>m.name==="nerve"||m.name==="tube"||
     ["port","beacon","procedure","moon","lamp","amber"].includes(m.material?.name));
@@ -176,6 +184,7 @@ function floorReturn(g){
   const streaks=[];
   function streak(x,y,z,w,d,color){
     const plane=B.MeshBuilder.CreateGround("glint",{width:w,height:d},g.scene);
+    plane.parent=zoneFor(g,y,z);
     plane.position.set(x,y+.026,z);
     const mat=plane.material=new B.StandardMaterial("grazing",g.scene);
     mat.disableLighting=mat.disableDepthWrite=true;
@@ -213,6 +222,7 @@ function vapor(g){
   const wisps=data.world.speaker.filter(a=>a[1]<0).flatMap(([x,y,z])=>
     Array.from({length:4},(_,i)=>{
       const m=B.MeshBuilder.CreatePlane("steam",{size:4},g.scene);
+      m.parent=g.zones.Zone2.root;
       m.material=mat;m.layerMask=2;m.billboardMode=B.Mesh.BILLBOARDMODE_ALL;
       return ()=>{const t=((options.motion?g.time*.13:0)+i/4)%1;
         m.position.set(x+Math.sin(t*6),y+t*6,z);

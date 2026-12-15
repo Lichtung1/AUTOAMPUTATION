@@ -4,8 +4,8 @@ Open **blender/world.blend** in Blender 4.0 or later with **textures/** beside *
 
 | Collection | North Y in metres | Editing landmarks |
 | --- | --- | --- |
-| approach | −29 to 0 | Front stairs rise 0.72 m to the entry |
-| intake | 0 to 20 | Branching column at 9, desk with segmented collision |
+| approach | −29 to 0 | Front stairs rise 0.72 m to the entry. Corner stairs at X ±17.64 reach Z 4.70 |
+| intake | 0 to 20 | Observation window at 3.37, tray at 4.98, branching column at 9 |
 | transit | 20 to 48 | Vault, west power bay at Y 30, paired gallery stairs at X ±7.5 from Y 39 to 48 |
 | theatre | 48 to 72 | Table and lamp at 60, observation console at X −1.82, Y 53.32 on the 4.95 m deck |
 | pit | 58 to 124 | Slide below table, landing at −18 m, furnace loop at −14 m, crane bridge at −10 m |
@@ -16,11 +16,13 @@ The Clinic and Pit physically overlap vertically. Both layers render as the hatc
 
 ## Editing
 
-Save changes directly in the blend. The historical construction script predates the Clinic refit. Keep world.blend as the master. The theatre_moon batch contains the switchable lenses. Keep the power and gallery screen markers aligned with the console glass. Their positions also set interaction range. Keep one collection per mesh and one active UV map. Convert curves to meshes. The exporter evaluates modifiers, checks normals and groups by finish. Geometry-only GLBs carry finish names. Babylon binds the maps. Add new missing texture sets with `python3 tools/finish_textures.py`. Existing maps are preserved.
+Save changes directly in the blend. The historical construction script predates the Clinic refit. Keep world.blend as the master. The theatre_moon batch contains the switchable lenses. Keep the power and gallery screen markers aligned with the console glass. Their positions also set interaction range. Keep one collection per mesh and one active UV map. Convert curves to meshes. The exporter evaluates modifiers, checks normals and groups static geometry by collection and finish. Identical positions share an index only where the normal and UV also agree. The bounds index stores half-open ranges for each collection in the walk, ramp and solid arrays. Geometry-only GLBs carry finish names. Babylon binds the maps. Add new missing texture sets with `python3 tools/finish_textures.py`. Existing maps are preserved.
 
 Custom property `role` marks walkable tops (walk), north-rising bounds (ramp) and obstacle boxes (solid). Bounds in data/world.json follow Blender axis order. Use several short boxes for curves. Wireframe proxies have `proxy` enabled and export only bounds. Empties supply screen, sign, light and speaker markers. Each horizon half-tile has a unique integer `page` from 0 to 35. Keep pairs in increasing north order. Moving a landmark also requires updating data/site.json and corresponding travel tests. Adjust the page edge calculation in js/beats.js or ladder speed interval in js/player.js if those dimensions change.
 
 ## Machinery
+
+The entry leaves use `entryW` and `entryE`. The observation mechanism uses `chuteW`, `chuteE`, `specimen` and `alarm`. Author the specimen at rest on the tray. The runtime lifts it to the start of its fall.
 
 The exporter preserves Blender's custom string property `motion` in separate finish batches. Keep `left` and `right` on the two hatch assemblies, `east` and `west` on the grinder drums, `lift` on the cargo platform and `gate` on the sliding bulkhead. The drum pivots are in js/world.js. The gate, deck and eye paths are driven by js/foundry.js and data/site.json. Do not bake the animation into the static environment or apply collision to the moving mesh bounds. The walk proxy below the suspended lift becomes available after seating. Keep the five terminal screen markers aligned with their front panels.
 
@@ -38,6 +40,10 @@ python3 tools/check_print.py
 node tools/playthrough.cjs
 ```
 
-The Blender source package needs the project checkout for embedding and runtime tests. File URLs use js/assets.js. HTTP fetches the seven GLBs relative to index.html. Jump with ?room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write /tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU reflection, shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
+The Blender source package needs the project checkout for embedding and runtime tests. Both launch modes use js/assets.js for textures and data. File URLs additionally use js/geometry.js for embedded GLBs. HTTP streams the GLBs relative to index.html. Keep both generated scripts and js/sizes.js with the exported models.
 
-The last check needs Node Playwright, its Chromium browser and loopback access. It starts a local HTTP server, holds the real keys and steps the simulation deterministically. It captures 16 frames under previews/browser or a directory supplied as the first argument. Inspect the Clinic loop, hatch opening, slide, drums and rails, chair, kilns, deck, gate and shaft at actual resolution. Check frame pacing separately in normal real-time play.
+The exterior loads first. Approaching a corner loads Intake for the deck window. The override releases transit and theatre. The theatre relay prepares the Pit, the bulkhead prepares the Core and the Core approach prepares the Horizon. Only enabled zones supply walking bounds. Preserve the Clinic and Pit overlap during the descent and the Clinic render layer for the Horizon cameras.
+
+Jump with ?room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write /tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU reflection, shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
+
+The last check needs Node Playwright, its Chromium browser and loopback access. It starts a local HTTP server, holds the real keys and steps the simulation deterministically. Set CHROME to an installed Chrome executable if needed. It captures the deck sequence and zone transitions under previews/browser or a directory supplied as the first argument. Inspect the Clinic loop, hatch opening, slide, drums and rails, chair, kilns, deck, gate and shaft at actual resolution. Check frame pacing separately in normal real-time play.

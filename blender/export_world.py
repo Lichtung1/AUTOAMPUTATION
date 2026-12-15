@@ -9,7 +9,7 @@ if Path(bpy.data.filepath).name!='world.blend':
 for folder in ['models','data']:
     (root/folder).mkdir(exist_ok=True)
 graph=bpy.context.evaluated_depsgraph_get()
-site=dict(tiers=json.loads(bpy.context.scene.get('tiers','[]')),parts={},walk=[],solid=[],ramp=[],light=[],screen=[],sign=[],speaker=[])
+site=dict(bounds={},tiers=json.loads(bpy.context.scene.get('tiers','[]')),parts={},walk=[],solid=[],ramp=[],light=[],screen=[],sign=[],speaker=[])
 def padded(raw,pad=b'\0'):
     return raw+pad*(-len(raw)%4)
 def write(name,groups):
@@ -28,6 +28,16 @@ def write(name,groups):
         doc['accessors'].append(acc)
         return len(doc['accessors'])-1
     for finish,(p,n,uv,indices) in sorted(groups.items()):
+        # Collapse only exact vertex matches. UV seams and hard edges stay split.
+        unique={}
+        remap=[]
+        for i in range(len(p)//3):
+            vertex=tuple(p[3*i:3*i+3]+n[3*i:3*i+3]+uv[2*i:2*i+2])
+            remap.append(unique.setdefault(vertex,len(unique)))
+        indices=[remap[i] for i in indices]
+        p=[v for row in unique for v in row[:3]]
+        n=[v for row in unique for v in row[3:6]]
+        uv=[v for row in unique for v in row[6:]]
         label=name+'_'+finish
         attrs=dict(POSITION=add(p,3),NORMAL=add(n,3),TEXCOORD_0=add(uv,2))
         doc['scenes'][0]['nodes'].append(len(doc['nodes']))
@@ -43,6 +53,7 @@ def write(name,groups):
 
 for collection in sorted(bpy.context.scene.collection.children,key=lambda c:c.name):
     groups={}
+    offsets={k:len(site[k]) for k in ("solid","ramp","walk")}
     for src in sorted(collection.all_objects,key=lambda o:o.name):
         ob=src.evaluated_get(graph)
         M=ob.matrix_world
@@ -88,5 +99,6 @@ for collection in sorted(bpy.context.scene.collection.children,key=lambda c:c.na
                     p.extend((x,z,-y)); n.extend((a,c,-b)); uv.extend((u,1-v))
                 indices.append(lookup[key])
         ob.to_mesh_clear()
+    site["bounds"][collection.name]={k:[v,len(site[k])] for k,v in offsets.items()}
     if groups: write(collection.name,groups)
 (root/'data/world.json').write_text(json.dumps(site,indent=1)+'\n')

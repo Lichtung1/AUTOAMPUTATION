@@ -27,6 +27,7 @@ function loom(g,path,count,spacing){
     }
   }
   const mesh=m.finish("nerve");
+  mesh.parent=zoneFor(g,path[0].y,path[0].z);
   // Allow both sides of a growing curl without affecting printed signage.
   if(!g.inks.insulation){
     const mat=g.inks.insulation=new B.StandardMaterial("insulation",g.scene);

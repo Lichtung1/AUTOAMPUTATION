@@ -17,6 +17,10 @@
 <label>Dither strength<input id="strength" type="range" min="0" max="1.5" step="0.05"><output id="strengthValue" for="strength"></output></label>
 <label>Bits per channel<input id="bits" type="range" min="3" max="8" step="1"><output id="bitsValue" for="bits"></output></label>
 <label>Render lines<input id="scale" type="range" min="180" max="1080" step="10"><output id="scaleValue" for="scale"></output></label>
+<div id="presets" aria-label="Render line presets">
+  <button data-lines="300">300p</button><button data-lines="480">480p</button>
+  <button data-lines="540">540p</button><button data-lines="1080">1080p</button>
+</div>
 <label>Exposure<input id="brightness" type="range" min="0.25" max="2" step="0.05"><output id="brightnessValue" for="brightness"></output></label>
 <label>Bloom<input id="bloom" type="range" min="0" max="0.8" step="0.01"><output id="bloomValue" for="bloom"></output></label>
 <label>Walk · m/s<input id="walk" type="range" min="1" max="4" step="0.05"><output id="walkValue" for="walk"></output></label>

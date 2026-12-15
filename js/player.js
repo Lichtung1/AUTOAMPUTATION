@@ -68,8 +68,8 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 // Bounds are Blender east/north/height. Select the nearest connected
 // support, keeping the ground passage under the gallery independent.
-function ground(x,y,z){
-  const {ramp,walk,solid}=data.world;
+function ground(x,y,z,bounds=data.world){
+  const {ramp,walk,solid}=bounds;
   let level=null;
   for(const [l,b,h,r,t,k] of ramp){
     if(x<l||x>r||z<b||z>t)continue;
@@ -111,7 +111,9 @@ function walk(g,dt){
     if(ladder)velocity[key]=clamp(velocity[key],-.65,.65);
     p[key]+=speed*dt+(velocity[key]-speed)*tau*blend;
     velocity[key]+=(speed-velocity[key])*blend;
-    const level=p.z<(g.minimum??-Infinity)||(g.id==="pit"&&!supported(g,p.x,p.z))?null:ground(p.x,p.y,p.z);
+    const blocked=(g.access.open<1&&p.y<1&&p.z> -1.07&&p.z<.3)||
+      (!g.zones.Zone1_Intake.ready&&p.y>4&&Math.abs(p.x)<12);
+    const level=blocked||p.z<(g.minimum??-Infinity)||(g.id==="pit"&&!supported(g,p.x,p.z))?null:ground(p.x,p.y,p.z,g.bounds);
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);

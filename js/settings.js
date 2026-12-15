@@ -48,6 +48,15 @@ function settings(g){
   addEventListener("keydown",e=>{
     if(e.key==="Escape"&&!e.repeat&&!BOOT.waiting)toggle();
   });
+  const presets=menu.querySelectorAll?.("[data-lines]")||[];
+  function selectPreset(){
+    for(const item of presets)item.setAttribute("aria-pressed",Number(item.dataset.lines)===prefs.scale);
+  }
+  for(const item of presets)item.onclick=()=>{
+    $("#scale").value=item.dataset.lines;
+    $("#scale").oninput();
+  };
+  selectPreset();
   for(const key of Object.keys(prefs)){
     const item=$("#"+key);
     const checkbox=key==="dither";
@@ -57,7 +66,7 @@ function settings(g){
     item.oninput=()=>{
       if(checkbox)prefs[key]=item.checked;
       else prefs[key]=Number(output.textContent=item.value);
-      if(key==="scale")g.resize();
+      if(key==="scale"){selectPreset();g.resize()}
       if(key==="brightness")g.scene.imageProcessingConfiguration.exposure=1.34*prefs.brightness;
       if(key==="bloom")g.pipeline.bloomWeight=prefs.bloom;
       if(key==="volume")SOUND.volume(prefs.volume/100);

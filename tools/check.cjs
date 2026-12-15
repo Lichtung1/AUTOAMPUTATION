@@ -225,6 +225,11 @@ function turnTo(yaw){
 (async()=>{
   await g.ready;
   ctx.SOUND.resume();
+  assert(!g.zones.Zone2.ready&&!g.zones.Zone1_Intake.ready);
+  assert(g.building.every(m=>m.name.startsWith("approach_")));
+  // Inspect every export after verifying the actual cold start above.
+  for(const name of Object.keys(g.zones))await g.activate(name);
+  await g.loadProcedure();
   const p=g.player.position;
   console.log("Loaded",g.building.length,"batches");
   assert.equal(g.pages.length,36);
@@ -292,6 +297,7 @@ function turnTo(yaw){
     assert(!snow.isEnabled());
     g.scene.dispose();return;
   }
+  function syncViews(){run("syncZones")(g,true)}
   if(process.env.VIEWS){
     for(const [name,x,y,z,a,b] of [
       ["approach",0,-.72,-23,0,-.27],["hall",0,0,1,0,-.29],
@@ -308,7 +314,7 @@ function turnTo(yaw){
       if(name==="overlook"){g.clinic=2;g.ignition=1}
       if(name==="smelt"){g.foundry=1;g.fire=1}
       if(name==="crossing"){g.foundry=2;g.lower=1}
-      place(x,y,z,a,b);
+      place(x,y,z,a,b);syncViews();
       for(const path of g.bundles)path.length=1;
       step();
       if(name==="horizon"){
@@ -368,6 +374,16 @@ function turnTo(yaw){
     assert(Math.hypot(p.x-x,p.z-z)<.49,"Missed "+[x,z]+" at "+p);
   }
   place(0,-.72,-22);
+  go(0,-1.6);turnTo(0);hold("w");advance(.65);stop();assert(p.z<=-1);
+  hold("f");step();stop();assert(!g.access.unlocked);
+  go(0,-14,true);go(-17.63,-14);go(-17.63,1.72);assert(Math.abs(p.y-4.7)<.01);
+  go(-9,1.72);go(0,1.72);go(0,2.99);turnTo(0);
+  hold("e");advance(.83);stop();advance(2.6);
+  assert(g.access.landed&&!g.access.unlocked);
+  hold("q");advance(.83);stop();go(0,1.6,true);go(2.94,1.6);turnTo(0);
+  elements["#operate"].onclick();step();stop();assert(g.access.unlocked&&g.access.open<1);
+  advance(1.6);assert.equal(g.access.open,1);
+  go(10,1.72);go(17.63,1.72);go(17.63,-14);go(0,-14);
   go(0,3);go(0,2,true);
   go(4,4);go(4,13);go(0,17);go(0,26);go(0,40);go(0,51);go(0,58.25);
   assert(!g.cut&&g.clinic===0&&g.lenses.emissiveColor.r<.1);

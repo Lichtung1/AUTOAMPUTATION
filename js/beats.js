@@ -22,14 +22,12 @@ function contact(g){
 function passage(g,dt){
   const p=g.player.position,site=data.site;
   const [x,z]=site.table;
-  if(p.z>1&&p.z<100&&!g.shutter.isEnabled()){
-    g.minimum=.55;
-    g.shutter.setEnabled(true);
-  }
   if(!g.cut){
     const dest=g.clinic===2&&g.id==="prep"&&Math.hypot(p.x-x,p.z-z)<1.94?"pit":
       g.id==="pit"&&p.z>=site.shaft?"core":g.id==="core"&&p.z>=site.index?"horizon":null;
-    if(dest)g.cut={dest,start:g.time,eye:g.camera.position.clone(),pitch:g.pitch,moved:false};
+    const next={pit:"Zone2",core:"Zone3",horizon:"Zone4"}[dest];
+    if(dest&&!g.zones[next].ready)g.activate(next);
+    else if(dest)g.cut={dest,start:g.time,eye:g.camera.position.clone(),pitch:g.pitch,moved:false};
   }
   if(g.cut){
     if(g.cut.dest==="pit")return descent(g,dt);
@@ -69,6 +67,7 @@ function story(g,dt){
   if(g.id==="pit")foundryStation(g);else panelState(g,dt);
   passage(g,dt);
   zone(g);
+  syncZones(g);
   const p=g.player.position;
   for(const [cue,x,z,r] of data.site.events){
     if(cue==="route"&&g.clinic!==2)continue;
@@ -94,6 +93,7 @@ function story(g,dt){
 // Only the front of the correct console can operate its relay. Never
 // queue input from a previous room, or from a key held while approaching.
 function panelState(g,dt){
+  if(accessPanel(g))return;
   const p=g.player.position,ui=data.site.placeholder.clinic,button=$("#operate");
   let ready=false,hint=false;
   for(const [x,y,z,key] of data.world.screen){

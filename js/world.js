@@ -19,7 +19,7 @@ async function hospital(g){
       return tex;
     }
     if(key==="clear"){
-      m.alpha=.16;m.diffuseColor.set(.39,.69,.74);m.specularColor.setAll(.24);
+      m.alpha=.064;m.diffuseColor.set(.39,.69,.74);m.specularColor.setAll(.24);
       return m;
     }
     if(emit[key]){
@@ -67,11 +67,18 @@ async function hospital(g){
     }
     return m;
   }
-  g.shutter=B.MeshBuilder.CreateBox("intake return",{width:4.6,height:4.9,depth:.18},scene);
-  g.shutter.position.set(0,2.45,0);
-  g.shutter.material=surface("steel");
-  g.shutter.setEnabled(false);
-  for(const [path,keys] of Object.entries(data.world.parts)){
+  g.zones={};
+  for(const name of Object.keys(zoneParts)){
+    const root=new B.TransformNode(name,scene);
+    root.setEnabled(false);
+    g.zones[name]={root,ready:false};
+  }
+  g.procedure=new B.TransformNode("Procedure",scene);
+  g.procedure.parent=g.zones.Zone1_Intake.root;
+  g.procedure.setEnabled(false);
+  g.bounds={};
+  async function load(part,parent){
+    const path="models/w_"+part+".glb",keys=data.world.parts[path];
     let bytes;
     if(location.protocol==="file:")bytes=Uint8Array.from(atob(ASSETS.models[path]),c=>c.charCodeAt(0));
     else{
@@ -84,6 +91,7 @@ async function hospital(g){
     root.rotationQuaternion=B.Quaternion.Identity();
     root.scaling.set(1,1,-1);
     container.addAllToScene();
+    root.parent=parent;
     for(const mesh of meshes){
       const key=mesh.name.split("_").pop();
       if(!keys.includes(key))throw Error("Unmapped finish "+mesh.name);
@@ -97,6 +105,7 @@ async function hospital(g){
       if(part.length===3&&!page){
         const name=part[1];
         g.machines.push([name,mesh]);
+        if(name==="alarm"||name==="specimen")mesh.setEnabled(false);
         if(name==="lift"&&key==="caution"){
           const trim=mesh.material=mesh.material.clone("crane edge");
           trim.emissiveColor.set(.32,.27,.16);
@@ -108,8 +117,37 @@ async function hospital(g){
         }
       }else if(page)g.pages.push([mesh,Number(page[1])]);
       else mesh.freezeWorldMatrix();
+      mesh.isPickable=false;
       g.building.push(mesh);
+      if(g.mirror&&["port","beacon","procedure","moon","lamp","amber"].includes(mesh.material.name))
+        g.mirror.renderList.push(mesh);
+      if(mesh.layerMask===1)for(const camera of g.feeds||[])camera.renderList.push(mesh);
     }
     for(const mat of container.materials)mat.dispose();
+  }
+
+  g.activate=name=>{
+    const zone=g.zones[name];
+    if(!zone.loading)zone.loading=Promise.all(zoneParts[name].map(part=>load(part,zone.root))).then(()=>{
+      zone.ready=true;
+      g.shadowZone=null;
+      syncZones(g,true);
+    }).catch(error=>{BOOT.fail(error);throw error});
+    return zone.loading;
+  };
+  g.loadProcedure=()=>g.procedureLoad??=Promise.all(["transit","theatre"].map(part=>
+    load(part,g.procedure))).then(()=>{
+      g.procedure.setEnabled(true);
+      g.procedureReady=true;
+      g.shadowZone=null;
+      syncZones(g,true);
+    }).catch(error=>{BOOT.fail(error);throw error});
+  await g.activate("Zone1_Exterior");
+  if(g.access.unlocked){
+    await g.activate("Zone1_Intake");
+    await g.loadProcedure();
+    if(g.camera.layerMask>=2)await g.activate("Zone2");
+    if(g.camera.layerMask>=4)await g.activate("Zone3");
+    if(g.camera.layerMask>=8)await g.activate("Zone4");
   }
 }

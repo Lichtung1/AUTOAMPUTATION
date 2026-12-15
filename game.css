@@ -88,3 +88,6 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 }
 #operate{position:fixed;right:auto;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:14px 19px;color:#cdffdf;background:#081913ed;border:1px solid #87b599;font:14px monospace;white-space:nowrap}
 #operate:disabled{pointer-events:none;border-color:transparent;color:#d9dddd;background:#071010bc;font-size:12px}
+#presets{display:flex;gap:5px;align-items:center;justify-content:flex-end}
+#presets button{padding:6px 9px;border:1px solid #465957;min-height:34px}
+#presets button[aria-pressed=true]{background:#a0cabb;color:#12201e;text-shadow:none}

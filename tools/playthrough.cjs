@@ -17,7 +17,8 @@ const server=http.createServer((req,res)=>{
 });
 async function visit(browser){
   const page=await browser.newPage({viewport:{width:1080,height:540}});
-  const errors=[];
+  const errors=[],requests=[];
+  page.on("request",r=>{if(r.url().endsWith(".glb"))requests.push(r.url().split("/").pop())});
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
   await page.goto("http://127.0.0.1:"+server.address().port+"/");
@@ -25,11 +26,15 @@ async function visit(browser){
   await page.waitForFunction(()=>!BOOT.waiting,null,{timeout:120000});
   await page.evaluate(()=>{
     game.engine.stopRenderLoop();
-    game.engine.runRenderLoop(()=>game.scene.render());
   });
   fs.mkdirSync(out,{recursive:true});
   async function shot(name){
-    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await page.evaluate(async()=>{
+      game.scene.render();
+      await game.scene.whenReadyAsync();
+      game.scene.render();
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+    });
     await page.screenshot({path:path.join(out,name+".png")});
     assert.deepEqual(errors,[]);
   }
@@ -58,22 +63,60 @@ async function visit(browser){
     await key("f",.1);await wait(1.5);
   }
   await page.evaluate(()=>{
-    const lines=document.querySelector("#scale");
-    lines.value=600;
-    lines.dispatchEvent(new Event("input"));
+    document.querySelector("#configure").click();
+    for(const n of [300,480,1080,540]){
+      document.querySelector('[data-lines="'+n+'"]').click();
+      if(game.engine.getRenderHeight()!==n)throw Error("Unexpected height "+game.engine.getRenderHeight());
+    }
+    document.querySelector("#close").click();
+    document.activeElement.blur();
   });
+  await page.locator("#load").waitFor({state:"hidden"});
   await wait(.7);await shot("00-entry");
+  assert.deepEqual(requests,["w_approach.glb"]);
+  assert(await page.evaluate(()=>!game.zones.Zone1_Intake.ready&&!game.zones.Zone2.ready));
   await go(0,-15);await shot("00-crown");
-  await go(-8,-13.6);await face(.55);await shot("00-west");
-  await go(9,-13.6);await go(9,-11);await face(-.62);await shot("00-east");
-  await go(4,-10);await face(.48);await shot("00-drainage");
-  await face(0);await key("e",.33);await shot("00-salt");
-  await key("q",.33);await go(.65,-3.6);await face(.36);await shot("00-porch");
-  await go(0,2);await wait(.5);await shot("01-tree");
-  await route([[4,4],[4,13],[0,17],[0,30],[-7.7,30]]);
+  await go(0,-3.75);await face(0);await shot("00-locked");await key("w",1.3);
+  assert((await pose())[1]<-1);
+  await go(0,-14,true);await go(-17.64,-14);await face(0);
+  await page.evaluate(()=>game.zones.Zone1_Intake.loading);
+  assert.deepEqual(requests,["w_approach.glb","w_intake.glb"]);
+  await shot("00-stair");await key("e",.24);
+  await go(-17.64,1.7);await face(1.47);await shot("00-walk");await key("q",.24);
+  await go(-9,1.7);await go(-4.8,1.7);await face(.96);await shot("00-overlook");
+  await go(0,1.7);await face(0);
+  await key("e",.26);await shot("00-window");
+  await go(0,2.99);await face(0);
+  await key("e",.64);await shot("00-view");await key("e",.42);await wait(.22);await shot("00-deck");
+  const eventStart=await page.evaluate(()=>game.access.start);
+  assert(Number.isFinite(eventStart),"Missed observation trigger");
+  await wait(1.56-await page.evaluate(()=>game.time-game.access.start));
+  assert(await page.evaluate(()=>game.machines.some(([name,m])=>name==="specimen"&&m.isEnabled()&&m.position.y>1)));
+  await shot("00-drop");
+  await wait(1.35);await shot("00-tray");
+  assert(await page.evaluate(()=>game.access.landed&&!game.access.unlocked));
+  await key("q",1.10);await go(0,1.6,true);await go(2.95,1.65);await station("00-override");
+  await page.evaluate(()=>game.procedureLoad);
+  assert(await page.evaluate(()=>!game.zones.Zone2.ready));
+  await wait(1.6);
+  assert(await page.evaluate(()=>game.access.open===1&&game.machines.every(([key,m])=>!key.startsWith("entry")||Math.abs(m.position.x)>2.3)));
+  await go(10,1.7);await go(17.64,1.7);await go(17.64,-14);
+  await go(0,-14);await face(0);await go(0,-7.5);await shot("00-steps");
+  await go(.65,-3.6);await face(.36);await shot("00-porch");
+  await go(0,-1.9);await face(0);await shot("01-sign");
+  await go(0,2);await face(0);await shot("01-tree");
+  await go(4,4);await face(-.86);await key("q",.24);await shot("01-intake");
+  await key("e",.24);
+  await page.evaluate(()=>{document.querySelector('[data-lines="300"]').click()});
+  assert.equal(await page.evaluate(()=>game.access.start),eventStart);
+  await route([[4,13],[0,17]]);
+  assert(await page.evaluate(()=>game.access.sealed&&game.access.open===0));
+  await route([[0,30],[-7.7,30]]);
   await station("02-west");
   await route([[0,30],[0,37],[7.5,37],[7.5,50],[-1.38,50.6]]);
   await station("03-gallery");
+  await wait(.1);await page.evaluate(()=>game.zones.Zone2.loading);
+  assert(await page.evaluate(()=>!game.zones.Zone2.root.isEnabled()&&!game.zones.Zone3.ready));
   await go(0,52.7);await face(0);await key("e",.48);await wait(.3);await shot("04-rings");
   await key("q",.48);
   await route([[0,50,true],[-7.5,50],[-7.5,37],[0,37],[0,51],[0,57]]);
@@ -91,14 +134,23 @@ async function visit(browser){
   await shot("12-crossing");
   await route([[0,116.6],[1.92,116.6]]);
   await station("13-bulkhead");
+  await wait(.1);await page.evaluate(()=>game.zones.Zone3.loading);
+  assert(await page.evaluate(()=>!game.zones.Zone3.root.isEnabled()&&!game.zones.Zone4.ready));
   await route([[0,116.6],[0,120]]);await face(0);
   await key("w",3.4);await shot("14-ladder");
   await key("w",3.6);await wait(2);await shot("15-core");
   assert.equal(await page.evaluate(()=>game.id),"core");
+  await go(0,420);await go(0,434);
+  await page.evaluate(()=>game.zones.Zone4.loading);
+  await face(0);await key("w",1.1);await wait(2);await shot("16-horizon");
+  assert.equal(await page.evaluate(()=>game.id),"horizon");
+  assert.equal(new Set(requests).size,7);
+  assert.equal(requests.length,7);
+  console.log(requests);
   console.log("Route completed. Inspect the frames in",out);
 }
 (async()=>{
   await new Promise((resolve,reject)=>server.once("error",reject).listen(0,"127.0.0.1",resolve));
-  const browser=await require("playwright").chromium.launch({headless:true,args:["--enable-unsafe-swiftshader"]});
+  const browser=await require("playwright").chromium.launch({executablePath:process.env.CHROME,headless:true,args:["--enable-unsafe-swiftshader"]});
   try{await visit(browser)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

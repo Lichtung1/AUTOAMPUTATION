@@ -107,6 +107,7 @@ function cctv(g,key){
   const texture=new B.RenderTargetTexture(key,{width:512,height:384},g.scene,false,true,
     B.Constants.TEXTURETYPE_UNSIGNED_BYTE,false,B.Texture.NEAREST_SAMPLINGMODE);
   texture.activeCamera=camera;
+  (g.feeds??=[]).push(texture);
   texture.renderList=[...g.building.filter(m=>m.layerMask===1),...g.scene.meshes.filter(m=>m.name==="nerve"||(m.name==="tube"&&m.layerMask===1))];
   texture.vScale=-1;texture.vOffset=1;
   texture.refreshRate=8;
@@ -215,6 +216,7 @@ function displays(g){
     const feed=feeds[key]??=live?cctv(g,key):broadcast(g,key);
     feed.draw(0);
     const panel=glass(g,new V(x,y,z),1.217*scale,.91*scale,feed.texture,.043*scale);
+    panel.parent=zoneFor(g,y,z);
     panel.layerMask=y<0?2:z<100?1:8;
     if(z<150){
       panel.material.disableLighting=true;
@@ -230,6 +232,7 @@ function displays(g){
     panel.material.fogEnabled=false;
     panel.material.emissiveTexture.level=1.45;
     panel.material.emissiveColor.set(.6,.82,.84);
+    panel.parent=g.zones.Zone4.root;
     panel.layerMask=8;
     screens.push({panel,feed,live:true});
   }
@@ -248,17 +251,22 @@ function displays(g){
     const board=plate(g,256);
     board.pixels.fill(0xff373f22);
     board.rect(0,0,10,256,0xff3863c0);
-    const size=Math.min(4,Math.floor(239/(6*label.length)));
+    const size=Math.min(4,Math.floor(246/(6*label.length)));
     board.text(label,134-3*size*label.length,30,size,0xffcbe6ec,28);
     board.commit();
     const panel=glass(g,new V(x,y,z),Math.min(4.1,.34*label.length),.5,board.texture,0,z<0?data.site.prow:0);
     panel.rotation.y=-angle;
-    panel.layerMask=y<0?2:1;
+    panel.parent=zoneFor(g,y,z);
+    panel.layerMask=z>390?4:y<0?2:1;
     signs.push(panel);
   }
-  const speakers=batch(g,details);
-  for(const [x,y,z] of data.world.speaker)speakers.box("vent",x,y,z,.72,.44,.19);
-  speakers.finish("speakers",0,0,0,"detail");
+  const speakers=new Map();
+  for(const [x,y,z] of data.world.speaker){
+    const parent=zoneFor(g,y,z);
+    if(!speakers.has(parent))speakers.set(parent,batch(g,details));
+    speakers.get(parent).box("vent",x,y,z,.72,.44,.19);
+  }
+  for(const [parent,parts] of speakers)parts.finish("speakers",0,0,0,"detail").parent=parent;
   // One low-rate reflection for the nearest curved tube only.
   const mirror=new B.MirrorTexture("room return",256,g.scene,false);
   mirror.renderList=g.building;
@@ -271,6 +279,7 @@ function displays(g){
     const targets=g.scene.customRenderTargets;
     for(const feed of Object.values(feeds))feed.visible=false;
     for(const {panel,feed,live} of screens){
+      if(!panel.isEnabled())continue;
       const d=V.Distance(panel.position,p);
       if(d<(live?70:18)||(!live&&g.id==="horizon"&&panel.position.z<100))feed.visible=true;
       if(d<distance){nearest=panel;distance=d}

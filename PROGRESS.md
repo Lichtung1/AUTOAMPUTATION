@@ -215,3 +215,15 @@ Reviewed [spawn](previews/clinic-spawn.png), [approach](previews/clinic-approach
 Kept verification focused on the front as requested. The file and HTTP HDR harness runs stopped at the threshold after touch and live Settings checks. Path, audio and GLES display checks passed. No downstream playthrough or physical-device test in this pass.
 
 All 54 closed facade shells passed the Blender checks, including ground contact, clearance and UV scale. The WINTER HDR views passed from the road through arrival.
+
+## Observation deck and streamed route
+
+Edited world.blend and rebuilt the scene. Added projecting blades, two corner flights, upper walks, deck glazing, cold strip lighting, receiving tray, animated chute and sliding entrance. Moved the observation trigger to the center glass after the first browser run showed the sill obscuring the landing. Lowered the sill and verified the fall and the persistent specimen. Numbered signs mark the forecourt, deck, intake, procedure, shaft and index.
+
+The 540-line browser captures cover the [facade](previews/access/00-entry.png), [blades](previews/access/00-crown.png), [stairs](previews/access/00-stair.png), [walk](previews/access/00-walk.png), [deck](previews/access/00-overlook.png), [drop](previews/access/00-drop.png), [tray](previews/access/00-tray.png), [Intake sign](previews/access/01-sign.png) and [hall](previews/access/01-intake.png).
+
+All 96 facade shells passed Blender checks. Verified the seven embedded GLBs, 69 textures and JSON against their source files. Combined GLB size fell from 20,175,276 to 19,273,148 bytes including the new geometry. The HTTP cold start loads the 3,609,452-byte approach model. Its 19 static finish batches and 10 moving door batches remain separate.
+
+Paths, audio, both HDR rig modes, CPU views and the GLES display checks passed. The Playwright route used the west stairs, center window, east override and east descent. It checked the locked entrance, relay, moving leaves, west power, gallery, continuous hatch descent, breaker, hoist, bridge, bulkhead, Core and Horizon. Checked tower shadows, ground, steps, threshold, processing floor and downstream captures. No page or console errors.
+
+All four render presets produced the requested internal heights in the 1080 × 540 browser test. A separate file URL run used landscape touch emulation, reduced motion and device scale 3. Selecting [540p](previews/access/quality.png) rendered 960 × 540. Nine frame intervals took 4.43 seconds with CPU SwiftShader. Hardware frame pacing and a physical phone remain unverified.
