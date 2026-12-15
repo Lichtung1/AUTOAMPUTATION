@@ -27,8 +27,15 @@ async function hospital(g){
     const m=g.inks[key]=new B.StandardMaterial(key,scene);
     m.maxSimultaneousLights=6;
     function map(channel){
-      const tex=new B.Texture(ASSETS.textures[key+"_"+channel],scene,true,false,
-        B.Texture.NEAREST_SAMPLINGMODE,null,()=>BOOT.fail(Error(key+" "+channel)));
+      // Basalt is the district shell. Reuse the four pour bands of the
+      // hospital concrete with a separate mip chain for distant facades.
+      const districtWall=key==="basalt"&&channel==="albedo";
+      const source=(districtWall?"shear":key)+"_"+channel;
+      const tex=new B.Texture(ASSETS.textures[source],scene,!districtWall,false,
+        districtWall?B.Texture.TRILINEAR_SAMPLINGMODE:B.Texture.NEAREST_SAMPLINGMODE,
+        null,()=>BOOT.fail(Error(source)));
+      // Most district faces span 2.3 m per UV repeat. Aim for 1 m per pour.
+      if(districtWall)tex.uScale=tex.vScale=2.3/4;
       tex.anisotropicFilteringLevel=1;
       tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
       tex.gammaSpace=channel==="albedo";
@@ -129,8 +136,9 @@ async function hospital(g){
         mat.fogEnabled=true;
         mat.emissiveColor.set(.47,.065,.028);
       }else{
-        mat.diffuseColor.set(.62,.68,.76);
-        mat.emissiveColor.set(.48,.55,.6);
+        // Cool the warmer cast concrete and leave more form to the moon.
+        mat.diffuseColor.set(.63,.74,.91);
+        mat.emissiveColor.set(.39,.49,.63);
         mat.specularColor.setAll(0);
       }
     }

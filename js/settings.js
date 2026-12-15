@@ -8,7 +8,7 @@ uniform float levels;
 uniform float amount;
 uniform float wash;
 uniform vec2 breath;
-uniform float grainFrame;
+uniform vec2 grainFrame; // temporal offset, amplitude
 // Same 4x4 thresholds and rounding as the local ps1.js.
 float dwBayer2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float dwBayer4(vec2 a) { return dwBayer2(.5 * a) * .25 + dwBayer2(a); }
@@ -30,9 +30,9 @@ void main(void) {
     color.rgb=mix(color.rgb,vec3(.87,.93,1.),vapor);
   }
   // Monochrome film grain at render resolution, quantized with the scene.
-  vec2 cell=gl_FragCoord.xy+grainFrame*vec2(17.,31.);
+  vec2 cell=gl_FragCoord.xy+grainFrame.x*vec2(17.,31.);
   float grain=fract(52.9829189*fract(dot(cell,vec2(.06711056,.00583715))));
-  color.rgb+=(grain-.5)*.047;
+  color.rgb+=(grain-.5)*grainFrame.y;
   if(levels>0.0){
     color.rgb+=(dwBayer4(gl_FragCoord.xy)-.5)*amount/levels;
     color.rgb=floor(color.rgb*levels+.5)/levels;
@@ -50,7 +50,8 @@ function printPass(g){
   g.print.onApply=effect=>{
     const outdoors=g.id==="exterior"&&g.player.position.z < -12.84;
     effect.setFloat2("breath",outdoors&&options.motion?g.time:-1,g.engine.getAspectRatio(g.camera));
-    effect.setFloat("grainFrame",options.motion?Math.floor(g.time*12)%64:0);
+    // Keep exterior mist grain below half a five-bit step peak to peak.
+    effect.setFloat2("grainFrame",options.motion?Math.floor(g.time*12)%64:0,g.id==="exterior"?.014:.047);
     effect.setFloat("wash",g.wash||0);
     effect.setFloat("levels",g.prefs.dither&&g.prefs.bits<8?2**g.prefs.bits-1:0);
     effect.setFloat("amount",g.prefs.dither?g.prefs.strength:0);
