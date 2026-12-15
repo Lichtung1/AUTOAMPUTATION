@@ -1,67 +1,48 @@
 const data=ASSETS.data,game={time:0};
-async function build(g,id){
-  g.short=!params.has("archive");
-  g.opening=g.short&&!params.has("hospital");
-  if(g.short)id="exterior";
+async function build(g){
   g.scene=new B.Scene(g.engine);
   // Interactions use proximity. Pointer drags never need triangle picking.
   g.scene.skipPointerMovePicking=true;
   g.stairPitch=0;
-  g.viewCenters=data.site.views.map(([,center])=>V.FromArray(center));
   g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
   g.camera.minZ=.034;g.camera.maxZ=145;
   g.camera.fov=clamp(1.12/(+params.get("cam")||1),.78,1.36);
   g.player=new B.TransformNode("listener",g.scene);
-  const [x,y,z,yaw=0]=data.site.spawn[id]||data.site.spawn.exterior;
+  const [x,y,z,yaw=0]=data.site.spawn.exterior;
   g.player.position.set(x,y,z);
   g.yaw=g.targetYaw=yaw;
   g.swing=g.phase=0;
-  g.pitch=g.targetPitch=data.site.pitch[id]||0;
+  g.pitch=g.targetPitch=data.site.pitch.exterior||0;
   g.velocity=V.Zero();
-  g.heard=new Set();
   g.steps=0;
-  g.access={open:id==="exterior"?0:1,unlocked:id!=="exterior",landed:id!=="exterior"};
-  g.clinic=0;
-  g.foundry=g.fire=g.lower=g.open=0;
-  g.seen=new Set();
-  g.ignition=0;
   follow(g,0);
-  zone(g);
+  g.id="exterior";
+  g.camera.layerMask=1;
+  g.room=data.rooms.exterior;
+  SOUND.enter(g.room);
   film(g);
   printPass(g);
   await hospital(g);
-  if(!g.opening){
-    detailsFor(g);
-    displays(g);
-    accessPanels(g);
-  }
   lighting(g);
-  g.signals?.();
   atmosphere(g);
 }
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
   g.time+=dt;
-  if(!g.finale)turn(g,dt);
+  turn(g,dt);
   follow(g,dt);
-  if(!g.finale&&(!g.cut||g.cut.moved))walk(g,dt);
+  walk(g,dt);
   follow(g,0);
   accessStep(g,dt);
-  if(g.opening)SOUND.tick(g.player.position,0,g.yaw);
-  else story(g,dt);
+  SOUND.tick(g.player.position,0,g.yaw);
   if(!g.dismissed&&(g.time>5||g.phase>0)){
     g.dismissed=true;
     $("#intro")?.classList.add("dismissed");
   }
-  if(!g.short)machinery(g,dt);
-  guideView(g,dt);
-  if(present){
-    g.signals?.();
-    atmosphere(g);
-  }
+  if(present)atmosphere(g);
 }
 function start(g){
-  controls(g);
+  controls();
   const canvas=$("#world");
   if(!canvas.getContext("webgl2",{antialias:false}))throw Error("WebGL 2 required");
   const engine=g.engine=new B.Engine(canvas,false);
@@ -81,9 +62,8 @@ function start(g){
   g.resize=resize;
   addEventListener("resize",resize);
   resize();
-  const id=params.get("room");
-  g.ready=build(g,Object.hasOwn(data.site.spawn,id)?id:"exterior");
-  const debug=params.has("room")||params.has("debug");
+  g.ready=build(g);
+  const debug=params.has("debug");
   const frameTimes=[],rate=$("#rate");
   const software=/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.()?.renderer||"");
   let nextRate=0;

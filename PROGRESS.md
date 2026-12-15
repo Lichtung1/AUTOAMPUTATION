@@ -306,3 +306,7 @@ All 96 facade shells passed Blender checks. Verified the seven embedded GLBs, 69
 Paths, audio, both HDR rig modes, CPU views and the GLES display checks passed. The Playwright route used the west stairs, center window, east override and east descent. It checked the locked entrance, relay, moving leaves, west power, gallery, continuous hatch descent, breaker, hoist, bridge, bulkhead, Core and Horizon. Checked tower shadows, ground, steps, threshold, processing floor and downstream captures. No page or console errors.
 
 All four render presets produced the requested internal heights in the 1080 × 540 browser test. A separate file URL run used landscape touch emulation, reduced motion and device scale 3. Selecting [540p](previews/access/quality.png) rendered 960 × 540. Nine frame intervals took 4.43 seconds with CPU SwiftShader. Hardware frame pacing and a physical phone remain unverified.
+
+## Exterior cleanup
+
+Retired the hospital and archive routes. The exterior now loads only w_approach.glb. Verified the original model checksum, collision bounds, Blender facade, script paths, audio, shader and NullEngine checks. Desktop and landscape phone emulation reached the sealed airlock over HTTP. Inspected road, steps, opening slabs and return frames.

@@ -220,3 +220,7 @@ Keep the display shaders, selected line count and nearest sampling. Performance 
 Treat the reset as reversible. Keep the original interior collections and routes. In the default build use a short, sealed vestibule on the existing approach floor, with a solid stop 0.25 m ahead of its back wall. Keep the exterior slabs open so the player can return to the courtyard. No interaction prompts or automatic restart.
 
 Only the district changes scale and placement to fit the 48 m fog limit. The facade, blades and sloping wings keep their original geometry. Two rotated scales of the existing drift texture share one sampler. Keep the requested 1.0 dithering and 480-line startup preset.
+
+## Exterior scope
+
+Treat the default snow-to-airlock walk as the complete build. Preserve every texture set named in the approach GLB and the original GLB bytes. The local Blender export differed in checksum, so the checked-in model supplies both launch paths. Keep js/assets.js unchanged with tools/embed_assets.py --keep-assets during cleanup. Legacy embedded data remains unused.

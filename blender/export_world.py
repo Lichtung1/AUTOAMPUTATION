@@ -52,6 +52,7 @@ def write(name,groups):
     print(path,len(out))
 
 for collection in sorted(bpy.context.scene.collection.children,key=lambda c:c.name):
+    if collection.name != "approach": continue
     groups={}
     offsets={k:len(site[k]) for k in ("solid","ramp","walk")}
     for src in sorted(collection.all_objects,key=lambda o:o.name):

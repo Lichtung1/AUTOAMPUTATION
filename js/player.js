@@ -1,11 +1,3 @@
-// Use exact exported names to override automatic selection. Null restores matching.
-const PLAYER_RIG={
-  url:"models/player.glb",
-  clips:{idle:"Idle Relaxed",walk:"Walk",jog:"Jog Relaxed"},
-  height:1.75,fade:.2,
-  // Travel per full cycle and normalized frame of the first foot strike.
-  walk:{metres:1.35,contact:0},jog:{metres:1.92,contact:0}
-};
   const joy = { x: 0, y: 0, id: null }, keys = new Set();
   // Only the drawing is inset. A stationary finger always means rest.
   const joyEl = $("#joy"), pad = joyEl.querySelector(".pad"), stick = $("#stick");
@@ -101,21 +93,18 @@ function walk(g,dt){
   const x=joy.x;
   const z=-joy.y+held("w","arrowup")-held("s","arrowdown");
   const p=g.player.position,ox=p.x,oy=p.y,oz=p.z;
-  const ladder=g.id==="pit"&&p.z>=data.site.foundry.ladder-.3;
-  const pace=ladder?.51:g.prefs.walk*(keys.has("shift")||joy.extended?1.5:1)/Math.max(1,Math.hypot(x,z));
+  const pace=g.prefs.walk*(keys.has("shift")||joy.extended?1.5:1)/Math.max(1,Math.hypot(x,z));
   const c=Math.cos(g.yaw),s=Math.sin(g.yaw);
   const velocity=g.velocity;
   for(let axis=0;axis<2;axis++){
     const key=axis?"z":"x",delta=axis?z*c-x*s:x*c+z*s;
     const old=p[key],speed=pace*delta;
     const tau=Math.abs(speed)<Math.abs(velocity[key])?.062:.106,blend=1-Math.exp(-dt/tau);
-    if(ladder)velocity[key]=clamp(velocity[key],-.65,.65);
     p[key]+=speed*dt+(velocity[key]-speed)*tau*blend;
     velocity[key]+=(speed-velocity[key])*blend;
     const atSlab=Math.abs(p.z+12.84)<.27+.235&&Math.abs(p.x)+.235>g.slabGap+.015;
-    const blocked=atSlab||(g.short&&p.z>18.9)||(g.access.open<1&&p.y<1&&p.z>2.45&&p.z<3.25&&Math.abs(p.x)<2.4)||
-      (g.opening ? p.z> -8.94||p.z> -12.55&&Math.abs(p.x)>2 : !g.zones.Zone1_Intake.ready&&p.z> -12);
-    const level=blocked||p.z<(g.minimum??-Infinity)||(g.id==="pit"&&!supported(g,p.x,p.z))?null:ground(p.x,p.y,p.z,g.bounds);
+    const blocked=atSlab||p.z> -8.94||p.z> -12.55&&Math.abs(p.x)>2;
+    const level=blocked?null:ground(p.x,p.y,p.z,g.bounds);
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }
   const dist=Math.hypot(p.x-ox,p.z-oz),before=Math.floor(g.phase/Math.PI);
@@ -124,7 +113,7 @@ function walk(g,dt){
     g.targetPitch=data.site.pitch.exterior*(1-ease(g.approach/15));
   }
   // The offset follows actual travel, independently of the player's aim.
-  const assist=options.motion&&!ladder&&g.time-(g.lastTilt??-1)>.35;
+  const assist=options.motion&&g.time-(g.lastTilt??-1)>.35;
   const bias=assist?-.054*clamp((p.y-oy)/(dt*.69),-1,1):0;
   g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*4));
   g.phase+=dist*Math.PI/.696;
