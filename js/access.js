@@ -1,5 +1,23 @@
+const lockPrompt=$("#use");
+function trySideDoor(){
+  if(game.menu||lockPrompt.hidden||game.time<game.lockUntil)return;
+  game.lockUntil=game.time+.65;
+  SOUND.play("catch");
+  lockPrompt.textContent="[LOCKED]";
+}
+lockPrompt.onclick=trySideDoor;
+addEventListener("keydown",e=>{
+  if(e.code==="KeyF"&&!e.repeat)trySideDoor();
+});
+
 function accessStep(g,dt){
   const p=g.player.position;
+  const visible=!g.menu&&g.sideDoors.some(({x,z})=>
+    Math.abs(p.z-z)<1.72&&Math.abs(p.x-x)<2.5&&Math.sign(x)*Math.sin(g.yaw)>.45);
+  if(lockPrompt.hidden===visible)lockPrompt.hidden=!visible;
+  if(visible&&!(g.time<g.lockUntil)&&lockPrompt.textContent==="[LOCKED]")
+    lockPrompt.textContent="[F] LOCKED — KEYCARD REQUIRED";
+
   // One-way stair trigger. Each moving leading edge also defines its collision plane.
   if(g.slabStart===undefined&&p.z>=-17.45&&p.z<=-12&&Math.abs(p.x)<5.2){
     g.slabStart=g.time;

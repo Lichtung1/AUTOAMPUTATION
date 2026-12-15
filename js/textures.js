@@ -44,4 +44,17 @@
     return c;
   }
 
-window.TEX={rng,noise,fbm,canvas}; })();
+  // Share the finished street materials, including their court fog shaders.
+  function districtFinishes(g){
+    const street=key=>g.streetMeshes.find(m=>m.name==="approach_"+key)?.material ||
+      g.streetMeshes.find(m=>m.name.endsWith("_"+key)).material;
+    const concrete=street("shear"), metal=street("iron");
+    const rust=metal.clone("Oxidized door hardware");
+    rust.customShaderNameResolve=metal.customShaderNameResolve;
+    rust.diffuseColor.set(.85,.39,.18);
+    rust.emissiveColor.set(.12,.046,.019);
+    return {near:concrete,far:concrete,snow:street("drift"),iron:rust,recess:street("recess")};
+  }
+
+  window.TEX={rng,noise,fbm,canvas,formwork:4,districtFinishes};
+})();
