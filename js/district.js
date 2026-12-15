@@ -119,13 +119,13 @@ function buildDistrict(g){
 
   // East hall. Paired inclined webs branch from common plinths to
   // carry a projecting transfer beam and three receding floors.
-  block(25,34,-42,-9,-2,19,.57);
+  block(25,34,-42,-9,-2,8,.57);
   for(const z of [-36,-25,-14]){
-    block(18.95,26,z-3.6,z+3.6,4.55,5.36);
-    block(17.35,25.6,z-5.1,z+5.1,7.18,8);
+    block(18.95,25,z-3.6,z+3.6,4.55,5.36);
+    block(17.35,25,z-5.1,z+5.1,7.18,8);
     block(19.7,24,z-1.45,z+1.45,-2,.65,.82);
     for(const s of [-1,1])
-      block(20,23,z+(s<0?-1.3:0),z+(s<0?0:1.3),.65,8,1,-2.4,3.65*s);
+      block(20,23,z+(s<0?-1.3:0),z+(s<0?0:1.3),.65,7.18,1,-2.4,3.65*s);
   }
   block(16.2,27,-42,-8,8,9.65);
   for(let i=0;i<3;i++){
@@ -141,11 +141,22 @@ function buildDistrict(g){
     }
   }
 
+  // Paired mullions flank the recessed clerestory above the east hall.
+  block(24.6,32,-39,-11,23.45,26.8,.48);
+  for(let z=-39;z<-11;z+=3.5){
+    for(const offset of [0,.68])
+      block(23.1,24.6,z+offset,z+offset+.38,23.45,26.8);
+  }
+  block(22.8,32.5,-39.5,-10.5,26.8,27.45);
+  block(26,31,-36,-16,27.45,29.6);
+
   // Shafts have deep, narrow webs on both exposed elevations.
   function shaft(x,z,w,h){
     block(x,x+w,z,z+w,-2,h,.74);
     block(x-1.2,x+w+1.2,z-.48,z+w+1.2,h+.45,h+1.1);
     block(x+.58,x+w-.58,z+.58,z+w-.58,h+2.5,h+2.88);
+    block(x+1.6,x+w-1.6,z+1.6,z+w-1.6,h+2.88,h+5.6,.82);
+    block(x+1.3,x+w-1.3,z+1.3,z+w-1.3,h+5.6,h+6);
     for(let y=5;y<h-2;y+=8){
       block(x-1.14,x+w+1.14,z-.26,z+w+1.14,y,y+.5);
       block(x-.64,x+w+.64,z-.15,z+w+.64,y+1.9,y+2.18);
@@ -156,44 +167,83 @@ function buildDistrict(g){
       block(edge-(x<0?.12:1),edge+(x<0?1:.12),z+i,z+i+.62,-2,h+.45);
       block(x+i,x+i+.62,z+w-.1,z+w+1,-2,h+.45);
       for(let y=5;y<h-2;y+=8){
-        const edgeX=x<0?edge+.04:edge-.08;
-        block(edgeX,edgeX+.04,z+i+.62,Math.min(z+i+1.55,z+w),y+.5,y+1.9,.37);
-        block(x+i+.62,Math.min(x+i+1.55,x+w),z+w+.04,z+w+.08,y+.5,y+1.9,.37);
+        const edgeX=x<0?edge:edge-.08;
+        block(edgeX,edgeX+.08,z+i+.62,Math.min(z+i+1.55,z+w),y+.5,y+1.9,.37);
+        block(x+i+.62,Math.min(x+i+1.55,x+w),z+w,z+w+.08,y+.5,y+1.9,.37);
       }
     }
   }
   shaft(-29,-15,9,32);
-  shaft(26,-29,11,39);
+  shaft(36,-31,8,39);
   shaft(25,-52,8,26);
   shaft(-23,-56,11,34);
   shaft(10,-59,12,29);
-  // Rear skywalk seated in both shafts, with a recessed ribbon between
-  // massive edge beams. A second link joins the drum to the west shaft.
-  block(-14,13,-52,-48,7,8);
-  block(-14,13,-51.5,-48.5,8,10.4,.46);
-  block(-14,13,-52,-48,10.4,11.15);
-  for(let x=-11;x<10;x+=4)block(x,x+.6,-51.8,-48.2,8,10.4);
-  block(-26,-22,-23,-14,21,21.65);
-  block(-25.6,-22.4,-23,-14,21.65,22.8,.53);
-  block(-26,-22,-23,-14,22.8,23.25);
-  for(let i=0;i<4;i++)
-    block(-11+i,9-i,-65,-54-i*2,i?i*4:-2,4+i*4);
+  // Seat the rear span on the tips of the two rows of shaft webs.
+  // The webs project one metre beyond the cores at -12 and +10.
+  block(-11,9,-52,-48,7.25,8);
+  block(-11,9,-51.5,-48.5,8,10.4,.46);
+  block(-11,9,-52,-48,10.4,11.15);
+  for(let x=-10;x<9;x+=2)
+    block(x,x+.42,-48.5,-48.06,8,10.4);
 
-  // Broad, weathered silhouettes beyond the gaps. Keep the entire
-  // central axis north of the court clear of background construction.
-  batch=far;
-  for(const s of [-1,1]){
-    for(const [d,z,w,h] of [[41,-46,14,32],[39,-21,12,43],[29,-3,12,28],[28,-68,16,39]]){
-      const x=s*d-w/2;
-      block(x,x+w,z,z+13,-2,h+3*s);
-      block(x+2,x+w-3,z+2,z+11,h+3*s,h+3*s+5);
+  // The west link sits above the last turn and below the drum cornice.
+  // Follow the polygonal drum at its bearing instead of burying a box
+  // in the core. Three facets either side of the north tangent.
+  for(let i=9;i<15;i++){
+    for(const [y,Y,tone] of [[19.6,20.1,1],[20.1,21.6,.5],[21.6,22,1]]){
+      const a=ring(i+1,6,y),b=ring(i,6,y);
+      prism([a,b,new V(b.x,y,-15),new V(a.x,y,-15)],Y,tone);
     }
-    const x=s*39;
-    block(x-2,x+2,-61,-11,12,14);
-    block(x-1,x+1,-56,-52,-2,12);
   }
-  block(-17,-4,-81,-69,-2,35);
-  block(1,16,-78,-67,-2,27);
+
+  // Rear civic hall. Full-height paired blades stand proud of the
+  // spandrels, with a deep projecting header over the lower arcade.
+  block(-9,7,-63,-55,-2,24,.64);
+  block(-9.65,7.65,-55,-52.6,5,6.15);
+  for(let x=-9;x<7;x+=2){
+    block(x,x+.46,-55,-53,-2,5);
+    for(const offset of [0,.79])
+      block(x+offset,x+offset+.36,-55,-53.48,6.15,24);
+    for(let y=8;y<24;y+=4){
+      block(x+.36,x+.79,-55,-54.86,y,y+2.75,.38);
+      block(x+1.15,x+2,-55,-54.4,y,y+.55,.85);
+    }
+  }
+  block(-9.5,7.5,-63.4,-53.14,24,24.86);
+  block(-8,6,-62,-56,24.86,30,.76);
+  block(-8.4,6.4,-62.4,-55.6,30,30.6);
+  block(-6,3,-61,-57,30.6,34);
+
+  // Staggered return wings close the corners behind the starting point.
+  for(const [x,X,h] of [[-35,-25,19],[-24,-14,13],[14,23,17]]){
+    block(x,X,-43.6,-43,-2,h,.68);
+    block(x-.24,X+.24,-43.7,-42.3,h,h+.64);
+    for(let u=x+.4;u<X-.5;u+=1.6)
+      block(u,u+.48,-43,-42.48,-2,h);
+  }
+
+  // A continuous low enclosure catches horizontal sightlines through
+  // the alleys. Keep its north parapet well below the hospital crown.
+  batch=far;
+  block(-46,46,5,9,-2,6);
+  block(-46,46,-70,-65,-2,15);
+  for(const s of [-1,1]){
+    const edge=s*48;
+    block(edge-2,edge+2,-70,9,-2,17);
+    const rear=s*28;
+    block(rear-7,rear+7,-70,-65,15,35+s*3);
+    block(rear-5,rear+4,-69,-66,35+s*3,40+s*3);
+    const wing=s*32;
+    block(wing-7,wing+7,-3,5,-2,26+s*3);
+    block(wing-4,wing+5,-2,4,26+s*3,31+s*3);
+    const keep=s*40;
+    block(keep-5,keep+5,-60,-45,-2,31-s*3);
+    block(keep-4,keep+2,-58,-48,31-s*3,36-s*3);
+    block(edge-2,edge+2,-39,-22,17,38+s*3);
+  }
+  block(-44,-39,-38,-19,-2,33);
+  block(-17,-4,-81,-70,-2,35);
+  block(1,16,-78,-70,-2,27);
 
   // Inherit the final street tint, albedo level and point sampler. The
   // facade drops its bump map after setup, so restore it on this clone only.
