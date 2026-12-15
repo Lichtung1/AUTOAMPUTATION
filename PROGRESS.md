@@ -1,6 +1,14 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Open entrance and performance pass
+## Current build · Dry concrete and buried service
+
+The approach, steps and Clinic decks use matte jointed concrete. The portico has balanced fill. Removed the overhead feed, poles, floor bundles, glints and both mirror passes. The exterior GLB shrank from 3.49 MB to 1.76 MB.
+
+Compared with 1e72849 in headless Chrome with SwiftShader at 960 × 540, averaging 12 synchronized frames after six warmups. Forecourt draws fell from 46 to 38 and mean frame time from 342 to 283 ms. Lobby draws fell from 60.2 to 47 and mean time from 322 to 288 ms. Hardware and phone performance remain unverified.
+
+Facade, path, audio, print, file and HTTP rig checks and CPU views passed. The headless browser completed the route to the Horizon without console errors. Matched entrance views and route captures are local in .tmp/matte/.
+
+## Previous build · Open entrance and performance pass
 
 The front doors are fully retracted with white guide lights. All exterior CRTs and X-ray posters are gone. The exterior uses a lighter concrete finish with the original cast texture and UVs. The indoor route and its security override are unchanged.
 

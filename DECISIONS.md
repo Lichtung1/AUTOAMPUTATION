@@ -188,3 +188,9 @@ The public opening and the processing checkpoint are separate. Keep the street d
 A synchronized browser probe showed high frame cost after loading had settled. Lighting, overdraw and full-screen effects warranted changes. Use static sections to cull the street when facing into the lobby and omit the hidden processing batches until the upstairs sightline or the override. Keep the lobby shell and collision independent. Maintain four spill lights in the theatre and Pit after a two-light trial left the table and kilns too dark.
 
 Keep the display shaders, selected line count and nearest sampling. Performance mode is opt-in. Its settings switch controls shadows and the Babylon reflection, normal and specular maps for current and future streamed rooms. The frame rate stays in Settings. Label recognized software renderers so CPU fallback is visible to players.
+
+## Underground service and matte paving
+
+- Treat the request for buried power as removing the pole assemblies, hardware and their four collision proxies. The moving bundles continued indoors, so remove them along their whole length. Keep fixed equipment connections inside.
+- Use a separate screed finish on the former wet Clinic decks and front steps, preserving UVs. Use dark basalt on the two planes below the Pit and Core. Keep the Horizon camera feeds independent of the removed reflections.
+- The opposing pier faces shared a finish. Center their fill light while retaining directional shading across the building.

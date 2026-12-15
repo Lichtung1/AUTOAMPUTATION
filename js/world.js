@@ -38,7 +38,7 @@ async function hospital(g){
       m.bumpTexture=map("normal");
       m.bumpTexture.level=.82;
       m.specularTexture=map("gloss");
-      m.specularColor.setAll(key==="steel"?.57:.29);
+      m.specularColor.setAll(key==="steel"?.22:.045);
       m.specularPower=key==="steel"?28:52;
       // StandardMaterial modulates this small fill by albedo too.
       m.emissiveColor.set(.025,.032,.051);
@@ -48,11 +48,10 @@ async function hospital(g){
         m.specularPower=16;
         m.diffuseColor.setAll(1);
       }
-      if(key==="wet"){
-        m.diffuseColor.set(.48,.54,.7);
-        m.specularColor.set(.9,.94,1);
-        m.specularPower=28;
-        m.bumpTexture.level=.48;
+      if(key==="screed"){
+        m.diffuseColor.set(.87,.89,.9);
+        m.specularColor.setAll(0);
+        m.bumpTexture.level=.36;
       }
       if(key==="drift"){
         m.emissiveColor.set(.16,.19,.22);
@@ -116,8 +115,8 @@ async function hospital(g){
         mesh.material.emissiveColor.set(.095,.107,.12);
       }
       if(mesh.name==="theatre_moon")mesh.material=g.lenses=mesh.material.clone("procedure");
-      mesh.receiveShadows=["form","shear","wet","steel","basalt","iron"].includes(key);
-      mesh.alphaIndex=["shear","form","recess","wet","plinth"].includes(key)?0:1;
+      mesh.receiveShadows=["form","shear","screed","steel","basalt","iron"].includes(key);
+      mesh.alphaIndex=["shear","form","recess","screed","plinth"].includes(key)?0:1;
       mesh.computeWorldMatrix(true);
       mesh.layerMask=({pit:2,core:4,horizon:8})[mesh.name.split("_")[0]]||1;
       const page=mesh.name.match(/_page(\d+)_/);
@@ -142,8 +141,6 @@ async function hospital(g){
       else mesh.freezeWorldMatrix();
       mesh.isPickable=false;
       g.building.push(mesh);
-      if(g.mirror&&["port","beacon","procedure","moon","lamp","amber"].includes(mesh.material.name))
-        g.mirror.renderList.push(mesh);
       if(mesh.layerMask===1)for(const camera of g.feeds||[])camera.renderList.push(mesh);
     }
     for(const mat of container.materials)mat.dispose();

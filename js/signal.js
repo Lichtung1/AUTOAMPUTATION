@@ -110,7 +110,7 @@ function cctv(g,key){
     B.Constants.TEXTURETYPE_UNSIGNED_BYTE,false,B.Texture.NEAREST_SAMPLINGMODE);
   texture.activeCamera=camera;
   (g.feeds??=[]).push(texture);
-  texture.renderList=[...g.building.filter(m=>m.layerMask===1),...g.scene.meshes.filter(m=>m.name==="nerve"||(m.name==="tube"&&m.layerMask===1))];
+  texture.renderList=[...g.building.filter(m=>m.layerMask===1),...g.scene.meshes.filter(m=>(m.name==="tube"&&m.layerMask===1))];
   texture.vScale=-1;texture.vOffset=1;
   texture.refreshRate=8;
   return {texture,draw(){}};
@@ -132,7 +132,7 @@ function glass(g,position,w,h,texture,depth,curve=0){
   panel.position.copyFrom(position);
   const m=panel.material=new B.StandardMaterial(panel.name,g.scene);
   m.diffuseColor.setAll(0);
-  m.specularColor.setAll(depth?.87:.12);
+  m.specularColor.setAll(depth?.16:.06);
   m.specularPower=78;
   m.emissiveTexture=texture;
   m.useEmissiveAsIllumination=true;
@@ -192,15 +192,8 @@ function displays(g){
     speakers.get(parent).box("vent",x,y,z,.72,.44,.19);
   }
   for(const [parent,parts] of speakers)parts.finish("speakers",0,0,0,"detail").parent=parent;
-  // One low-rate reflection for the nearest curved tube only.
-  const mirror=new B.MirrorTexture("room return",128,g.scene,false);
-  mirror.renderList=g.building;
-  mirror.level=.15;
-  mirror.refreshRate=5;
-  let previous=null;
   g.signals=()=>{
     const p=g.camera.position;
-    let nearest=null,distance=4;
     const targets=g.scene.customRenderTargets;
     for(const feed of Object.values(feeds))feed.visible=false;
     const direction=g.camera.getForwardRay().direction;
@@ -210,7 +203,6 @@ function displays(g){
       const archive=g.id==="horizon"&&panel.position.z<100;
       if(!live&&!archive&&(d>18||V.Dot(panel.position.subtract(p),direction)<-1))continue;
       if(!live||d<70)feed.visible=true;
-      if(!g.prefs.fast&&d<distance){nearest=panel;distance=d}
     }
     for(const [key,feed] of Object.entries(feeds)){
       if(!data.site.cameras[key]){
@@ -220,16 +212,6 @@ function displays(g){
       const i=targets.indexOf(feed.texture);
       if(feed.visible&&i<0)targets.push(feed.texture);
       if(!feed.visible&&i>=0)targets.splice(i,1);
-    }
-    if(nearest!==previous){
-      if(previous)previous.material.reflectionTexture=null;
-      previous=nearest;
-      if(nearest){
-        const normal=nearest.getDirection(new V(0,0,1));
-        mirror.mirrorPlane=B.Plane.FromPositionAndNormal(nearest.position,normal);
-        mirror.resetRefreshCounter();
-        nearest.material.reflectionTexture=mirror;
-      }
     }
     for(const panel of signs){
       const delta=panel.position.subtract(p),d=delta.length();

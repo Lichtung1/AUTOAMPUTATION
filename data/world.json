@@ -3,7 +3,7 @@
   "approach": {
    "solid": [
     0,
-    52
+    48
    ],
    "ramp": [
     0,
@@ -16,8 +16,8 @@
   },
   "core": {
    "solid": [
-    52,
-    52
+    48,
+    48
    ],
    "ramp": [
     1,
@@ -30,8 +30,8 @@
   },
   "horizon": {
    "solid": [
-    52,
-    56
+    48,
+    52
    ],
    "ramp": [
     1,
@@ -44,8 +44,8 @@
   },
   "intake": {
    "solid": [
-    56,
-    386
+    52,
+    382
    ],
    "ramp": [
     1,
@@ -58,8 +58,8 @@
   },
   "pit": {
    "solid": [
-    386,
-    409
+    382,
+    405
    ],
    "ramp": [
     3,
@@ -72,8 +72,8 @@
   },
   "theatre": {
    "solid": [
-    409,
-    489
+    405,
+    485
    ],
    "ramp": [
     6,
@@ -86,8 +86,8 @@
   },
   "transit": {
    "solid": [
-    489,
-    581
+    485,
+    577
    ],
    "ramp": [
     6,
@@ -104,10 +104,7 @@
   "models/w_approach.glb": [
    "amber",
    "beacon",
-   "bone",
-   "brine",
    "caution",
-   "copper",
    "drift",
    "grate",
    "iron",
@@ -115,20 +112,20 @@
    "plinth",
    "recess",
    "rubber",
+   "screed",
    "shear",
    "steel",
-   "weep",
-   "wet"
+   "weep"
   ],
   "models/w_core.glb": [
+   "basalt",
    "beacon",
    "board",
    "iron",
    "lamp",
    "moon",
    "rubber",
-   "steel",
-   "wet"
+   "steel"
   ],
   "models/w_horizon.glb": [
    "amber",
@@ -150,9 +147,9 @@
    "lamp",
    "recess",
    "rubber",
+   "screed",
    "shear",
-   "steel",
-   "wet"
+   "steel"
   ],
   "models/w_pit.glb": [
    "amber",
@@ -168,8 +165,7 @@
    "rust",
    "sea",
    "slide",
-   "steel",
-   "wet"
+   "steel"
   ],
   "models/w_theatre.glb": [
    "amber",
@@ -182,9 +178,9 @@
    "lamp",
    "moon",
    "rubber",
+   "screed",
    "sea",
-   "steel",
-   "wet"
+   "steel"
   ],
   "models/w_transit.glb": [
    "amber",
@@ -195,9 +191,9 @@
    "iron",
    "lamp",
    "rubber",
+   "screed",
    "sea",
-   "steel",
-   "wet"
+   "steel"
   ]
  },
  "walk": [
@@ -778,38 +774,6 @@
    14.925,
    -16.0,
    0.6
-  ],
-  [
-   -11.2,
-   -36.2,
-   -1.0,
-   -10.8,
-   -35.8,
-   10.0
-  ],
-  [
-   -11.2,
-   -20.2,
-   -1.0,
-   -10.8,
-   -19.8,
-   10.0
-  ],
-  [
-   10.8,
-   -36.2,
-   -1.0,
-   11.2,
-   -35.8,
-   10.0
-  ],
-  [
-   10.8,
-   -20.2,
-   -1.0,
-   11.2,
-   -19.8,
-   10.0
   ],
   [
    -6.745,

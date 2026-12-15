@@ -73,7 +73,6 @@ function settings(g){
         g.scene.shadowsEnabled=detail;
         B.MaterialFlags.BumpTextureEnabled=detail;
         B.MaterialFlags.SpecularTextureEnabled=detail;
-        B.MaterialFlags.ReflectionTextureEnabled=detail;
         if(detail)g.shadowZone=null;
       }
       if(key==="brightness")g.scene.imageProcessingConfiguration.exposure=1.34*prefs.brightness;

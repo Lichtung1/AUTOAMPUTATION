@@ -80,14 +80,13 @@ function story(g,dt){
     g.subtitleEnd=g.time+5.5;
   }
   if(g.time>g.subtitleEnd)$("#fragment").style.opacity=0;
-  const proximity=g.nerves(dt);
   let buzz=0;
   for(const [x,y,z,type] of data.world.speaker){
     if(type==="transformer")buzz=Math.max(buzz,1-ease(Math.hypot(x-p.x,y-p.y-1,z-p.z)/6));
   }
   if(g.id==="prep")buzz=Math.max(buzz,g.ignition*(1-ease(Math.hypot(p.x,p.z-60)/15)));
   if(g.id==="pit")buzz=Math.max(buzz,g.fire*.54,(1-ease(Math.abs(p.z-78)/9))*.88);
-  SOUND.tick(p,proximity,g.yaw,buzz);
+  SOUND.tick(p,0,g.yaw,buzz);
 }
 // Only the front of the correct console can operate its relay. Never
 // queue input from a previous room, or from a key held while approaching.

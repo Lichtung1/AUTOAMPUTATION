@@ -1,6 +1,6 @@
 # Editing the four-zone world
 
-Open **blender/world.blend** in Blender 4.0 or later with **textures/** beside **blender/**. Frame an object from the Outliner and switch to Material Preview. The relative image links supply albedo, normal and inverted gloss. Runtime emissions, fog, video, reflections, particles and camera transitions are finished in Babylon.
+Open **blender/world.blend** in Blender 4.0 or later with **textures/** beside **blender/**. Frame an object from the Outliner and switch to Material Preview. The relative image links supply albedo, normal and inverted gloss. Runtime emissions, fog, video, particles and camera transitions are finished in Babylon.
 
 | Collection | North Y in metres | Editing landmarks |
 | --- | --- | --- |
@@ -46,6 +46,6 @@ The Blender source package needs the project checkout for embedding and runtime 
 
 The exterior loads first. Walking north past Y −30 loads Intake before reaching the portico. The override releases transit and theatre. The theatre relay prepares the Pit, the bulkhead prepares the Core and the Core approach prepares the Horizon. Only enabled zones supply walking bounds. Preserve the Clinic and Pit overlap during the descent and the Clinic render layer for the Horizon cameras.
 
-Jump with ?room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write .tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU reflection, shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
+Jump with ?room=exterior, ward, circle, junction, power, gallery, prep, pit, core or horizon. CPU framing checks write .tmp/eyes-*.ppm and approximate surveillance by projecting the same cameras. They omit GPU shadow filtering, bloom and live texture updates. The Linux GLES test checks the final display shader separately.
 
 The last check needs Node Playwright, its Chromium browser and loopback access. It starts a local HTTP server, holds the real keys and steps the simulation deterministically. Set CHROME to an installed Chrome executable if needed. It captures the deck sequence and zone transitions under .tmp/browser or a directory supplied as the first argument. Inspect the Clinic loop, hatch opening, slide, drums and rails, chair, kilns, deck, gate and shaft at actual resolution. Check frame pacing separately in normal real-time play.

@@ -17,6 +17,7 @@ def save(name, pixels):
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',N,N,8,6,0,0,0))+
                      chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 for name,col,shine in [
+    ('screed','919392',14),
     ('terrazzo','b6b2a0',144),('block','96c1bf',200),('sea','62978d',174),
     ('bone','d5cdb3',58),('steel','a6b1b0',189),('copper','a25d3e',128),
     ('rubber','323b40',45),('oxblood','823e32',80),('slate','666e70',52),('ceiling','bdbba9',48),
@@ -47,7 +48,11 @@ for name,col,shine in [
             color=bytes.fromhex(col)
             d=grain*14+cloud*5
             height=0; g=shine
-            if name=='slide':
+            if name=='screed':
+                joint=min(x%128,y%128)
+                d+=chips.get((x,y),0)*.18+4*((x//128)^(y//128))-24*(joint==0)+5*(joint==1)
+                height=.025*grain-.08*(joint==0)
+            elif name=='slide':
                 streak=math.sin(x*.29+cloud*.09)**16
                 if streak*(.8+.3*cloud)>.49: color=(88,45,30)
                 d+=grain*36-19*streak+cloud*8

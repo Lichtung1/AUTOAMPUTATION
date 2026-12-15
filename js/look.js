@@ -51,16 +51,16 @@ function lighting(g){
       color:new B.Color3(.29,.96,.62)});
   }
   for(const l of g.sources)l.zone=zoneFor(g,l.pos.y,l.pos.z);
-  floorReturn(g);
   g.pools=[0,1,2,3].map(i=>new B.PointLight("spill "+i,V.Zero(),s));
-  // Rake the cast flutes from the west. Keep local light spill off the blades.
+  // Balance opposing portico faces. Keep local light spill off the blades.
   const facade=g.building.filter(m=>m.name==="approach_shear"||m.name==="approach_weep");
   for(const pool of g.pools)pool.excludedMeshes=facade.slice();
-  const rim=new B.DirectionalLight("moon rim",new V(.82,-.28,.55).normalize(),s);
-  rim.includedOnlyMeshes=facade;
-  rim.diffuse.set(.88,.92,1);
-  rim.specular.setAll(0);
-  rim.intensity=1.14;
+  const fill=new B.HemisphericLight("portico fill",new V(0,.25,-1).normalize(),s);
+  fill.groundColor.set(.33,.36,.4);
+  fill.includedOnlyMeshes=facade;
+  fill.diffuse.set(.88,.92,1);
+  fill.specular.setAll(0);
+  fill.intensity=.72;
   const cross=new B.SpotLight("cross wash",new V(0,6.85,-18.5),
     new V(0,.78,.64).normalize(),1.15,6,s);
   cross.includedOnlyMeshes=facade;
@@ -77,7 +77,7 @@ function airVolume(g){
     const bottom=y>7&&z>26&&z<50?5.4:0;
     for(let i=0;i<37;i++){
       const t=rng();
-      dust.push([x+4*rng()-2,bottom+(y-bottom)*.94*t,z+rng()*2-1,rng()*6,0]);
+      dust.push([x+4*rng()-2,bottom+(y-bottom)*.94*t,z+rng()*2-1,rng()*6]);
     }
   }
   const mat=g.inks.air=new B.StandardMaterial("mist",g.scene);
@@ -85,10 +85,6 @@ function airVolume(g){
   mat.alphaMode=B.Engine.ALPHA_ADD;
   mat.backFaceCulling=false;
   mat.disableDepthWrite=true;
-  for(const b of g.bundles)for(let i=0;i<b.path.length;i+=3){
-    const v=b.path[i];
-    dust.push([v.x,v.y,v.z,rng()*6,1,b,i]);
-  }
   const particles=new B.Mesh("fallout",g.scene);
   const mote=particles.material=mat.clone("motes");
   mote.pointsCloud=true;mote.pointSize=2;
@@ -103,13 +99,13 @@ function airVolume(g){
     const t=options.motion?g.time:0;
     if(t-last<.05)return;
     last=t;
-    dust.forEach(([x,y,z,q,spore,b,j],i)=>{
+    dust.forEach(([x,y,z,q],i)=>{
       const v=t*.56+q;
       xyz[i*3]=x+.19*Math.sin(v);
-      xyz[i*3+1]=y+(spore?(q+t*.21)%.9:.15*Math.cos(v));
+      xyz[i*3+1]=y+.15*Math.cos(v);
       xyz[i*3+2]=z+.12*Math.cos(v*.7);
-      rgba[4*i]=1;rgba[4*i+1]=spore?.51:.95;rgba[4*i+2]=spore?.21:.85;
-      rgba[4*i+3]=spore&&j>b.length*b.path.length?0:.14+.1*Math.sin(v*2);
+      rgba[4*i]=1;rgba[4*i+1]=.95;rgba[4*i+2]=.85;
+      rgba[4*i+3]=.14+.1*Math.sin(v*2);
     });
     particles.updateVerticesData("position",xyz);
     particles.updateVerticesData("color",rgba);
@@ -172,56 +168,7 @@ function atmosphere(g){
     const near=i<2?clamp((g.sources[2].d-src.d)*5,0,1):0;
     pool.intensity=lamp*src.power*(near+(weight-near)*extra);
   }
-  g.rain();
   g.dust();
-}
-
-// Only the luminous parts of the building and the cables enter the wet
-// surface pass. No floor or post-process recursion on the security feeds.
-function floorReturn(g){
-  const mirror=g.mirror=new B.MirrorTexture("wet paving",192,g.scene,false);
-  mirror.mirrorPlane=new B.Plane(0,-1,0,.015);
-  mirror.renderList=g.scene.meshes.filter(m=>m.name==="nerve"||m.name==="tube"||
-    ["port","beacon","procedure","moon","lamp","amber"].includes(m.material?.name));
-  mirror.refreshRate=5;
-  mirror.level=.21;
-  g.inks.wet.reflectionTexture=mirror;
-  // Tapered, broken streaks of reflected light on the paving.
-  const n=128,bytes=new Uint8Array(4*n*n),rng=TEX.rng(718);
-  for(let y=0;y<n;y++){
-    const ripple=.42+.58*rng();
-    for(let x=0;x<n;x++){
-      const i=(x+y*n)*4,u=(x+.5)/64-1,v=(y+.5)/64-1;
-      bytes[i]=bytes[i+1]=bytes[i+2]=255;
-      bytes[i+3]=Math.floor(255*ripple*Math.pow(1-v*v,2)*Math.exp(-u*u*9)*(.6+.4*rng()));
-    }
-  }
-  const mask=surfaceMap(g,bytes,n);
-  mask.hasAlpha=true;
-  const streaks=[];
-  function streak(x,y,z,w,d,color){
-    const plane=B.MeshBuilder.CreateGround("glint",{width:w,height:d},g.scene);
-    plane.parent=zoneFor(g,y,z);
-    plane.position.set(x,y+.026,z);
-    const mat=plane.material=new B.StandardMaterial("grazing",g.scene);
-    mat.disableLighting=mat.disableDepthWrite=true;
-    mat.opacityTexture=mask;
-    mat.alphaMode=B.Engine.ALPHA_ADD;
-    mat.emissiveColor=color;
-    streaks.push(mat);
-  }
-  streak(0,-.72,-29,3.1,20,new B.Color3(.32,.47,.62));
-  streak(0,0,4,2.3,9,new B.Color3(.12,.18,.29));
-  for(const [x,y,z] of data.world.screen){
-    if(y<0||z<0||z>100||y>2&&y<5)continue;
-    streak(x,y>5?5.4:0,z-3,1.42,6,z>70?new B.Color3(.44,.13,.027):new B.Color3(.041,.24,.22));
-  }
-  g.rain=()=>{
-    const water=g.id==="core";
-    mirror.mirrorPlane.d=water?-.9:g.id==="exterior"&&g.player.position.z< -17.5?-.705:.015;
-    mirror.level=water?.53:.21;
-    streaks.forEach((m,i)=>m.alpha=options.motion?.81+.13*Math.sin(g.time*2.2+i):.85);
-  };
 }
 
 // Soft drifting condensate above the kiln lips.

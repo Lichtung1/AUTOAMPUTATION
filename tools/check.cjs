@@ -109,7 +109,7 @@ function snapshot(id){
     const v=mesh.getPositionData(!!mesh.skeleton),idx=mesh.getIndices(),points=[];
     const mat=mesh.material, color=mat.diffuseColor.asArray(),em=mat.emissiveColor.asArray();
     if(mat.diffuseTexture?.url&&!mat.diffuseTexture.pixels)mat.diffuseTexture.pixels=pixels(mat.diffuseTexture.url);
-    if(!mesh.getVerticesData("normal")||mesh.name==="glint")continue;
+    if(!mesh.getVerticesData("normal"))continue;
     const uv=Array.from(mesh.getVerticesData("uv")||[]),ao=Array.from(mesh.getVerticesData("color")||[]);
     const light=B.Color3.FromHexString(g.kit.light).asArray();
     const normals=mesh.getNormalsData(!!mesh.skeleton);
@@ -254,7 +254,7 @@ function turnTo(yaw){
     const uv=mesh.getVerticesData("uv");
     assert(uv.length===2*mesh.getTotalVertices()&&uv.every(Number.isFinite));
     if(mesh.material.disableLighting||mesh.material.name==="clear")continue;
-    if(mesh.material.name==="form"||mesh.material.name==="wet"){
+    if(mesh.material.name==="form"||mesh.material.name==="screed"){
       for(const axis of [0,1]){
         let min=Infinity,max=-Infinity;
         for(let j=axis;j<uv.length;j+=2){min=Math.min(min,uv[j]);max=Math.max(max,uv[j])}
@@ -268,7 +268,8 @@ function turnTo(yaw){
   assert(!g.inks.block);
   assert.equal(g.prefs.strength,.3);
   assert.notEqual(g.lenses,g.inks.moon);
-  assert(g.inks.wet.reflectionTexture.renderList.some(m=>m.name==="nerve"));
+  assert(!g.scene.materials.some(m=>m.reflectionTexture));
+  assert.equal(g.inks.screed.specularColor.r,0);
   assert.equal(run("ground")(0,0,24),0);
   assert.equal(run("ground")(-5.5,-16,88),-16);
   for(const [key,url] of Object.entries(ctx.ASSETS.textures)){
@@ -325,7 +326,6 @@ function turnTo(yaw){
       if(name==="smelt"){g.foundry=1;g.fire=1}
       if(name==="crossing"){g.foundry=2;g.lower=1}
       place(x,y,z,a,b);syncViews();
-      for(const path of g.bundles)path.length=1;
       step();
       if(name==="horizon"){
         // NullEngine does not rasterize render targets. Use the same cameras

@@ -22,11 +22,9 @@ async function build(g,id){
   printPass(g);
   await hospital(g);
   detailsFor(g);
-  cables(g);
   displays(g);
   accessPanels(g);
   lighting(g);
-  g.nerves(0);
   g.signals();
   atmosphere(g);
 }
