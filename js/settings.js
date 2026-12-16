@@ -62,6 +62,7 @@ function settings(g){
     fast:false,bits:PS1.colorBits,scale:PS1.lines,brightness:exposure,bloom:.29,volume:80};
   const menu=$("#settings"),button=$("#configure");
   function toggle(){
+    if(g.transition||g.terminal)return;
     release();
     g.menu=!g.menu;
     if(g.menu&&document.pointerLockElement)document.exitPointerLock();
@@ -72,6 +73,7 @@ function settings(g){
   }
   button.onclick=$("#close").onclick=toggle;
   addEventListener("keydown",e=>{
+    if(g.transition||g.terminal||e.defaultPrevented)return;
     if(e.key==="Escape"&&!e.repeat&&!BOOT.waiting)toggle();
     if(e.key.toLowerCase()==="l"&&!e.repeat&&!BOOT.waiting&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
       const panel=$("#outdoor");
@@ -119,6 +121,14 @@ function settings(g){
 function outdoorControls(g){
   const cfg=g.outdoor,container=$("#lightSliders"),copy=$("#copyLights");
   const resets=[];
+  let group;
+  function section(title){
+    group=document.createElement("details");
+    const header=document.createElement("summary");
+    header.textContent=title;
+    group.append(header);
+    container.append(group);
+  }
   function slider(key,title,max=1,min=0,step=.01){
     const row=document.createElement("div"),label=document.createElement("label");
     const reset=document.createElement("button"),input=document.createElement("input");
@@ -147,23 +157,33 @@ function outdoorControls(g){
     };
     label.append(title,input,value);
     row.append(label,reset);
-    container.append(row);
+    group.append(row);
   }
+  section("Atmosphere & Key Light");
   slider("ambient","Hemisphere",3);
+  for(const channel of "RGB")slider("sky"+channel,"Sky · "+channel);
+  for(const channel of "RGB")slider("ground"+channel,"Ground · "+channel);
   slider("moon","Moonlight",4);
-  for(const channel of "RGB"){
-    slider("sky"+channel,"Sky · "+channel);
-    slider("ground"+channel,"Ground · "+channel);
-  }
   slider("elevation","Elevation °",89,1);
   slider("azimuth","Azimuth °",180,-180);
+  slider("fog","Fog density ×",5);
+  section("Cross & Courtyard Practicals");
   slider("cross","Cross spill",5);
   slider("range","Range · m",30,.1,.1);
   slider("decay","Decay",5,.1,.05);
-  slider("fog","Fog density ×",5);
   slider("entrance","Entrance tube",5);
   slider("side","Side tubes",5);
   slider("bollards","Courtyard bollards",.5);
+  for(const tier of ["bottom","top"]){
+    section("Facade Uplights — "+(tier==="bottom"?"Bottom":"Top")+" Tier");
+    slider(tier+"Count","Count",6,0,2);
+    slider(tier+"Intensity","Intensity",8);
+    slider(tier+"Height","Height · m",1,-1);
+    slider(tier+"Spread","Spread ×",1.5,.5);
+    slider(tier+"Tilt","Pitch / tilt °",45,-45,.5);
+    slider(tier+"Roll","Z-roll °",180,-180,.5);
+    slider(tier+"Angle","Cone size / angle · rad",1.1,.15);
+  }
   $("#resetLights").onclick=()=>{
     for(const restore of resets)restore();
     g.applyOutdoor();

@@ -11,7 +11,7 @@ function buildDistrict(g){
   cross.freezeWorldMatrix();
   g.streetMeshes.push(cross);
   const halo=new B.PointLight("Cross spill",new V(0,crossY,frontZ-1.15),g.scene);
-  halo.includedOnlyMeshes=g.streetMeshes.filter(m=>/^approach_(shear|weep)$/.test(m.name));
+  halo.includedOnlyMeshes=[...g.facadeWings,...g.streetMeshes.filter(m=>m.name==="approach_weep")];
   halo.diffuse.set(.55,.83,1);
   halo.specular.setAll(0);
   halo.renderPriority=10; // Keep the spill first even when shadow lights are sorted.
@@ -23,10 +23,17 @@ function buildDistrict(g){
   const lamp=new B.VertexData();
   const road=new B.VertexData(), plaza=new B.VertexData(), steps=new B.VertexData();
   const pavement=new Map([[road,[]],[plaza,[]],[steps,[]]]);
-  const batches={near,far,snow,iron,recess,lamp,road,plaza,steps};
+  const casing=new B.VertexData();
+  const batches={casing,near,far,snow,iron,recess,lamp,road,plaza,steps};
+  const tiers=["bottom","top"].map(name=>({
+    name,fixtures:[],
+    lens:batches[name+"Lens"]=new B.VertexData(),
+    haze:batches[name+"Haze"]=new B.VertexData()
+  }));
   for(const batch of Object.values(batches)){
     batch.positions=[];batch.indices=[];batch.normals=[];batch.uvs=[];batch.colors=[];
   }
+  for(const tier of tiers)tier.haze.uvs=null;
   let batch=near;
   // Project onto an orthonormal frame in the face plane. The second axis
   // follows the slope of a raker, so its formwork retains true metre spacing.
@@ -394,9 +401,99 @@ function buildDistrict(g){
   }
 
   const finish=TEX.districtFinishes(g),lit=[];
+  // Batch the feet and tapered heads separately from their glowing glass.
+  finish.casing=new B.StandardMaterial("Floodlight enamel",g.scene);
+  finish.casing.diffuseColor.set(.09,.11,.14);
+  finish.casing.specularColor.setAll(0);
+  finish.casing.emissiveColor.set(.014,.019,.026);
+  const moving=new Map([[casing,{data:casing}]]);
+  for(const {name,lens,haze} of tiers){
+    for(const data of [lens,haze])moving.set(data,{data});
+    finish[name+"Lens"]=finish.lamp.clone(name+" floodlight glass");
+    const mist=finish[name+"Haze"]=new B.StandardMaterial(name+" floodlight haze",g.scene);
+    mist.disableLighting=true;
+    mist.emissiveColor.set(.72,.88,1);
+    mist.alphaMode=B.Engine.ALPHA_ADD;
+    mist.disableDepthWrite=true;
+  }
+  g.facadeLights=[];
+  const [west,east]=g.facadeWings.map(wall=>wall.getBoundingInfo().boundingBox);
+  const centerX=(west.minimumWorld.x+east.maximumWorld.x)/2;
+  for(const [index,wall] of g.facadeWings.entries()){
+    const side=index*2-1;
+    wall.material.maxSimultaneousLights=11;
+    // Each slot represents a mirrored pair. The middle pair can stand alone.
+    function uplight(offset,y,z,pitch,middle=false){
+      const x=centerX+side*offset,upper=y>5;
+      const {name,lens,haze,fixtures}=tiers[upper?1:0];
+      const axis=new V(0,1,pitch).normalize();
+      const right=V.Cross(axis,new V(0,0,1)).normalize(),across=V.Cross(axis,right);
+      const pivot=new V(x,y+.16,z);
+      function rim(depth,w,h){
+        return [[-w,-h],[w,-h],[w,h],[-w,h]].map(([u,v])=>
+          pivot.add(axis.scale(depth)).add(right.scale(u)).add(across.scale(v)));
+      }
+      const foot=casing.positions.length;
+      batch=casing;
+      block(x-.18,x+.18,z-.14,z+.14,y-(upper ? .17 : .08),y+.08);
+      const head=casing.positions.length;
+      const glass=lens.positions.length;
+      const rear=rim(-.105,.136,.085),lip=rim(.085,.19,.125);
+      face([...rear].reverse());
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        face([rear[i],rear[j],lip[j],lip[i]]);
+      }
+      face(lip);
+      batch=lens;
+      face(rim(.091,.145,.078));
+
+      // Babylon takes a full cone angle. StandardMaterial uses cosine
+      // exponent falloff, so taper the light before the outer cutoff.
+      const cone=outdoorLighting[name+"Angle"];
+      const spot=new B.SpotLight("Facade uplight "+x,pivot.add(axis.scale(.10)),
+        axis,cone,upper?32:26,g.scene);
+      spot.range=upper?7.5:4.5;
+      spot.diffuse=B.Color3.FromHexString(upper?"#cbe6f5":"#d8eef8");
+      spot.specular.setAll(0);
+      spot.includedOnlyMeshes=[wall];
+      g.facadeLights.push(spot);
+      // An open hexagonal sleeve fades from the lens into the wall.
+      // Keep depth testing so projecting ribs cut off the haze.
+      const start=haze.positions.length/3,length=upper?2.6:1.25;
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        const radial=right.scale(Math.cos(a)).add(across.scale(Math.sin(a)));
+        for(const distance of [0,length]){
+          const point=spot.position.add(axis.scale(distance)).add(radial.scale(.07+.32*distance));
+          haze.positions.push(point.x,point.y,point.z);
+          haze.normals.push(radial.x,radial.y,radial.z);
+          haze.colors.push(1,1,1,distance===0?1:0);
+        }
+        const j=start+2*i,k=start+2*((i+1)%6);
+        haze.indices.push(j,j+1,k,k,j+1,k+1);
+      }
+      fixtures.push({spot,side,offset,middle,axis,pivot,foot,head,end:casing.positions.length,
+        glass,glassEnd:lens.positions.length,length,beam:start*3,beamEnd:haze.positions.length});
+    }
+    // Longer upper feet span the uneven snow caps on both wings.
+    uplight(8.88,.73,-18.12,.86);
+    uplight(13.96,.73,-18.55,.72);
+    uplight(7.82,5.81,-15.54,.27);
+    uplight(12.16,5.81,-14.03,.27);
+    uplight(11.42,.73,-18.335,.79,true);
+    uplight(9.99,5.81,-14.785,.27,true);
+  }
   for(const [name,data] of Object.entries(batches)){
     const mesh=new B.Mesh("approach_district_"+name,g.scene);
-    data.applyToMesh(mesh);
+    const dynamic=moving.get(data);
+    data.applyToMesh(mesh,!!dynamic);
+    if(dynamic){
+      dynamic.mesh=mesh;
+      dynamic.positions=data.positions.slice();
+      dynamic.normals=data.normals.slice();
+    }
+    if(tiers.some(tier=>tier.haze===data))mesh.hasVertexAlpha=true;
     if(pavement.has(data)){
       // Keep the two service lights on the crosswalk and budget only
       // the nearby posts alongside the three general outdoor lights.
@@ -413,6 +510,79 @@ function buildDistrict(g){
     mesh.freezeWorldMatrix();
     g.streetMeshes.push(mesh);
   }
+  // Work from the original vertices on every edit so resets never accumulate drift.
+  function poseTier({name,lens,haze,fixtures},cfg){
+    const count=cfg[name+"Count"],intensity=cfg[name+"Intensity"];
+    const height=cfg[name+"Height"],spread=cfg[name+"Spread"];
+    const tilt=cfg[name+"Tilt"],roll=cfg[name+"Roll"],cone=cfg[name+"Angle"];
+    finish[name+"Haze"].alpha=.012*intensity;
+    finish[name+"Lens"].emissiveColor.set(1.12,1.46,1.6).scaleInPlace(Math.sqrt(intensity/3));
+    // Keep the original stylized sleeve width at the original authored angles.
+    const slope=.32*Math.tan(cone/2)/Math.tan(name==="top"?.46:.51);
+    // Pitch first, then rotate around world Z so roll preserves the wallward component.
+    // The slider specifies the left wing's roll. Reflection reverses its sine.
+    const zAngle=roll*Math.PI/180,cz=Math.cos(zAngle),leftSin=Math.sin(zAngle);
+    const angle=tilt*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    function rotate({data,positions,normals},first,end,pivot,dx,sz){
+      const p=data.positions,n=data.normals;
+      for(let i=first;i<end;i+=3){
+        const x=p[i]-pivot.x,y=p[i+1]-pivot.y,z=p[i+2]-pivot.z;
+        const pitchedY=c*y-s*z,normalY=c*n[i+1]-s*n[i+2];
+        positions[i]=pivot.x+dx+cz*x-sz*pitchedY;
+        positions[i+1]=pivot.y+height+sz*x+cz*pitchedY;
+        positions[i+2]=pivot.z+s*y+c*z;
+        normals[i]=cz*n[i]-sz*normalY;
+        normals[i+1]=sz*n[i]+cz*normalY;
+        normals[i+2]=s*n[i+1]+c*n[i+2];
+      }
+    }
+    const body=moving.get(casing);
+    for(const f of fixtures){
+      const {spot,axis,pivot}=f;
+      spot.intensity=intensity;
+      spot.angle=cone;
+      spot.innerAngle=cone*.3;
+      const enabled=f.middle ? count===2||count===6 : count>=4;
+      spot.setEnabled(enabled);
+      if(!enabled){
+        // Collapse unused triangles in the shared batches. Source vertices stay intact.
+        body.positions.fill(0,f.foot,f.end);
+        moving.get(lens).positions.fill(0,f.glass,f.glassEnd);
+        moving.get(haze).positions.fill(0,f.beam,f.beamEnd);
+        continue;
+      }
+      const x=centerX+f.side*f.offset*spread,dx=x-pivot.x;
+      const sz=-f.side*leftSin;
+      // Keep mounting feet level while the head pitches about its hinge.
+      for(let i=f.foot;i<f.head;i+=3){
+        body.positions[i]=casing.positions[i]+dx;
+        body.positions[i+1]=casing.positions[i+1]+height;
+        body.positions[i+2]=casing.positions[i+2];
+      }
+      rotate(body,f.head,f.end,pivot,dx,sz);
+      rotate(moving.get(lens),f.glass,f.glassEnd,pivot,dx,sz);
+      const pitchedY=c*axis.y-s*axis.z;
+      const dir=new V(-sz*pitchedY,cz*pitchedY,s*axis.y+c*axis.z);
+      spot.direction=dir;
+      spot.position=new V(x,pivot.y+height,pivot.z).add(dir.scale(.10));
+      // Expand only the far ring along the rotated radial normals.
+      const beam=moving.get(haze);
+      rotate(beam,f.beam,f.beamEnd,pivot,dx,sz);
+      const extra=f.length*(slope-.32);
+      for(let i=f.beam+3;i<f.beamEnd;i+=6){
+        for(let j=i;j<i+3;j++)beam.positions[j]+=beam.normals[j]*extra;
+      }
+    }
+  }
+  g.poseFacade=(cfg,key)=>{
+    for(const tier of tiers){
+      if(!key||key.startsWith(tier.name))poseTier(tier,cfg);
+    }
+    for(const {mesh,positions,normals} of moving.values()){
+      mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions,true);
+      mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+    }
+  };
   for(const {x,z} of g.sideDoors){
     const s=Math.sign(x);
     const light=new B.SpotLight("Service recess",new V(s*14.32,2.32,z),

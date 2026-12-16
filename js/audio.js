@@ -89,7 +89,11 @@ window.SOUND=(()=>{
       occlusion.connect(delay||wall);
       locate({x:r.spawn[0],z:r.spawn[1]},true);
     }else phone=gain(1,events);
-    for(const [i,node] of [air,motor,carrier].entries())fade(node,r.sound[i],.52);
+    // Fade unspecified channels to silence so the previous zone cannot bleed through.
+    for(const [i,node] of [air,motor,carrier].entries()){
+      const target=r.sound?.[i];
+      fade(node,Number.isFinite(target)?target:0,.52);
+    }
   }
   function status(){
     const button=$("#sound");

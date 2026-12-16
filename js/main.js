@@ -25,9 +25,13 @@ async function build(g){
   SOUND.enter(g.room);
   film(g);
   printPass(g);
+  g.outdoor={...outdoorLighting};
   await hospital(g);
   BOOT.set(.97,"preparing courtyard");
   lighting(g);
+  g.applyOutdoor();
+  g.courtBounds=g.bounds;
+  g.triage=buildTriage(g);
   outdoorControls(g);
   atmosphere(g);
 }
@@ -43,9 +47,11 @@ function drawSubtitle(){
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
   g.time+=dt;
-  turn(g,dt);
-  follow(g,dt);
-  walk(g,dt);
+  if(!g.transition&&!g.terminal){
+    turn(g,dt);
+    follow(g,dt);
+    walk(g,dt);
+  }
   follow(g,0);
   accessStep(g,dt);
   SOUND.tick(g.player.position,0,g.yaw);

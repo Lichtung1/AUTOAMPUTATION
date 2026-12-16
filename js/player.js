@@ -55,7 +55,7 @@ function release(){
 }
 for(const event of ["pagehide","orientationchange","blur"])addEventListener(event,release);
 addEventListener("keydown",e=>{
-  if(game.menu)return;
+  if(game.menu||game.transition||game.terminal)return;
   if(e.key.startsWith("Arrow"))e.preventDefault();
   keys.add(e.key.toLowerCase());
 });
@@ -87,7 +87,7 @@ const held=(a,b)=>+(keys.has(a)||keys.has(b));
 function turn(g,dt){
   const input=held("d","arrowright")-held("a","arrowleft");
   const rate=g.prefs.turn;
-  const tilt=held("pagedown","e")-held("pageup","q");
+  const tilt=Number(keys.has("pagedown"))-held("pageup","q");
   aim(g,input*rate*dt,tilt*1.12*dt);
 }
 function walk(g,dt){
@@ -105,7 +105,7 @@ function walk(g,dt){
     p[key]+=speed*dt+(velocity[key]-speed)*tau*blend;
     velocity[key]+=(speed-velocity[key])*blend;
     const atSlab=Math.abs(p.z+12.84)<.27+.235&&Math.abs(p.x)+.235>g.slabGap+.015;
-    const blocked=atSlab||p.z> -8.94||p.z> -12.55&&Math.abs(p.x)>2;
+    const blocked=g.id==="exterior"&&(atSlab||p.z> -8.94||p.z> -12.55&&Math.abs(p.x)>2);
     const level=blocked?null:ground(p.x,p.y,p.z,g.bounds);
     if(level===null){p[key]=old;velocity[key]=0}else p.y=level;
   }

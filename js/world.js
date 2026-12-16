@@ -109,6 +109,21 @@ async function hospital(g){
   root.rotationQuaternion=B.Quaternion.Identity();
   root.scaling.set(1,1,-1);
   container.addAllToScene();
+  // Partition before UV expansion. Each wing needs only five local spots
+  // alongside the four shared lights. Keep every triangle and its winding.
+  const east=meshes.find(m=>m.name==="approach_shear");
+  const west=east.clone("approach_west_shear",root,true);
+  west.makeGeometryUnique();
+  const xyz=east.getVerticesData(B.VertexBuffer.PositionKind),indices=east.getIndices();
+  const wings=[[],[]];
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    wings[xyz[3*a]+xyz[3*b]+xyz[3*c]<0?0:1].push(a,b,c);
+  }
+  west.setIndices(wings[0]);
+  east.setIndices(wings[1]);
+  meshes.push(west);
+  g.facadeWings=[west,east];
   for(const mesh of meshes){
     if(mesh.name==="approach_pulse_beacon"||mesh.name.startsWith("approach_district_")){mesh.dispose();continue}
     const key=mesh.name.split("_").pop();
@@ -121,7 +136,7 @@ async function hospital(g){
     mesh.material=surface(key);
     if(["shear","weep","plinth","recess","screed"].includes(key))TEX.concreteUV(mesh);
     // Only the street batch gets moonlight tint.
-    if(["approach_shear","approach_weep"].includes(mesh.name)){
+    if(g.facadeWings.includes(mesh)||mesh.name==="approach_weep"){
       mesh.material=mesh.material.clone(key);
       mesh.material.diffuseTexture.level=2.1;
       mesh.material.diffuseColor.set(.58,.60,.65);

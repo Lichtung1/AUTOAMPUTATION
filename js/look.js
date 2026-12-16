@@ -24,7 +24,9 @@ const outdoorLighting={
   ambient:0,skyR:.9,skyG:.94,skyB:.98,groundR:.09,groundG:.13,groundB:.19,
   moon:.2,elevation:45.6,azimuth:180,
   cross:.6,range:6.6,decay:.85,entrance:.77,side:.33,fog:1.48,
-  bollards:.12
+  bollards:.12,
+  bottomCount:4,bottomIntensity:4.34,bottomHeight:0,bottomSpread:.98,bottomTilt:0,bottomRoll:-29,bottomAngle:1.02,
+  topCount:6,topIntensity:4.34,topHeight:0,topSpread:.98,topTilt:0,topRoll:.5,topAngle:1.1
 };
 
 function lighting(g){
@@ -54,7 +56,7 @@ function lighting(g){
     light.specular.setAll(0);
   }
   const snow=flurry(g);
-  const cfg=g.outdoor={...outdoorLighting};
+  const cfg=g.outdoor;
   g.applyOutdoor=key=>{
     fill.intensity=cfg.ambient;
     fill.diffuse.set(cfg.skyR,cfg.skyG,cfg.skyB);
@@ -72,6 +74,8 @@ function lighting(g){
     threshold.intensity=cfg.entrance;
     for(const light of g.sideLights)light.intensity=cfg.side;
     for(const light of g.bollardLights)light.intensity=cfg.bollards;
+    if(!key||key.startsWith("bottom")||key.startsWith("top"))g.poseFacade(cfg,key);
+    if(g.id!=="exterior")return;
     // In linear mode density scales inverse visibility distance.
     const density=Math.max(.001,cfg.fog);
     s.fogStart=20/density;
@@ -79,7 +83,6 @@ function lighting(g){
     const range=new B.Vector2(s.fogStart,s.fogEnd);
     for(const mat of [snow,g.circuit])mat.setVector2("fogRange",range);
   };
-  g.applyOutdoor();
   const strip=new B.PointLight("Airlock strip",new V(0,3.8,-11.7),s);
   strip.includedOnlyMeshes=street.filter(m=>/^approach_(airlock|lobby)_/.test(m.name));
   strip.diffuse.set(.72,.86,.96);
@@ -89,6 +92,7 @@ function lighting(g){
 }
 
 function atmosphere(g){
+  if(g.id==="triage"){g.triage.pulse(g.time);return}
   const t=g.time;
   const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
   g.circuit.setFloat("pulse",glow);
