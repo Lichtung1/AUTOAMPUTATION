@@ -247,3 +247,89 @@ async function hospital(g){
   }
   for(const mat of container.materials)mat.dispose();
 }
+
+// Game time drives both displays. Only the sound engine needs an AudioContext.
+function circulation(g,distances,atlas){
+  const waves=[],ctx=atlas.getContext();
+  const pixels=ctx.createImageData(distances.length,1);
+  for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=255;
+  function swell(t,center,width){
+    const u=(t-center)/width;
+    return Math.exp(-u*u);
+  }
+  let next=Infinity,echoes=0,pattern=[],index=0,locked=false,lastFrame=-1;
+  function rhythm(){
+    const h=g.stepHistory||[],intervals=[];
+    for(let i=1;i<h.length;i++){
+      const dt=h[i].timeSeconds-h[i-1].timeSeconds;
+      if(dt>.11&&dt<1.35)intervals.push(dt);
+    }
+    return intervals.length?intervals.slice(-8):[.32];
+  }
+  function beat(at,power,reverse=false){
+    waves.push({at,power,reverse});
+  }
+  function sample(delay){
+    let peak=0;
+    for(const w of waves){
+      const age=g.time-w.at;
+      const t=age-(w.reverse?1.2-delay:delay);
+      const envelope=t<0?0:Math.max(0,1-t/.19)**2;
+      peak=Math.max(peak,w.power*envelope);
+    }
+    return peak;
+  }
+  return {
+    sample,
+    contact(step){
+      beat(step.timeSeconds,.58+.42*step.intensity);
+      pattern=rhythm();
+      next=g.time+pattern.at(-1);
+      echoes=2;
+      lastFrame=-1;
+    },
+    update(){
+      if(!g.online)return;
+      if(g.online===2&&!locked){
+        locked=true;
+        pattern=rhythm();
+        if(!echoes||next<g.time)next=g.time;
+      }
+      // Resume in phase without replaying missed beats after an indoor visit.
+      if(locked&&g.time-next>1.35){
+        const cycle=pattern.reduce((sum,t)=>sum+t,0);
+        const skipped=Math.floor((g.time-next)/cycle);
+        index+=skipped*pattern.length;
+        next+=skipped*cycle;
+      }
+      if((locked||echoes)&&g.time>=next){
+        if(locked){
+          beat(next,.93);
+          if(index%7===5)beat(next+.08,.36,true);
+          next+=pattern[index++%pattern.length];
+        }else if(g.travelSpeed<.24){
+          beat(g.time,echoes===2?.72:.44);
+          echoes--;
+          next=g.time+pattern.at(-1);
+        }
+      }
+      const frame=Math.floor(g.time*30);
+      if(frame===lastFrame)return;
+      lastFrame=frame;
+      while(waves.length&&g.time-waves[0].at>1.45)waves.shift();
+      // A contraction followed by a weaker one. Both travel from the
+      // West equipment wall even when the player stands still.
+      const age=g.time-g.feedTime-.08;
+      distances.forEach((distance,i)=>{
+        const t=age-distance/4.6;
+        const phase=t%4.8;
+        const v=t<0?0:swell(phase,.65,.36)+.47*swell(phase,1.38,.27)+.09*swell(phase,1.8,.72);
+        pixels.data[4*i]=132*v;
+        pixels.data[4*i+1]=81*v;
+        pixels.data[4*i+2]=41*v;
+      });
+      ctx.putImageData(pixels,0,0);
+      atlas.update(false);
+    }
+  };
+}

@@ -119,7 +119,15 @@ function walk(g,dt){
   const assist=options.motion&&g.time-(g.lastTilt??-1)>.35;
   const bias=assist?-.036*clamp((p.y-oy)/(dt*.69),-1,1):0;
   g.stairPitch+=(bias-g.stairPitch)*(1-Math.exp(-dt*3.4));
+  g.travelSpeed=dist/dt;
   g.phase+=dist*Math.PI/.696;
   g.swing+=(Math.min(1,dist/dt)-g.swing)*(1-Math.exp(-dt*11));
-  if(Math.floor(g.phase/Math.PI)!==before)contact(g);
+  if(Math.floor(g.phase/Math.PI)!==before){
+    const step={timeSeconds:g.time,foot:g.steps%2?"right":"left",intensity:clamp(g.travelSpeed/3,.35,1)};
+    const history=g.stepHistory??=[];
+    history.push(step);
+    if(history.length>32)history.shift();
+    if(g.id==="exterior"&&g.online===1)g.circulation.contact(step);
+    contact(g,step);
+  }
 }

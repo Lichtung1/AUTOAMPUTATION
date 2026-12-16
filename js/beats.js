@@ -1,5 +1,5 @@
-function contact(g){
-  SOUND.step(g.room.step);
+function contact(g,step){
+  SOUND.step(g.room.step,step);
   if(++g.steps%7||g.id!=="exterior")return;
   const p=g.player.position,c=Math.cos(g.yaw),s=Math.sin(g.yaw);
   for(const [x,y,z] of data.world.speaker){

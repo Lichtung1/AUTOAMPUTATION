@@ -224,3 +224,11 @@ Only the district changes scale and placement to fit the 48 m fog limit. The fac
 ## Exterior scope
 
 Treat the default snow-to-airlock walk as the complete build. Preserve every texture set named in the approach GLB and the original GLB bytes. The local Blender export differed in checksum, so the checked-in model supplies both launch paths. Keep js/assets.js unchanged with tools/embed_assets.py --keep-assets during cleanup. Legacy embedded data remains unused.
+
+## Material Continuity · approved direction
+
+[East manufactures a physical interlock](EAST_PUZZLE_CONCEPTS.md) from MO–06. The player carries it to the concrete entrance and installs it. This supersedes automatic opening, remote relay repair, the steel shutter treatment and the security camera cut. Preserve West as the introduction to physical interaction.
+
+The room may change dimensions to give the two moving induction heads, smoked-glass chamber and operator’s desk a clear shared sightline. Prioritize authored surfaces and mechanical movement. Show the result in the room and let the player handle it.
+
+The final patient record reuses the same successful procedure with physical reinstatement omitted. Autoamputation can work exactly as intended. Corruption remains speculative.

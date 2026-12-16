@@ -10,6 +10,15 @@
 <canvas id="world" aria-label="W and S walk, A and D turn, or use the arrow keys. Page Up and Page Down look up and down. E interacts. On touch screens drag left to walk and right to look."></canvas>
 <div id="joy"><div class="pad"><div id="stick"></div></div></div>
 <button id="use" hidden aria-keyshortcuts="E"></button>
+<button id="inspectMO" hidden aria-keyshortcuts="I">KEY ITEMS</button>
+<div id="mediaView" hidden role="group" aria-label="Inspect MO–06. Drag or use arrow keys to rotate.">
+<div id="itemCard"><small id="itemType"></small><strong id="itemName">MO–06</strong><span id="itemDesc">Main door key</span><span id="itemStatus"></span></div>
+<span id="rotateHint">DRAG TO ROTATE</span>
+<button id="nextItem" hidden aria-keyshortcuts="N">NEXT ITEM</button>
+<button id="flipMO" aria-keyshortcuts="F">FLIP</button>
+<button id="keepMO" aria-keyshortcuts="E" hidden>KEEP</button>
+<button id="dockMO" aria-keyshortcuts="Escape">PUT DOWN</button>
+</div>
 <dialog id="terminal" aria-labelledby="terminalTitle">
 <header id="terminalTitle">ANNEX  /  TRIAGE &nbsp; + &nbsp; NODE 01</header>
 <pre>INTAKE OS   v.1.04      LOCAL ONLY

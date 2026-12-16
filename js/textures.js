@@ -133,5 +133,42 @@
     mesh.setVerticesData(B.VertexBuffer.UVKind,uv);
   }
 
-  window.TEX={faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
+  // Unrolled 1.6 m section of vulcanized jacket. The longitudinal tooling
+  // ridges, worn tape and service stencil follow the sweep through bends.
+  function cableJacket(scene){
+    const tex=new B.DynamicTexture("West feed jacket",{width:256,height:128},
+      scene,false,B.Texture.NEAREST_SAMPLINGMODE);
+    tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    const c=tex.getContext(),r=rng(2066);
+    function mark(color,x,y,w,h){
+      c.fillStyle=color;
+      c.fillRect(x,y,w,h);
+    }
+    mark("#454444",0,0,256,128);
+    for(let y=0;y<128;y++){
+      mark(r()<.5?"#19191444":"#8e9caf27",0,y,256,1);
+      for(let j=0;j<7;j++)mark(r()<.5?"#14161955":"#9eadae38",r()*256,y,2+r()*32,1);
+    }
+    for(let y=0;y<128;y+=32){
+      mark("#1c1e22",0,y,256,2);
+      mark("#808585",0,y+2,256,1);
+    }
+    for(const x of [19,25]){
+      mark("#a17d43",x,0,4,128);
+      mark("#cea762",x,0,1,128);
+    }
+    for(let x=178;x<205;x+=6){
+      mark("#232326",x,0,6,128);
+      mark("#585759",x,0,2,128);
+      mark("#111518",x+5,0,1,128);
+    }
+    c.font="bold 10px monospace";
+    c.fillStyle="#b9ae8d";
+    for(let y=20;y<128;y+=64)c.fillText("06  /  CU   600 V",46,y);
+    for(let i=0;i<2300;i++)mark(r()<.6?"#1d181650":"#cfcec12c",r()*256,r()*128,1+r()*3,1);
+    tex.update(false);
+    return tex;
+  }
+
+  window.TEX={cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
 })();

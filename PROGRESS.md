@@ -1,6 +1,14 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Exterior opening
+## Current build · Material Continuity
+
+East turns a digital copy on MO–06 into a physical main door key. During the 16-second cycle the view moves from the optical bridge and registration wheel to the CRT, then follows the induction heads and tray. The Series 4 Blender assembly includes its own screen. Key A-381 retains its original chip, visible on the scan and the ceramic face. The slip, CRT and interaction tickets use “main door key” for the entry interlock.
+
+Examine the key and keep it or leave it in the cradle. With both items in Key Items, use N or the item switch to alternate between them. Installation removes the key from inventory. It seats in the socket beside the seam, turns and travels with the right concrete leaf. The cartridge stays available in triage. The steel shutter overlay, remote release and security feed are gone.
+
+The walkthrough exercises cancelled collection, reinspection, installation and entry. See [East sequence](EAST_PUZZLE_CONCEPTS.md).
+
+## Earlier build · Exterior opening
 
 The default walk ends inside a closed airlock. Only the approach GLB streams over HTTP. The shared entry floor remains active, while the lobby, inner doors, relay panels, room lighting and story triggers are inactive. The old hospital short and full game remain accessible with `?hospital` and `?archive`.
 

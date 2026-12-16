@@ -25,6 +25,7 @@ async function build(g){
   SOUND.enter(g.room);
   film(g);
   printPass(g);
+  g.keyItems=new Set();
   g.online=0;
   g.feedTime=g.syncTime=Infinity;
   g.outdoor={...outdoorLighting};
@@ -57,13 +58,14 @@ function drawSubtitle(){
 function tick(g,dt,present=true){
   if(BOOT.waiting)return;
   g.time+=dt;
-  if(!g.transition&&!g.terminal){
+  if(!g.transition&&!g.terminal&&!g.inspecting&&!g.playback){
     turn(g,dt);
     follow(g,dt);
     walk(g,dt);
   }
   follow(g,0);
   accessStep(g,dt);
+  g.updateReader(g.time-g.syncTime);
   SOUND.tick(g.player.position,0,g.yaw,g.id==="exterior"&&g.online ? .72 : 0);
   if(present){
     if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));

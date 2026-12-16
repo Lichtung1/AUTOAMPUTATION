@@ -24,7 +24,9 @@ async function buildDistrict(g){
   const road=new B.VertexData(), plaza=new B.VertexData(), steps=new B.VertexData();
   const pavement=new Map([[road,[]],[plaza,[]],[steps,[]]]);
   const casing=new B.VertexData();
-  const batches={casing,near,far,snow,iron,recess,lamp,road,plaza,steps};
+  const signal=new B.VertexData(),rubber=new B.VertexData();
+  const grate=new B.VertexData();
+  const batches={shade:new B.VertexData(),grate,signal,rubber,casing,near,far,snow,iron,recess,lamp,road,plaza,steps};
   const tiers=["bottom","top"].map(name=>({
     name,fixtures:[],
     lens:batches[name+"Lens"]=new B.VertexData(),
@@ -43,6 +45,7 @@ async function buildDistrict(g){
     // the shared diagonal so both triangles retain their true edge lengths.
     const {u,v}=frame??TEX.faceAxes(n), start=batch.positions.length/3;
     const shade=tone*(n.y<-.5?.58:1);
+    const scale=batch===grate ? 1.35 : TEX.formwork;
     for(const p of points){
       let mapped=p;
       if(points.length===4&&p===points[3]){
@@ -55,7 +58,7 @@ async function buildDistrict(g){
       }
       batch.positions.push(p.x,p.y,p.z);
       batch.normals.push(n.x,n.y,n.z);
-      batch.uvs.push((V.Dot(mapped,u)+offset)/TEX.formwork,-V.Dot(mapped,v)/TEX.formwork);
+      batch.uvs.push((V.Dot(mapped,u)+offset)/scale,-V.Dot(mapped,v)/scale);
       batch.colors.push(shade,shade,shade,1);
     }
     // Babylon uses clockwise front faces in the left-handed court.
@@ -180,10 +183,143 @@ async function buildDistrict(g){
   block(-39,39,6,12,-2,11);
   block(-39,39,-58,-54,-2,34);
 
+  // The equipment trenches lead under the walls to three drain boxes.
+  // Only the paving is cut. The original walk supports span the openings.
+  const delays=[],runs=[],atlasWidth=256,grade=-.48,drainZ=-25.65;
+  // UV1 wraps the rubber. UV2 samples distance along the shared pulse.
+  signal.uvs2=[];
+  function cableFace(points,tone,slot,u,U,v,V){
+    face(points,tone);
+    batch.uvs.splice(batch.uvs.length-8,8,u,v,U,v,U,V,u,V);
+    if(batch===signal)for(let k=0;k<4;k++)batch.uvs2.push((slot+.5)/atlasWidth,.5);
+  }
+  for(const start of [-20.6,15]){
+    for(let i=0;i<28;i++){
+      const slot=delays.push(start+20.6+(i+.5)*.2)-1;
+      for(const u of [-.09,-.03,.03,.09]){
+        function jacket(k,j){
+          const a=j*Math.PI/5;
+          return new V(start+.2*k,-.389+.027*Math.sin(a),-24.9+u+.027*Math.cos(a));
+        }
+        for(let j=0;j<5;j++){
+          batch=Math.abs(u)<.05&&j>0&&j<4?signal:rubber;
+          cableFace([jacket(i,j),jacket(i+1,j),jacket(i+1,j+1),jacket(i,j+1)],1,slot,i/8,(i+1)/8,j/10,(j+1)/10);
+        }
+      }
+    }
+  }
+  const span=11.6;
+  for(const x of [-span,0,span]){
+    const z=drainZ;
+    runs.push([x-.84,x+.84,z-.59,z+.59,grade]);
+    batch=recess;
+    block(x-.84,x+.84,z-.59,z+.59,grade-.21,grade-.15,.18);
+    batch=grate;
+    for(const s of [-1,1]){
+      const edge=z+s*.54;
+      block(x-.84,x+.84,edge-.05,edge+.05,grade-.15,grade,.67);
+      const end=x+s*.79;
+      block(end-.05,end+.05,z-.49,z+.49,grade-.15,grade,.7);
+      for(const t of [-1,1]){
+        batch=iron;
+        const stud=x+t*.74;
+        block(stud-.04,stud+.04,edge-.031,edge+.031,grade,grade+.009);
+        batch=grate;
+      }
+    }
+    // Heavy bearing bars and two recessed cross rails. Leave the end
+    // bays open where the harness curls up from below the cover.
+    for(const t of [-.31,.31])block(x-.74,x+.74,z+t-.02,z+t+.02,grade-.1,grade-.056,.52);
+    for(let i=-7;i<=7;i++){
+      if(Math.abs(i)>4&&Math.abs(x+i*.1)<span)continue;
+      const d=x+i*.1;
+      block(d-.021,d+.021,z-.49,z+.49,grade-.056,grade,i%4 ? .95 : 1.3);
+    }
+  }
+
+  // Each run rises through two slots, settles under its own weight and
+  // fans out between crimped ferrules. Keep all strands in the same batches.
+  for(const left of [-span,0]){
+    const count=88;
+    const centers=[];
+    for(let i=0;i<=count;i++){
+      const t=i/count,x=left+.56+(span-1.12)*t;
+      const sway=Math.sin(Math.PI*t)*(.36*Math.sin(t*7+left)+.16*Math.sin(t*13));
+      centers.push(new V(x,grade,drainZ+sway));
+    }
+    const slots=centers.slice(1).map(p=>delays.push(20.6+p.x)-1);
+    for(let strand=-2;strand<=2;strand++){
+      const radius=[.081,.064,.046][Math.abs(strand)];
+      // Ease the bundle into the drain instead of folding a horizontal
+      // section through a right angle. Each jacket has its own bend radius.
+      const path=centers.map((p,i)=>{
+        const t=i/count,d=Math.min(i,count-i),loose=Math.sin(t*Math.PI)**2;
+        const offset=strand*(.148+loose*(.048+.035*Math.sin(11*t+left)));
+        const slack=.038*Math.sin(12*t+strand*1.4)*loose+
+          (strand===-2 ? -.22*loose*Math.sin(t*6+left)**2 : 0);
+        const lift=(.14+.034*strand)*Math.exp(-((d-3.2)**2)/8);
+        const y=grade+radius+lift-.29*Math.exp(-d*d*.44);
+        return new V(p.x,y,p.z+offset+slack);
+      });
+      const length=[.39*strand];
+      const rings=path.map((center,i)=>{
+        if(i)length.push(length[i-1]+V.Distance(center,path[i-1]));
+        const axis=path[Math.min(count,i+1)].subtract(path[Math.max(0,i-1)]).normalize();
+        const across=V.Cross(axis,V.Up()).normalize(),up=V.Cross(across,axis);
+        const band=[8,9,43,44,79,80].includes(i);
+        const r=radius+(band ? .009 : 0);
+        return Array.from({length:12},(_,j)=>{
+          const a=j*Math.PI/6;
+          return center.add(across.scale(r*Math.cos(a))).add(up.scale(r*Math.sin(a)));
+        });
+      });
+      for(let i=0;i<count;i++){
+        const collar=[8,43,79].includes(i);
+        for(let j=0;j<12;j++){
+          const k=(j+1)%12;
+          const points=[rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]];
+          if(collar){
+            batch=strand===0?iron:grate;
+            face(points,.73);
+            continue;
+          }
+          batch=Math.abs(strand)<=1&&j===(strand>0?3:2)?signal:rubber;
+          const tone=[.53,.88,1.12,1,.78,.49,.33,.24,.2,.2,.24,.33][j];
+          cableFace(points,tone,slots[i],length[i]/1.6,length[i+1]/1.6,j/12,(j+1)/12);
+        }
+        if(i<3||i>=count-3)continue;
+        // Narrow contact shade under each jacket, fading out at the edges.
+        batch=batches.shade;
+        function shadow(k,s){
+          const p=path[k];
+          return new V(p.x,grade+.003,p.z+s*radius*1.65);
+        }
+        for(const s of [-1,0]){
+          const first=batch.colors.length;
+          face([shadow(i,s),shadow(i+1,s),shadow(i+1,s+1),shadow(i,s+1)]);
+          for(let k=0;k<4;k++)batch.colors[first+4*k+3]=s+(k>>1)===0 ? .8 : 0;
+        }
+      }
+    }
+  }
+  if(delays.length>atlasWidth)throw Error("Cable atlas overflow");
+  function pave(x,X,z,Z,h,i=0){
+    if(X-x<.001||Z-z<.001)return;
+    for(;i<runs.length;i++){
+      const [l,r,b,t,y]=runs[i];
+      if(y!==h||r<=x||l>=X||t<=z||b>=Z)continue;
+      pave(x,X,z,b,h,i+1);
+      pave(x,X,t,Z,h,i+1);
+      pave(x,l,Math.max(b,z),Math.min(t,Z),h,i+1);
+      pave(r,X,Math.max(b,z),Math.min(t,Z),h,i+1);
+      return;
+    }
+    block(x,X,z,Z,-.88,h,.89);
+  }
   // The crosswalk is two shallow risers above the road. Split the
   // approach into non-overlapping treads so collision follows each finish.
   function tread(w,z,Z,h){
-    block(-w,w,z,Z,-.88,h,.89);
+    pave(-w,w,z,Z,h);
     g.bounds.walk.push([-w,z,-.88,w,Z,h]);
   }
   batch=road;
@@ -209,6 +345,7 @@ async function buildDistrict(g){
     batch=near;
     block(x-.21,x+.21,z-.21,z+.21,grade+.895,grade+1.015);
     g.bounds.solid.push([x-.21,z-.21,-1,x+.21,z+.21,grade+1.015]);
+
     const light=new B.PointLight("Courtyard bollard",new V(x,grade+.845,z),g.scene);
     light.diffuse.set(.68,.88,1);
     light.specular.setAll(0);
@@ -255,8 +392,9 @@ async function buildDistrict(g){
   // Open service portals. The room shell and equipment share courtyard coordinates.
   for(const s of [-1,1]){
     batch=near;
-    block(s>0?13.54:-15,s>0?15:-13.54,-29.86,-24.14,-.96,-.34,.93);
-    g.bounds.walk.push([s>0?13.54:-15,-29.86,-.96,s>0?15:-13.54,-24.14,-.34]);
+    const l=s>0?13.54:-15,r=s>0?15:-13.54;
+    block(l,r,-29.86,-24.14,-.96,-.34,.93);
+    g.bounds.walk.push([l,-29.86,-.96,r,-24.14,-.34]);
   }
 
   // Continuous windpack across the road. The toe extends below grade
@@ -324,6 +462,27 @@ async function buildDistrict(g){
 
   const finish=TEX.districtFinishes(g);
   // Batch the feet and tapered heads separately from their glowing glass.
+  finish.shade=new B.StandardMaterial("Jacket contact",g.scene);
+  finish.shade.disableLighting=true;
+  finish.shade.diffuseColor.setAll(0);
+  finish.shade.specularColor.setAll(0);
+  finish.rubber=new B.StandardMaterial("Cable jackets",g.scene);
+  finish.signal=new B.StandardMaterial("Feed insulation",g.scene);
+  const jacket=TEX.cableJacket(g.scene);
+  for(const mat of [finish.rubber,finish.signal]){
+    mat.diffuseTexture=jacket;
+    mat.diffuseColor.set(.72,.76,.82);
+    mat.emissiveColor.set(.43,.46,.51);
+    mat.specularColor.set(.08,.085,.095);
+    mat.customShaderNameResolve=finish.near.customShaderNameResolve;
+  }
+  const atlas=finish.signal.emissiveTexture=new B.DynamicTexture("Tungsten feed",
+    {width:atlasWidth,height:1},g.scene,false,B.Texture.NEAREST_SAMPLINGMODE);
+  atlas.coordinatesIndex=1;
+  atlas.level=2.55;
+  atlas.getContext().fillRect(0,0,atlasWidth,1);
+  atlas.update(false);
+  g.circulation=circulation(g,delays,atlas);
   finish.casing=new B.StandardMaterial("Floodlight enamel",g.scene);
   finish.casing.diffuseColor.set(.09,.11,.14);
   finish.casing.specularColor.setAll(0);
@@ -406,6 +565,7 @@ async function buildDistrict(g){
     uplight(11.42,.73,-18.335,.79,true);
     uplight(9.99,5.81,-14.785,.27,true);
   }
+  let grateMesh;
   for(const [name,data] of Object.entries(batches)){
     const mesh=new B.Mesh("approach_district_"+name,g.scene);
     const dynamic=moving.get(data);
@@ -415,7 +575,7 @@ async function buildDistrict(g){
       dynamic.positions=data.positions.slice();
       dynamic.normals=data.normals.slice();
     }
-    if(tiers.some(tier=>tier.haze===data))mesh.hasVertexAlpha=true;
+    if(data===batches.shade||tiers.some(tier=>tier.haze===data))mesh.hasVertexAlpha=true;
     if(pavement.has(data)){
       // Budget nearby posts alongside the three general outdoor lights.
       const lights=pavement.get(data);
@@ -423,7 +583,8 @@ async function buildDistrict(g){
       mesh.material.customShaderNameResolve=finish.near.customShaderNameResolve;
       mesh.material.maxSimultaneousLights=3+lights.length;
       for(const light of lights)light.includedOnlyMeshes=[mesh];
-    }else mesh.material=finish[name];
+    }else if(data===grate)grateMesh=mesh;
+    else mesh.material=finish[name];
     mesh.layerMask=1;
     mesh.isPickable=false;
     mesh.freezeWorldMatrix();
@@ -504,8 +665,13 @@ async function buildDistrict(g){
   };
   g.annexes=[];
   for(const side of [-1,1]){
-    const monitor=await loadCourtModel(side<0?"models/crt_monitor.glb":"models/crt_telemetry.glb",g.scene);
+    const monitor=side<0?await loadCourtModel("models/crt_monitor.glb",g.scene):null;
     const bay=await loadCourtModel(side>0?"models/east_room.glb":"models/west_room.glb",g.scene);
-    g.annexes.push(buildAnnex(g,side,finish.near,monitor,bay));
+    g.annexes.push(await buildAnnex(g,side,finish.near,monitor,bay));
   }
+  // Compensate for the missing pendant and bay fill in the open court.
+  const zinc=g.annexes[0].zinc;
+  const lid=grateMesh.material=zinc.clone("Courtyard zinc",false);
+  lid.customShaderNameResolve=zinc.customShaderNameResolve;
+  lid.emissiveColor.set(.45,.46,.48);
 }

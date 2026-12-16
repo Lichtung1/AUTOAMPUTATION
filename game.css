@@ -1,5 +1,8 @@
+@font-face{font-family:Service;src:url("fonts/FiraSansCondensed-Medium.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Service Narrow";src:url("fonts/FiraSansCompressed-SemiBold.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Service Mono";src:url("fonts/FiraMono-Medium.otf") format("opentype");font-display:swap}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#05080b;color:#e7e5dc;overflow:hidden;font:13px system-ui,sans-serif;--right:max(env(safe-area-inset-right),16px)}
+body{margin:0;background:#05080b;color:#e7e5dc;overflow:hidden;font:15px "Service",sans-serif;--right:max(env(safe-area-inset-right),16px)}
 #world,#fade,#rotate,#load{position:fixed;inset:0;width:100%;height:100%}
 #fade{background:#05080b;opacity:0;transition:opacity .16s;pointer-events:none}
 #rotate{display:grid;place-content:center;background:#0b1014;letter-spacing:2px}
@@ -9,13 +12,12 @@ body{margin:0;background:#05080b;color:#e7e5dc;overflow:hidden;font:13px system-
 .pad,#stick{display:grid;place-items:center;border:1px solid #efece466;border-radius:50%;width:94px;height:94px;pointer-events:none}
 .pad{visibility:hidden}.held .pad{visibility:visible}
 #stick{width:21px;height:21px;background:#ddd9cb77}
-#guide,#debug{position:fixed;pointer-events:none;font:11px monospace;letter-spacing:1px;text-shadow:0 1px 2px #000,0 0 6px #08090a}
+#guide,#debug{position:fixed;pointer-events:none;font:11px "Service Mono",monospace;letter-spacing:1px;text-shadow:0 1px 2px #000,0 0 6px #08090a}
 #guide{bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
 #guide span{margin:0 8px}
 #debug{top:5px;left:16px}
-button{position:fixed;right:var(--right);border:0;background:none;color:inherit;padding:14px;min-height:44px;font:12px monospace;cursor:pointer;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #08090a}
+button{position:fixed;right:var(--right);border:0;background:none;color:inherit;padding:14px;min-height:44px;font:15px Service,sans-serif;cursor:pointer;letter-spacing:1px;text-shadow:0 1px 3px #000,0 0 6px #08090a}
 #sound{top:2px;opacity:.75}
-#use{bottom:max(12vh,env(safe-area-inset-bottom));background:#142028a8;border-bottom:1px solid #e9e1cc9c;padding-inline:23px}
 @media(prefers-reduced-motion:reduce){#fade{transition:none}}
 
 .card{
@@ -23,12 +25,12 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
   background:radial-gradient(ellipse at 44% 51%,#101719,#080c0e 70%);
   color:#dad8cb;text-align:center;
 }
-.card small{font:10px monospace;letter-spacing:.45em;padding-left:.45em;color:#8e9b99}
+.card small{font:10px "Service Mono",monospace;letter-spacing:.45em;padding-left:.45em;color:#8e9b99}
 .card h1,.card h2{
-  font:400 clamp(16px,min(4vw,8vh),48px)/1.3 ui-monospace,monospace;
+  font:400 clamp(16px,min(4vw,8vh),48px)/1.3 "Service Mono",monospace;
   letter-spacing:.17em;padding-left:.17em;margin:4vh 0 0;
 }
-.card button{position:static;padding:1em 1.5em;font:12px monospace;color:#afbab6}
+.card button{position:static;padding:1em 1.5em;font:12px "Service Mono",monospace;color:#afbab6}
 .card button:focus-visible{outline:1px solid #798583}
 #begin,.card nav,#load span{position:absolute;bottom:10%;right:auto}
 #load span,#load.failed #begin,#load.failed .track{display:none}
@@ -49,7 +51,7 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 #fragment{
   position:fixed;top:max(7vh,env(safe-area-inset-top));left:50%;
   width:max-content;max-width:77vw;transform:translateX(-50%);
-  font:clamp(11px,1.55vw,16px)/1.55 ui-monospace,monospace;
+  font:clamp(11px,1.55vw,16px)/1.55 "Service Mono",monospace;
   background:#03070ae6;border-left:2px solid #af3629;padding:.44em .85em;color:#ccd8d5;text-align:left;letter-spacing:.07em;white-space:pre-wrap;
   pointer-events:none;text-shadow:0 1px 2px #04070b,0 0 7px #000;
   opacity:0;
@@ -70,7 +72,7 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
 #settings{
   position:fixed;right:var(--right);top:3vh;max-height:94vh;overflow:auto;
   width:min(92vw,390px);background:#0a1416f5;border:1px solid #526865;
-  padding:0 18px 12px;font:12px ui-monospace,monospace;color:#dedac9;z-index:3
+  padding:0 18px 12px;font:12px "Service Mono",monospace;color:#dedac9;z-index:3
 }
 #settings header,#settings label{display:flex;align-items:center;justify-content:space-between;min-height:37px}
 #settings header{letter-spacing:.12em;color:#91c5b8;border-bottom:1px solid #354748;margin-bottom:6px}
@@ -87,7 +89,7 @@ button{position:fixed;right:var(--right);border:0;background:none;color:inherit;
   #settings header{grid-column:1/-1}
   #settings input[type=range]{width:35%}
 }
-#operate{position:fixed;right:auto;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:14px 19px;color:#cdffdf;background:#081913ed;border:1px solid #87b599;font:14px monospace;white-space:nowrap}
+#operate{position:fixed;right:auto;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:14px 19px;color:#cdffdf;background:#081913ed;border:1px solid #87b599;font:14px "Service Mono",monospace;white-space:nowrap}
 #operate:disabled{pointer-events:none;border-color:transparent;color:#d9dddd;background:#071010bc;font-size:12px}
 #presets{display:flex;gap:5px;align-items:center;justify-content:flex-end}
 #presets button{padding:6px 9px;border:1px solid #465957;min-height:34px}
@@ -108,7 +110,7 @@ body::after{
   0%,100%{opacity:0}
   26%,68%{opacity:1}
 }
-#intro h1{margin:0;font:900 6vw/1 monospace}
+#intro h1{margin:0;font:900 6vw/1 "Service Mono",monospace}
 #intro h1 canvas{display:block;width:min(80vw,148vh);height:min(4.8vw,8.9vh);margin:auto;image-rendering:pixelated}
 #intro p{margin:min(1vw,2vh) 0 0}
 #intro p canvas{display:block;width:min(52vw,98vh);height:auto;margin:auto;image-rendering:pixelated}
@@ -121,7 +123,7 @@ body::after{
   top:68vh;bottom:auto;left:50%;transform:translateX(-50%);
   visibility:hidden;opacity:0;transition:opacity .4s .18s;
   white-space:nowrap;color:#f1f5fb;letter-spacing:.22em;
-  font:normal clamp(11px,1.4vw,20px)/1.4 "Courier New",monospace;
+  font:normal clamp(11px,1.4vw,20px)/1.4 "Service Narrow",sans-serif;
 }
 #load.ready:not(.done) #begin{visibility:visible;opacity:1}
 #load.done #begin{visibility:inherit;opacity:0;transition:opacity .25s ease-out}
@@ -142,9 +144,50 @@ body::after{
 #lightSliders button:hover,#lightSliders button:focus-visible{background:#243c3c}
 #lightActions{position:sticky;bottom:0;background:#0a1416;flex-wrap:wrap;padding:6px 0}
 #settings #lightActions button{border:1px solid #526865;background:#142028;color:#b0daca;padding:8px 10px}
-#use{font:bold 13px monospace;letter-spacing:.1em;color:#c6f4ed;background:#071517eb;border:1px solid #60918f;border-left:4px solid #ace2d9}
-#terminal{background:repeating-linear-gradient(#071517 0 2px,#061113 2px 4px);color:#aae4da;border:1px solid #699f9a;padding:1em 1.4em;font:clamp(10px,min(2.3vw,3.6vh),17px)/1.35 monospace;box-shadow:inset 0 0 3em #000;text-shadow:0 0 6px #77e6c55c;touch-action:pan-y}
+#terminal{background:repeating-linear-gradient(#071517 0 2px,#061113 2px 4px);color:#aae4da;border:1px solid #699f9a;padding:1em 1.4em;font:clamp(10px,min(2.3vw,3.6vh),17px)/1.35 "Service Mono",monospace;box-shadow:inset 0 0 3em #000;text-shadow:0 0 6px #77e6c55c;touch-action:pan-y}
 #terminal::backdrop{background:#01070ad9}
 #terminal header{color:#081514;background:#aae4da;padding:.25em .45em;font-weight:bold}
 #terminal pre{font:inherit;touch-action:pan-y}
 #disconnect{position:static;border:1px solid #639792;min-height:32px;padding:.5em;font:inherit}
+
+#inspectMO,#mediaView button{font:17px "Service Narrow",sans-serif;letter-spacing:.08em;color:#e2dfcf;background:#11191aed;border:1px solid #858b7d}
+#inspectMO{top:max(6px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:auto;
+ background:#071315bd;border:0;border-left:3px solid #c9a56b;font-size:14px}
+#mediaView{position:fixed;inset:0;z-index:3;cursor:grab;background:radial-gradient(ellipse,transparent 42%,#04080b7a)}
+#mediaView:active{cursor:grabbing}
+#mediaView button{bottom:max(3vh,env(safe-area-inset-bottom));min-width:92px}
+#mediaView #flipMO{right:auto;left:var(--right)}
+#rotateHint{position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);font:11px "Service Mono",monospace;letter-spacing:.15em;color:#cdd4cc;text-shadow:1px 1px 2px #000;pointer-events:none}
+
+#itemCard{position:fixed;left:max(3vw,env(safe-area-inset-left));top:11vh;display:grid;gap:5px;
+ width:min(22vw,190px);padding:12px;background:#081112eb;border-top:2px solid #bfaa79;
+ color:#cbdbd6;font:clamp(12px,1.8vw,17px) Service,sans-serif;pointer-events:none}
+#itemCard small{color:#d4bd91;letter-spacing:.1em}
+#itemCard strong{font:2em "Service Narrow",sans-serif;letter-spacing:.04em}
+#itemStatus{border-top:1px solid #425255;padding-top:7px;color:#adbcb5}
+#mediaView #keepMO{bottom:calc(max(3vh,env(safe-area-inset-bottom)) + 54px);background:#e2d2a9;color:#202626;text-shadow:none;border-color:#d5b675}
+#mediaView #dockMO,#mediaView #keepMO{width:min(22vw,160px)}
+@media(max-aspect-ratio: 3/2){#itemCard{padding:6px;width:18vw}#mediaView button{min-width:68px;font-size:11px;padding:6px}}
+
+/* Printed service ticket. Keep the entire label tappable, including the tab. */
+#use{
+  bottom:max(9vh,env(safe-area-inset-bottom));max-width:56vw;
+  padding:9px 24px 9px 12px;background:#e2dfca;color:#192324;
+  font:clamp(16px,2.1vw,21px)/1.13 "Service Narrow",sans-serif;
+  letter-spacing:.038em;text-align:left;text-shadow:none;
+  border-left:5px solid #c78c42;box-shadow:0 3px 9px #0009
+}
+#use:not([hidden]){display:flex;align-items:center;gap:12px}
+#use::after{
+  content:"";position:absolute;right:7px;top:8px;bottom:8px;width:6px;
+  background:repeating-linear-gradient(#424e49 0 2px,transparent 2px 5px)
+}
+#use::before{
+  content:attr(data-key);padding:5px 8px;background:#243031;color:#eee8d2;
+  font:14px "Service Mono",monospace;letter-spacing:0
+}
+#use[data-key=""]{background:#131d1ef2;color:#ede6d1;padding-left:16px}
+#use[data-key=""]::before{display:none}
+#use[data-key=""]::after{background:#c79b60}
+#use:active{transform:translateY(1px)}
+#mediaView #nextItem{top:10vh;bottom:auto}

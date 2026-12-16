@@ -14,7 +14,9 @@ for f in sorted(os.listdir(os.path.join(R, "textures"))) if os.path.isdir(os.pat
     if f.endswith((".jpg", ".png")) and f.rsplit("_",1)[0] in finishes:
         mime = "image/jpeg" if f.endswith(".jpg") else "image/png"
         out["textures"][os.path.splitext(f)[0]] = f"data:{mime};base64," + base64.b64encode(open(os.path.join(R, "textures", f), "rb").read()).decode()
-for path in [*parts, "models/crt_monitor.glb", "models/crt_telemetry.glb", "models/west_room.glb", "models/east_room.glb"]:
+props = ["models/props/prop_"+name+".glb" for name in (
+    "battery_bank", "lockout_cabinet", "filing_cabinet", "operator_chair", "continuity")]
+for path in [*parts, *props, "models/crt_monitor.glb", "models/crt_telemetry.glb", "models/west_room.glb", "models/east_room.glb"]:
     with open(os.path.join(R,path),"rb") as source:
         out["models"][path]=base64.b64encode(source.read()).decode()
 out["data"] = {}

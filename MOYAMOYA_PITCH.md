@@ -33,24 +33,31 @@ If you stop, it takes one extra step.
 
 ### 1:30–3:00 · Weakness, confusion
 
-The **East Telemetry Booth** is barely big enough for one person. Get close to the glass and a white line starts drawing on the CRT. It’s the walk you just took, each footfall a peak, the hesitation at the lever a gap.
+The **East Telemetry Booth** was built around a machine. Two induction heads hang apart on rails. Through smoked glass you can see the back wall of an empty chamber.
 
-The trace folds back over itself on each pass. Fine branches accumulate into a pale puff of smoke. A few straight copper lines appear beneath it, carrying the same pulses by shorter routes. The only text is a little equipment legend.
+On the desk, a yellow note stuck to a magneto-optical cartridge. *Read the back first.* The drawing on the reverse shows a stubby metal cylinder with one lug set off centre. You keep the disc.
+
+The reader takes MO–06. The overhead dims. A radiograph on the tube moves through the cylinder one slice at a time. Above it the heads draw together, taking up the slack in their cables. For a moment you lose sight of the cradle.
+
+When the heads draw apart, the cylinder is sitting there. It casts a shadow. You pick it up and turn it over. The lug catches the light.
 
 ~~~
-LOOP 06       RETURN
-255 / 256
+RECORD          PRESENT
+MATERIAL        PRESENT
+VARIANCE        0.000
 ~~~
-
-Behind you the doors part. The air inside sounds warm.
 
 On the way across the courtyard, the relay gets the timing exactly right. Your boots are quieter now. That little click you know so well is coming from somewhere ahead.
+
+An empty socket beside the seam in the concrete has the same offset notch. The interlock seats with a quarter turn. The doors part.
+
+[Material Continuity](EAST_PUZZLE_CONCEPTS.md) covers the machine, handling sequence and later patient readout.
 
 ### 3:00–4:30 · Numbness
 
 Inside, one low admissions hall opens onto one very tall room. Wood-grain laminate, brown terrazzo, the pale rectangle where a public clock used to hang. A galvanized cable tray punches straight through the old cashier’s window. Eighteen years of public service and one very efficient afternoon with a concrete saw.
 
-At the far end, **a wall of 256 amber lamps** in a sixteen-by-sixteen steel exchange. One dark socket. Copper rises from the banks in heavy branching runs. From the doorway the whole assembly makes the same shape you saw on the CRT.
+At the far end, **a wall of 256 amber lamps** in a sixteen-by-sixteen steel exchange. One dark socket. Copper rises from the banks in heavy branching runs. From the doorway the whole assembly makes the same branching shape as the copper above the induction heads.
 
 There’s an ordinary strip of ribbed rubber flooring leading up to it, worn pale down the centre by all the people who walked here before you.
 
@@ -58,7 +65,9 @@ Halfway along, your footsteps disappear from beneath you. They’re moving up th
 
 At the end of the mat the view comes to rest. You let go of forward. The walk keeps going. Heel, drag, click. It travels through the copper, high above your head, following the exact rhythm of your approach. Even the pause you made at the lever is in there.
 
-The last lamp comes on.
+The last lamp comes on. An intake tube repeats the familiar record from East. This time the subject is a patient. The record is present, the material absent. Variance is still zero.
+
+`REINSTATEMENT NOT REQUIRED`
 
 ### 4:30–5:00 · We are
 
@@ -81,13 +90,13 @@ Cut to black on the last word. Let the song play out. Leave a small replay contr
 
 ### 1. Walk the route once with the sound off
 
-Take three screenshots at player eye height. Use the road, the West lever immediately after operating it, and the East booth looking back toward the steps. Shrink each until the texture detail disappears.
+Take three screenshots at player eye height. Use the road, the West lever immediately after operating it, and the East reader looking into the chamber. Shrink each until the texture detail disappears.
 
 | View | What should read first | Smallest change to try if it fails |
 |---|---|---|
 | Road | The hospital dominates the skyline. West has the closest reachable light. | Let the underside of the entrance canopy fall into shadow. Catch one edge of the West lever housing with dirty amber light. |
 | West | The booth becomes the next point of interest once power comes on. | Light the wired glass from within. If the booth is behind the player, let its light catch a snowbank visible from the lever. |
-| East | The opening between the slabs is visible across the snow. | Put a narrow strip of warm spill across the top step when the slabs part. Keep the lower steps legible. |
+| East | The interlock breaks the light passing through the cradle. | Move the desk clear of the sightline and rake the light across the lug. |
 
 Change one light at a time and repeat the screenshots. Preserve the deep shadows between destinations. Check that a player who goes East first can see where the supply comes from.
 
@@ -95,7 +104,7 @@ Change one light at a time and repeat the screenshots. Preserve the deep shadows
 
 For the first experiment, reuse a boot sound and a relay click. After West powers up, let the first few footfalls trigger a quiet answer from the transformer. When the player stops after at least three steps, play one more click at their previous walking interval. Let the West pilot lamp dip with it. Do it once.
 
-Keep the click fixed at the visible cabinet. Try stopping close to West, halfway across, and at the booth. Cancel the pending click if walking resumes. If the player never stops, let the booth trace carry the idea instead.
+Keep the click fixed at the visible cabinet. Try stopping close to West, halfway across, and at the booth. Cancel the pending click if walking resumes. If the player never stops, let the exchange repeat their rhythm later.
 
 Play it once with the lamp cue and once without. Keep the version that makes someone turn back toward the machine. If they think a person is following them, bring the click closer to the cabinet’s electrical tone and lose the boot attack.
 
@@ -111,7 +120,7 @@ Use the same small stamped `06` plate on the West cabinet and the frame beneath 
 
 ### 5. End the pass with a blind walk
 
-Give someone the controls without explaining the route. Watch where they look after the lever, whether they stop on the crossing, and how quickly they notice the open entrance. Afterwards ask, “What changed when you turned the power on?” Their answer tells you which cue survived.
+Give someone the controls without explaining the route. Watch where they look after the lever, whether they stop on the crossing, and where they take the manufactured part. Afterwards ask, “What changed when you turned the power on?” Their answer tells you which cue survived.
 
 - [ ] The next destination reads from each decision point, including with sound muted.
 - [ ] A direct run and an East-first run both reach the threshold without a waypoint.
@@ -129,10 +138,10 @@ I’d keep the possibility that you were the last human alive in the empty road 
 ## What’s worth building for the web
 
 - **One route.** Keep the road, West lever, East booth and entrance. Add a short hall and one room visible from its end. The player already knows how to finish the piece by the time they take their first step.
-- **One recording trick.** Keep a few seconds of footstep timings in memory, including a pause. Play them through a second sound source. Crossfade from boots to relay to percussion. The same timings drive the CRT and the lamps. No microphone or saved player data.
+- **One recording trick.** Keep a few seconds of footstep timings in memory, including a pause. Play them through a second sound source. Crossfade from boots to relay to percussion. The same timings drive the exchange lamps. No microphone or saved player data.
 - **One musical handoff.** Let the exterior loop while the player explores. Crossing the last stretch of mat cues a fixed closing passage on the next downbeat. Keep the player’s rhythm audible over it before it dissolves into the track. The five-minute timing is a target, never a deadline.
 - **One expensive-looking image.** Repeat a low-poly switch panel across the wall. Use a single animated lamp texture, deep concrete reveals and a few thick copper runs catching the light. Save the strongest contrast in the whole piece for the instant the last lamp joins the others.
-- **One simple input scheme.** Click or tap to start sound. Walk, look, operate the lever. Let proximity wake the booth. Keep looking responsive through the ending. The sound is what runs away from you.
+- **One simple input scheme.** Click or tap to start sound. Walk, look, operate the lever, examine and use key items. Keep looking responsive through the ending. The sound is what runs away from you.
 
 ## The bit I’d test before building the hospital
 
@@ -165,6 +174,7 @@ Ship a static site. The browser handles movement, rendering, sequencing and mixi
 | Start and restart | `index.html`, `game.css`, `js/loader.js` | Start sound from a deliberate click or tap, show loading progress, offer mute, captions and replay. |
 | Story | `js/main.js` and a small sequence module | Own progression, one-time triggers, pause and reset. Expose the current stage to the other systems. |
 | Movement | `js/player.js`, `js/access.js`, `js/camera.js` | Emit foot contacts, detect the booth and mat, reuse the slabs, keep looking responsive. |
+| Continuity | `js/annex.js`, `js/continuity.js`, `js/access.js` | Coordinate the scan, heads, Key Items and entry socket. |
 | Scene | `js/world.js`, `js/textures.js`, `js/look.js` | Bind named scene objects to the screen, lamps and sound positions. Keep `js/ps1.js` and `js/pixel.js` untouched. |
 | Music | `js/audio.js`, `js/beats.js` | Own the audio clock, loop points, positional sources, mix transitions and ending cue. |
 
@@ -174,7 +184,10 @@ Ship a static site. The browser handles movement, rendering, sequencing and mixi
 |---|---|---|
 | Start | Begin the wind loop and step history. | The road can last indefinitely. |
 | West lever closes | Save the approach rhythm and start the bass loop. | The relay answers steps. The lever stays on. |
-| Powered booth comes into view at close range | Draw the saved walk, then open the slabs. | Finish the trace even if the player leaves. An early visit shows an unpowered screen and a small West supply marking. |
+| Inspect MO–06 | Turn over the disc and keep it. | Allow collection before power. The reader identifies the West supply. |
+| Load MO–06 under power | Run the scan and reinstate the interlock. | Leave the part in the chamber until collected. Return the disc to Key Items. |
+| Collect the interlock | Move it from the cradle to Key Items. | Keep the socket empty and the entrance shut. |
+| Fit the interlock | Seat it in the collar and open the slabs. | The installed part stays with its leaf. |
 | Cross the threshold | Muffle the wind and bring up the room tone. | Blend the wind by position so backing outside sounds natural. |
 | Reach the end of the mat | Commit the saved rhythm to the wall and queue the outro once. | Let the player walk back. The sound stays in the wall and the ending continues. |
 | Last vocal cue | Fade to black and reveal replay. | Let the record finish unless the player restarts. |
@@ -194,7 +207,7 @@ cue     = { startAudioTime, phrase, destination }
 Choose roughly six seconds with a recognizable pause when available. Shorten gaps longer than two seconds for the closing phrase. If the player walked straight through, preserve the exact cadence and alternating scrape. With very few steps, repeat the available pair. Never delay the ending waiting for a perfect recording.
 
 - **Sound** schedules each sample at the cue start plus its offset. Preserve the first repetition exactly. Bring the percussion stem underneath the second repetition.
-- **CRT** draws the phrase into a 128 × 128 canvas using a fixed seed for branching. Update at about 12 frames per second while visible. Reuse the texture and keep point filtering.
+- **Intake** repeats the phrase through the admission lamps as the footsteps fade. The East CRT follows the induction heads independently.
 - **Wall** reads elapsed cue time each frame and lights the corresponding bank. Drive all 256 cells with one small emissive texture. Reserve the bottom-right cell for the final contact.
 
 If a frame drops, redraw the current state. Never replay a backlog of lamp flashes or step sounds.

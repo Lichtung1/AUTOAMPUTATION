@@ -1,4 +1,4 @@
-const lockPrompt=$("#use");
+const lockPrompt=$("#use"),touchPrompt=matchMedia("(pointer: coarse)");
 const terminal=$("#terminal");
 $("#disconnect").onclick=()=>terminal.close();
 terminal.onclose=()=>{
@@ -7,13 +7,17 @@ terminal.onclose=()=>{
 };
 
 function interaction(g){
-  if(g.menu||g.transition||g.terminal||BOOT.waiting)return;
+  if(g.menu||g.transition||g.terminal||g.inspecting||BOOT.waiting)return;
   const {x,z}=g.player.position;
   if(g.id==="triage"){
     if(z<2.15&&Math.abs(x)<1.9)return "exit";
     if(z<7&&Math.hypot(x,z-7.2)<2.15)return "terminal";
   }else{
-    if(z>=-15.4&&z<=-8.9&&Math.abs(x)<2.1)return g.online===2?"enter":"locked";
+    if(z>=-15.65&&z<=-8.9&&Math.abs(x)<2.1){
+      if(g.slabGap>=2.3)return "enter";
+      if(g.fitTime!==undefined)return "fitting";
+      return g.keyItems.has("Key06")?"fit":"locked";
+    }
     const side=Math.sign(x),u=-side*(z+27);
     if(side<0){
       const bay=g.annexes[0];
@@ -28,30 +32,43 @@ function interaction(g){
     const dx=19.89-x,dz=u+.21;
     const distance=Math.hypot(dx,dz);
     if(distance>1.95||dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)<.82*distance)return;
+    if(!g.keyItems.has("MO-06"))return "pickup";
     if(g.online===1&&Number.isFinite(g.syncTime))return "syncing";
-    return ["offline","sync","synced"][g.online];
+    if(g.online===2)return g.fitTime!==undefined?"synced":g.keyItems.has("Key06")?"carry":"take";
+    return g.online?"sync":"offline";
   }
 }
 
 function updateStations(g){
   const age=g.time-g.feedTime;
+  if(g.online===1&&g.time-g.syncTime>=cycle.end){
+    g.online=2;
+    SOUND.play("catch");
+  }
+  g.circulation.update();
   g.annexes[0].update(age);
   g.annexes[1].update(g.time-g.syncTime);
-  if(g.online===1&&g.time-g.syncTime>=3.2){
-    g.online=2;
-    SOUND.play("unseal");
-  }
 }
 
 function useEntrance(key){
   const action=interaction(game);
-  if(!action||action==="syncing"||key&&key!=="KeyE")return;
-  if(["locked","powered","offline","synced"].includes(action)){
+  if(!action||action==="syncing"||action==="fitting"||key&&key!=="KeyE")return;
+  if(["locked","powered","offline","synced","carry"].includes(action)){
     SOUND.play("catch");
     return;
   }
   if(["openBay","closeBay","openBooth","closeBooth"].includes(action)){
     game.annexes[action.endsWith("Booth")?1:0].toggle();
+    return;
+  }
+  if(action==="pickup"||action==="take")return game.inspectDisc(action==="take");
+  if(action==="fit"){
+    game.keyItems.delete("Key06");
+    game.fitTime=game.time;
+    game.playback=true;
+    release();
+    game.velocity.setAll(0);
+    SOUND.play("catch");
     return;
   }
   if(action==="feed"||action==="sync"){
@@ -60,6 +77,9 @@ function useEntrance(key){
       game.feedTime=game.time;
     }else{
       game.syncTime=game.time;
+      release();
+      game.velocity.setAll(0);
+      game.playback=true;
     }
     SOUND.play(action);
     return;
@@ -107,8 +127,10 @@ function changeZone(g,inside){
 const prompts={
   openBooth:"[E] OPEN TELEMETRY BOOTH",closeBooth:"[E] CLOSE TELEMETRY BOOTH",
   openBay:"[E] OPEN TRANSFORMER BAY",closeBay:"[E] CLOSE TRANSFORMER BAY",
-  feed:"[E] ENGAGE HV BUS FEED",sync:"[E] SYNC BUS CLOCK",
-  syncing:"BUS CLOCK SYNCING…",powered:"HV BUS FEED ONLINE",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"BUS CLOCK SYNCED",
+  feed:"[E] ENGAGE HV BUS FEED",pickup:"[E] EXAMINE DESK CARTRIDGE",sync:"[E] MAKE MAIN DOOR KEY",
+  take:"[E] TAKE MAIN DOOR KEY FROM TRAY",carry:"FIT KEY AT MAIN ENTRANCE",
+  fit:"[E] FIT MAIN DOOR KEY",fitting:"RELEASING MAIN DOORS…",
+  syncing:"READING MO–06…",powered:"POWER ON  /  CHECK EAST BOOTH",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"MAIN ENTRY UNLOCKED  /  HEAD TO STEPS",
   enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] ACCESS TERMINAL"};
 function accessStep(g){
   const fade=g.transition;
@@ -125,18 +147,18 @@ function accessStep(g){
   const action=interaction(g);
   lockPrompt.hidden=!action;
   if(action){
-    const label=action==="locked"?`[E] MAIN BUNKER DOOR: BUS UNSYNCED — ${g.online}/2 SUBSTATIONS ONLINE`:prompts[action];
-    if(lockPrompt.textContent!==label){
-      lockPrompt.textContent=label;
-    }
+    const label=action==="locked"?`KEY MISSING  /  ${g.online===2?"COLLECT FROM EAST TRAY":g.online?"MAKE KEY IN EAST BOOTH":"POWER ON AT WEST"}`:prompts[action];
+    const key=label.startsWith("[E]")?(touchPrompt.matches?"TAP":"E"):"";
+    const text=label.replace(/^\[E\] /,"");
+    if(lockPrompt.dataset.key!==key)lockPrompt.dataset.key=key;
+    if(lockPrompt.textContent!==text)lockPrompt.textContent=text;
   }
   if(g.id!=="exterior")return;
   updateStations(g);
-  if(g.online!==2)return;
-  const p=g.player.position;
-  if(g.slabStart===undefined&&p.z>=-17.45&&p.z<=-12&&Math.abs(p.x)<5.2){
+  if(g.fitTime===undefined)return;
+  if(g.slabStart===undefined&&g.time-g.fitTime>=1.95){
     g.slabStart=g.time;
-    SOUND.play("latch");
+    SOUND.play("unseal");
   }
   if(g.slabStart!==undefined&&g.slabGap<2.4){
     g.slabGap=2.4*ease((g.time-g.slabStart)/2.5);

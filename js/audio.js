@@ -8,7 +8,7 @@ window.SOUND=(()=>{
     level=.65*value;
     if(master&&!muted)fade(master,level,.04);
   }
-  let muted=false,failed=false,side=1;
+  let muted=false,failed=false;
   const gain=(target,to)=>{
     const g=c.createGain();g.gain.value=target;g.connect(to);return g;
   };
@@ -164,16 +164,18 @@ window.SOUND=(()=>{
   // Retain only the timing of the visitor's first few contacts. Replay
   // that rhythm through the receiver after the clinic is out of sight.
   const contacts=[];
-  function step(kind){
+  function step(kind,{foot,intensity}){
     if(c?.state!=="running"||muted)return;
     const [hz,band,level]=score.feet[kind]??score.feet.stone,t=c.currentTime;
     if(room.capture&&contacts.length<6){
       const prev=contacts.at(-1);
       contacts.push({at:t,interval:prev?Math.max(.26,Math.min(.93,t-prev.at)):0});
     }
-    side=-side;
+    const side=foot==="left"?-1:1;
     strike(hz+side*5,level*.26,t,.16,events);
-    strike(0,level,t+.022,.21,events,band);
+    strike(0,level*intensity,t+.022,.21,events,band);
+    strike(0,level*.17*intensity,t+.064+side*.018,.105+side*.035,events,1100);
+    strike(2180+side*65,level*.038*intensity,t+.035,.035,events);
   }
   function reflection(kind,bearing,distance){
     if(c?.state!=="running"||muted)return;
@@ -225,23 +227,15 @@ window.SOUND=(()=>{
         level.gain.setValueAtTime(.16,t+.76);
         level.gain.exponentialRampToValueAtTime(.001,t+1.22);
         snow.buffer=hiss;snow.connect(level);snow.start(t);
-        // Sample-and-hold a rising, strained vowel with a broken pitch contour.
-        const clip=c.createBuffer(1,Math.floor(c.sampleRate*1.37),c.sampleRate);
-        const wave=clip.getChannelData(0);
-        let phase=0,sample=0;
-        for(let i=0;i<wave.length;i++){
-          const u=i/c.sampleRate;
-          phase+=2*Math.PI*(390+235*Math.sin(3.7*u)+24*Math.sin(99*u))/c.sampleRate;
-          if(i%6===0)sample=Math.round(7*(Math.sin(phase)+.64*Math.sin(2*phase)+.39*Math.sin(5*phase)+.3*Math.random()))/7;
-          const grain=.6+.4*Math.sin(Math.PI*(u%.037)/.037)**2;
-          wave[i]=.16*grain*sample*Math.sin(Math.PI*i/wave.length)**.45;
-        }
-        const voice=c.createBufferSource();
-        voice.buffer=clip;voice.connect(events);voice.start(t+.8);
-        strike(0,.38,t+2,.85,events,1400);
-        strike(49,.34,t+2.04,1.16,events);
-        strike(0,.27,t+2.14,.45,events,240);
-        strike(960,.065,t+3.2,.18,events);
+        // Relay closes under the fading raster hiss.
+        strike(118,.09,t+.8,.18,events);
+        strike(0,.075,t+.84,.08,events,1650);
+        for(let i=0;i<12;i++)strike(0,.034,t+1.04+i*.176,.07,events,1900);
+        strike(77,.15,t+3.2,.39,events);
+        strike(0,.38,t+10.45,.85,events,1400);
+        strike(49,.34,t+10.49,1.16,events);
+        strike(0,.27,t+10.59,.45,events,240);
+        strike(960,.065,t+13.3,.18,events);
       }
       return;
     }

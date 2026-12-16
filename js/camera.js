@@ -7,7 +7,7 @@ function ease(n){
   return t*t*(3-2*t);
 }
 function aim(g,dx,dy){
-  if(BOOT.waiting||g.finale||g.transition||g.terminal)return;
+  if(g.playback||BOOT.waiting||g.finale||g.transition||g.terminal)return;
   if(dy)g.lastTilt=g.time;
   if(dx||dy)g.lookAtTime=g.time;
   g.targetYaw+=dx;
