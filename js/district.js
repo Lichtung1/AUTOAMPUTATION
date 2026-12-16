@@ -191,6 +191,12 @@ async function buildDistrict(g){
   tread(4,-30.6,-30,-.58);
   batch=plaza;
   tread(15,-30,-24,-.48);
+  // Inset West paving strips cross both 35 mm bevels. Keep the tops
+  // 1 cm below the plaza so the overlapping faces never share a plane.
+  for(const [z,Z] of [[-30.3,-29.9],[-24.1,-23.7]]){
+    block(-15.04,-4.4,z,Z,-.84,-.49,.89);
+    g.bounds.walk.push([-15.04,z,-.84,-4.4,Z,-.49]);
+  }
   batch=steps;
   tread(4,-24,-23.4,-.58);
   tread(4,-23.4,-19,-.675);
@@ -221,9 +227,11 @@ async function buildDistrict(g){
       g.bounds.solid.push([x-.07,z-.07,-1,X+.07,Z+.07,h+.21]);
     }
     guard(4,4.65,-37,-30.2,.08);
-    guard(4.65,15,-30.9,-30.2,.08);
+    // West pilasters reach X -14.07. Allow 7 cm for the cap and 5 cm clear.
+    const end=s<0?13.95:15;
+    guard(4.65,end,-30.9,-30.2,.08);
     guard(4,4.65,-23.8,-19,-.14);
-    guard(4.65,15,-23.8,-23.1,-.14);
+    guard(4.65,end,-23.8,-23.1,-.14);
     guard(3.96,4.84,-30.55,-29.71,.32);
     guard(3.96,4.84,-24.29,-23.45,.15);
     guard(3.98,5.12,-19.65,-19,.04);

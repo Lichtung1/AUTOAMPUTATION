@@ -28,11 +28,11 @@ def field(x,y):
     return noise.noise((x,y,1.21),noise_basis='PERLIN_NEW')
 
 def surface(steel):
-    n = 256
+    n = 128 if steel else 256
     pixels = bytearray()
     boards = [rng.uniform(-5,5) for i in range(8)]
-    for y in range(0,1024,4):
-        for x in range(0,1024,4):
+    for y in range(0,1024,1024//n):
+        for x in range(0,1024,1024//n):
             grain = rng.gauss(0,4)
             cloud = field(x/113,y/146)*34 + field(x/23,y/23)*18 + field(x/5,y/5)*11
             drip = max(0,field(x/13,y/237)+.48*field(x/3,y/95)-.12)
@@ -60,6 +60,10 @@ def surface(steel):
                 v+= -45 if edge<5 else 15 if edge<10 else -max(0,28-edge)*.43
                 v+=max(0,field(x/41,y/89)-.23)*39
                 base=(152,161,170)
+            if steel:
+                # Ordered half-step dither keeps the rust palette distinct.
+                bias = ((0,2),(3,1))[(y//8)%2][(x//8)%2] - 1.5
+                v = 8*round((v+bias)/8)
             pixels.extend(max(0,min(255,int(c+v))) for c in base)
     return texture('Oxide' if steel else 'Shutter lines',subprocess.check_output(
         ['convert','-size',f'{n}x{n}','-depth','8','rgb:-','-strip','png24:-'],input=pixels))
@@ -69,6 +73,7 @@ def plate(name,draw):
         '-font','DejaVu-Sans-Bold','-draw',draw,'-resize','256x256','-strip','png24:-']))
 
 stone=texture('Shear',(Path(__file__).resolve().parents[1]/'textures/shear_albedo.png').read_bytes())
+snow=texture('Drift',(Path(__file__).resolve().parents[1]/'textures/drift_albedo.png').read_bytes())
 metal=surface(False)
 enamel=surface(True)
 sign=plate('Danger',"""
@@ -102,29 +107,41 @@ def vec(p):
 
 groups={}
 @lru_cache(None)
-def casting(w,h,d,b):
+def casting(w,h,d,b,projected):
     bm=bmesh.new()
     bmesh.ops.create_cube(bm,size=1)
     bmesh.ops.scale(bm,vec=(w,d,h),verts=list(bm.verts))
     if b:
-        bmesh.ops.bevel(bm,geom=list(bm.edges),offset=b,segments=2,affect='EDGES')
+        bmesh.ops.bevel(bm,geom=list(bm.edges),offset=b,segments=1 if projected else 2,affect='EDGES')
     bm.normal_update()
     faces=[([v.co.copy() for v in f.verts],f.normal.copy()) for f in bm.faces]
     bm.free()
     return faces
 
-def box(mat,x,y,z,w,h,d,b=0,interior=None):
+FORMWORK = 4.0  # js/textures.js TEX.formwork
+UP = Vector((0,0,1))
+
+def concrete_uv(pts,n,origin):
+    # Project in metres onto the finished face, including diagonal chamfers.
+    u = UP.cross(n).normalized() if abs(n.z)<.99 else Vector((1,0,0))
+    v = n.cross(u)
+    return [((p-origin).dot(u)/FORMWORK, -(p-origin).dot(v)/FORMWORK) for p in pts]
+
+def box(mat,x,y,z,w,h,d,b=0,interior=None,align=False):
     center=vec((x,y,z))
-    for pts,n in casting(w,h,d,b):
+    projected=mat in ('Portal','Stone','Slab','PocketDoor','RoofSnow')
+    # Shear has tie centres every metre, half a metre from the panel lines.
+    origin=Vector((x-.5,z-.5,.16)) if align else Vector((-.5,-.5,0))
+    for pts,n in casting(w,h,d,b,projected):
         axis=max(range(3),key=lambda i:abs(n[i]))
         u,v=[(1,2),(0,2),(0,1)][axis]
         finish='Stone' if interior and n.dot(Vector(interior))>.99 else mat
-        if mat=='PocketDoor':
-            uv=[(.5+(p[u]+center[u])/4,.5-(p[v]+center[v]-1.25)/4) for p in pts]
+        if projected:
+            uv=concrete_uv([center+p for p in pts],n,origin)
         elif mat in ('Door','Warning','Meter'):
             uv=[(.5+p[u]/(w,d,h)[u],.5-p[v]/(w,d,h)[v]) for p in pts]
         else:
-            scale=4 if finish in ('Portal','Stone','Slab') else 1.35
+            scale=1.35
             uv=[((p[u]+center[u])/scale,-(p[v]+center[v])/scale) for p in pts]
         groups.setdefault(finish,[]).append(([center+p for p in pts],n,uv))
 
@@ -172,51 +189,55 @@ def gland(x,z):
                 n=(pts[1]-pts[0]).cross(pts[3]-pts[0]).normalized()
                 groups.setdefault(mat,[]).append((pts,n,[(0,0),(.04,0),(.04,.04),(0,.04)]))
 
-# Mirrored portal with straight returns into the original tower opening.
+# Square-edged skins wrap the 190 mm track. Stagger their joints
+# 40 mm above the solid lintel core so no seam crosses the wall.
+for z,inside in [(-.2575,None),(-.0225,(0,1,0))]:
+    for side in (-1,1):
+        box('Portal',side*2.175,1.27,z,2.45,2.54,.045,interior=inside)
+    box('Portal',0,2.52,z,1.9,.04,.045,interior=inside)
+    box('Portal',0,3.14,z,6.8,1.2,.045,interior=inside)
+box('Portal',0,3.12,-.14,6.8,1.24,.19)
+box('Portal',-2.175,1.25,-.14,2.45,2.5,.19)
+box('Portal',3.2,1.25,-.14,.4,2.5,.19)
 for side in (-1,1):
-    # Leave a 190 mm cavity behind the right reveal, capped at x=3.
-    if side>0:
-        box('Portal',1.975,1.85,-.2575,2.05,3.7,.045,.02)
-        box('Portal',1.975,1.85,-.0225,2.05,3.7,.045,.02,interior=(0,1,0))
-        box('Portal',3.2,1.85,-.14,.4,3.7,.28,.03,interior=(0,1,0))
-    else:
-        box('Portal',-2.175,1.85,-.14,2.45,3.7,.28,.03,interior=(0,1,0))
     box('Portal',side*3.64,4.51,1.42,.31,.24,6.24,.03)
     box('Portal',side*5.1,1.18,3.14,3.48,4.12,5.22,.04)
     box('Portal',side*5.12,3.38,3.64,3.54,.38,6.65,.035)
     for x in (3.32,4.95,6.52):
         front=-.53 if x==3.32 else .16
         top=4.13 if x==3.32 else 3.24
-        box('Portal',side*x,(top-.88)/2,front+.43,.46,top+.88,.86,.03)
-    for y,w,h,d in [(-.44,.94,.94,6.7),(.17,.72,.34,6.37)]:
-        box('Portal',side*3.36,y,2.42,w,h,d,.03)
+        box('Portal',side*x,(top-.88)/2,front+.43,.46,top+.88,.86,.03,align=True)
+    # Stagger the two returns 40 and 70 mm behind the room face at |x|=3.
+    for inner,y,w,h,d in [(3.04,-.44,.94,.94,6.7),(3.07,.17,.72,.34,6.37)]:
+        box('Portal',side*(inner+w/2),y,2.42,w,h,d,.03)
         box('Portal',side*5.18,y,2.74,3.36,h,d-.96,.03)
     # Return each jamb to the face of the wall, outside the sliding track.
-    box('Portal',side*1.07,1.33,-.46,.24,2.66,.36,.03)
-box('Portal',0,2.73,-.46,2.38,.32,.37,.03)
-# One moving concrete casting with perimeter ribs and a pull surround.
+    box('Portal',side*1.07,1.25,-.46,.24,2.5,.36,align=True)
+box('Portal',0,2.695,-.46,2.38,.39,.36,align=True)
+# A single sliding leaf with uninterrupted concrete faces.
 box('PocketDoor',0,1.249,-.14,1.894,2.468,.126,.014)
-for side in (-1,1):
-    z=-.14+side*.069
-    for x in (-.864,.864):
-        box('PocketDoor',x,1.25,z,.082,2.42,.018,.004)
-    for y in (.081,2.419):
-        box('PocketDoor',0,y,z,1.65,.091,.018,.004)
-    for x in (-.738,-.654):
-        box('PocketDoor',x,1.22,z,.024,.35,.021,.004)
-    for y in (1.055,1.385):
-        box('PocketDoor',-.696,y,z,.076,.022,.021,.004)
 box('Iron',.975,2.493,-.14,3.85,.012,.17)
 box('Iron',.975,.005,-.14,3.85,.01,.17)
-box('Portal',0,3.1,-.14,1.9,1.2,.28,.03,interior=(0,1,0))
+# Sink the wall tops into the roof and the side returns into both
+# end walls. Keep the exposed planes at depth 0 / 6 and height 3.7.
 box('Portal',0,3.94,2.45,7.1,.48,7.9,.035,interior=(0,0,-1))
-box('Portal',0,1.85,6.2,6.8,3.7,.4,.03,interior=(0,-1,0))
+box('Portal',0,1.87,6.2,6.8,3.74,.4,interior=(0,-1,0))
 box('Portal',0,4.29,2.2,7.82,.34,8.04,.04)
 box('Portal',0,4.52,-1.59,7.68,.24,.32,.03)
+# Seat the windpack 5 mm into the roof and its raised perimeter.
+# Keep the deck cap inside the rails and run the front strip across both ends.
+box('RoofSnow',0,4.495,2.39,6.98,.08,7.6,.018)
+box('RoofSnow',0,4.675,-1.59,7.62,.08,.28,.018)
+for side in (-1,1):
+    box('RoofSnow',side*3.64,4.665,1.555,.27,.08,5.93,.018)
+    # Bridge both walkway ends to the divider bases. Extend the buried
+    # return behind the curb only outside the interior floor footprint.
+    box('Portal',side*3.49,-.31,-.83,1.26,.62,1.66)
+    box('Portal',side*3.6,-.31,.32,1.04,.62,.64)
 box('Slab',0,-.16,3,3.92,.32,6)
 entries={-1:[5.65,5.85],1:[5.3,5.5,5.7]}
 for s in [-1,1]:
-    box('Portal',s*3.2,1.85,3,.4,3.7,6,.03,interior=(-s,0,0))
+    box('Portal',s*3.19,1.865,3,.38,3.73,6.08,interior=(-s,0,0))
     box('Slab',s*2.82,-.16,3,1.16,.32,6)
     box('Black',s*2.1,-.2,3,.28,.24,6)
     for x in [1.98,2.22]:
@@ -232,12 +253,12 @@ for s in [-1,1]:
     for z in [1,3,5]:
         box('Stone',s*2.89,1.85,z,.24,3.7,.38,.03)
         box('Iron',s*2.87,.19,z,.27,.38,.41,.01)
-    box('Iron',s*2.97,.12,3,.07,.24,6)
+    box('Iron',s*2.995,.12,3,.07,.24,6)
 for z in [1,3,5]:
     box('Stone',0,3.54,z,5.65,.33,.38,.025)
 box('Ochre',0,.002,3.97,3.64,.003,.06)
 
-# Switchboard, inset leaves, louver lips and hinge barrels.
+# Switchboard, inset leaves, louver lips and block hinges.
 box('Iron',.74,.11,5.51,1.72,.22,.96,.018)
 box('Steel',.74,1.3,5.55,1.82,2.28,.86,.032)
 box('Black',.74,1.3,5.11,1.76,2.18,.04)
@@ -248,7 +269,7 @@ for y in [.22,2.38]:
 for x,s in [(.30,-1),(1.18,1)]:
     box('Door',x,1.3,5.072,.807,2.08,.08,.014)
     for y in [.42,1.27,2.15]:
-        pipe('Zinc',.023,(x+s*.41,y-.08,5.01),(x+s*.41,y+.08,5.01))
+        box('Zinc',x+s*.41,y,5.01,.076,.16,.064)
     for y in [.38,2.01]:
         box('Black',x,y+.12,5.026,.57,.29,.016)
         for i in range(7):
@@ -419,7 +440,7 @@ for mat,faces in groups.items():
                 pos.append(xyz(p))
                 norm.append(xyz(n))
                 uvs.append(tuple(coords[j].uv))
-                a=1 if moving or mat in ('Diffuser','Needle','PocketDoor') or mat.startswith('Pilot') else shade(p,n)
+                a=1 if moving or mat in ('RoofSnow','Diffuser','Needle','PocketDoor') or mat.startswith('Pilot') else shade(p,n)
                 if mat in ('Stone','Portal','Slab'):
                     a=1-(1-a)*(.28 if mat=='Portal' else .52)
                 ao.append((a,a,a))
@@ -427,7 +448,7 @@ for mat,faces in groups.items():
     attrs=dict(POSITION=attribute(pos),NORMAL=attribute(norm),TEXCOORD_0=attribute(uvs),COLOR_0=attribute(ao))
     doc['accessors'].append(dict(bufferView=view(struct.pack('<%dI'%len(indices),*indices)),
                                   componentType=5125,count=len(indices),type='SCALAR'))
-    tex={'PocketDoor':stone,'Enamel':metal,'Black':metal,'Iron':metal,'Zinc':metal,'Stone':stone,'Portal':stone,'Slab':stone,'Warning':sign,'Meter':dial}.get(mat,enamel)
+    tex={'RoofSnow':snow,'PocketDoor':stone,'Enamel':metal,'Black':metal,'Iron':metal,'Zinc':metal,'Stone':stone,'Portal':stone,'Slab':stone,'Warning':sign,'Meter':dial}.get(mat,enamel)
     pbr=dict(baseColorTexture=dict(index=tex),baseColorFactor=[*(min(1,c)**2.2 for c in tint),1],
              metallicFactor=0,roughnessFactor=.76)
     if mat=='Diffuser': pbr.pop('baseColorTexture')

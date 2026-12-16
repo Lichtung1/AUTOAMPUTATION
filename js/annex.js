@@ -94,11 +94,11 @@ function buildAnnex(g,side,wall,monitor,bay){
   });
   for(const dir of [-1,1]){
     if(east)box(concrete,center+dir*1.07,1.33,-.58,.24,2.66,.12);
-    else collider(dir*1.07,1.33,-.46,.24,2.66,.36);
-    box(iron,center+dir*.975,1.25,east ? -.53 : -.646,.055,2.5,.028);
+    else collider(dir*1.07,1.25,-.46,.24,2.5,.36);
+    if(east)box(iron,center+dir*.975,1.25,-.53,.055,2.5,.028);
   }
   if(east)box(concrete,center,2.73,-.46,2.38,.32,.37);
-  box(iron,center,2.535,-.42,1.9,.07,.26);
+  if(east)box(iron,center,2.535,-.42,1.9,.07,.26);
   panel(root,paint.route,center,3.32,-.29,2.72,.34);
   box(iron,center,3.54,-.43,1.43,.08,.32);
   box(luminous("Pilot tube",.33,.23,.13),center,3.489,-.54,1.26,.032,.06);
@@ -119,6 +119,7 @@ function buildAnnex(g,side,wall,monitor,bay){
     block(root,paint.red,.39,1.45,4.89,.13,.1,.09);
     panel(root,paint.controls,.64,1.136,4.78,1.42,.28).rotation.x=Math.PI/2;
   }else{
+    for(const z of [-31.12,-24.14])g.bounds.walk.push([-15,z,-.96,-13.34,z+1.26,-.34]);
     collider(0,1.85,6.2,6.8,3.7,.4);
     for(const s of [-1,1]){
       collider(s*3.2,1.85,3,.4,3.7,6);
@@ -155,8 +156,13 @@ function buildAnnex(g,side,wall,monitor,bay){
         if(piece.name==="Portal")outside.push(piece);
         continue;
       }
+      if(piece.name==="RoofSnow"){
+        const snow=g.streetMeshes.find(mesh=>mesh.name==="approach_drift").material;
+        outside.push(mount(piece,snow,piece.parent));
+        continue;
+      }
       if(piece.name==="Diffuser"){
-        mount(piece,luminous("Opal glass",1.48,1.22,.84),piece.parent);
+        mount(piece,luminous("Opal glass",1.48,1.30,1.03),piece.parent);
         continue;
       }
       if(piece.name==="Needle"){
@@ -273,8 +279,8 @@ function buildAnnex(g,side,wall,monitor,bay){
     const cone=new B.SpotLight("Enamel pendant",bulb,
       new V(side*1.88,-2.02,-side*.08).normalize(),2.08,3.6,scene);
     cone.innerAngle=.78;
-    cone.diffuse.set(1,.91,.77);
-    cone.specular.set(.17,.15,.12);
+    cone.diffuse.set(1,.937,.839);
+    cone.specular.set(.17,.156,.135);
     cone.range=5.35;
     cone.intensity=2.4;
     cone.includedOnlyMeshes=interior;
@@ -282,6 +288,10 @@ function buildAnnex(g,side,wall,monitor,bay){
   }
   const bounce=new B.HemisphericLight("Bay fill",V.Up(),scene);
   bounce.groundColor.set(.65,.7,.78);bounce.diffuse.set(.81,.89,1);
+  if(!east){
+    bounce.groundColor.set(.689,.724,.78);
+    bounce.diffuse.set(.867,.923,1);
+  }
   bounce.intensity=east ? .25 : .22;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
   const glow=light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);
   let open=false,start=-Infinity,last=-1,previousGap=0,previousPhase=0;

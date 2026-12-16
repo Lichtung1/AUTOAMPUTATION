@@ -113,6 +113,18 @@ async function hospital(g){
   root.rotationQuaternion=B.Quaternion.Identity();
   root.scaling.set(1,1,-1);
   container.addAllToScene();
+  // The west curb and its snow cap span Z -42 to -28 in world space.
+  // Pull the near end past the bay's outer side wall before splitting shear.
+  for(const mesh of meshes){
+    if(!["approach_shear","approach_drift"].includes(mesh.name))continue;
+    const kind=B.VertexBuffer.PositionKind,positions=mesh.getVerticesData(kind,true);
+    for(let i=0;i<positions.length;i+=3){
+      const x=positions[i],y=positions[i+1],z=positions[i+2];
+      if(x>=-15.501&&x<=-14.999&&y>=-.866&&y<=.039&&Math.abs(z-28)<.001)
+        positions[i+2]=30.5;
+    }
+    mesh.setVerticesData(kind,positions);
+  }
   // Partition before UV expansion. Each wing needs only five local spots
   // alongside the four shared lights. Keep every triangle and its winding.
   const east=meshes.find(m=>m.name==="approach_shear");
@@ -206,7 +218,15 @@ async function hospital(g){
     if(!leaf.name.endsWith("_shear"))continue;
     // Include each leaf in its wing's floodlights and cross spill.
     const wing=g.facadeWings[side<0?0:1];
-    leaf.material=wing.material;
+    const doorMat = wing.material.clone(leaf.name + "_door");
+    if (doorMat.albedoColor) doorMat.albedoColor.scaleInPlace(0.75);
+    if (doorMat.diffuseColor) doorMat.diffuseColor.scaleInPlace(0.75);
+    doorMat.onBindObservable.add(() => {
+    const p = g.halo.position, effect = doorMat.getEffect();
+    effect.setFloat4("crossSpill", p.x, p.y, p.z, g.outdoor.decay);
+    effect.setFloat("crossRange", g.halo.range);
+    });
+    leaf.material = doorMat;
     for(const light of scene.lights){
       if(light.includedOnlyMeshes.includes(wing))light.includedOnlyMeshes.push(leaf);
     }
