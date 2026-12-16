@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{
   const url=new URL(req.url,"http://localhost");
   const name=url.pathname==="/"?"index.html":url.pathname.slice(1);
   const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".glb":"model/gltf-binary"};
-  if(!/^(index\.html|game\.css|(js|vendor)\/[\w.-]+\.js|models\/w_\w+\.glb)$/.test(name)){
+  if(!/^(index\.html|game\.css|(js|vendor)\/[\w.-]+\.js|(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.glb)$/.test(name)){
     res.writeHead(404);res.end();return;
   }
   res.setHeader("Content-Type",mime[path.extname(name)]);
@@ -25,12 +25,14 @@ async function visit(browser){
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
   const local=!!process.env.FILE;
-  const expected=local?[]:["w_approach.glb"];
+  const expected=local?[]:["w_approach.glb","crt_monitor.glb","west_room.glb","crt_telemetry.glb","east_room.glb"];
   await page.goto(local?require("node:url").pathToFileURL(path.join(root,"index.html")).href:
     "http://127.0.0.1:"+server.address().port+"/");
-  await page.locator("#begin").click();
+  await page.keyboard.press("Enter");
   await page.waitForFunction(()=>!BOOT.waiting||document.querySelector("#load.failed"),null,{timeout:120000});
   assert.deepEqual(errors,[]);
+  await page.locator("#load").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>Math.abs(game.camera.rotation.x+.205)<.002,null,{timeout:5000});
   await page.evaluate(()=>{
     game.engine.stopRenderLoop();
   });
@@ -68,26 +70,25 @@ async function visit(browser){
     const [a,b]=await pose();
     assert(Math.hypot(a-x,b-z)<.49,"missed "+[x,z]+" at "+[a,b]);
   }
-  await page.locator("#load").waitFor({state:"hidden"});
   await shot("00-default");
-  assert(await page.evaluate(()=>game.camera.rotation.x===-.16&&game.prefs.strength===1));
+  assert(await page.evaluate(()=>game.prefs.strength===1));
   if(!phone){
     await page.mouse.move(750,320);await page.mouse.down();
     await page.mouse.move(750,200,{steps:12});await wait(.4);
     assert(await page.evaluate(()=>game.camera.rotation.x<-.3));
     await shot("00-look");
     await page.mouse.move(750,320,{steps:12});await page.mouse.up();await wait(.6);
-    assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x+.16)<.002));
+    assert(await page.evaluate(()=>Math.abs(game.camera.rotation.x+.205)<.002));
   }
   if(!phone){
     await page.setViewportSize({width:1600,height:900});
-    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===900/480);
-    assert(await page.evaluate(()=>game.engine.getRenderHeight()===480));
+    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===900/300);
+    assert(await page.evaluate(()=>game.engine.getRenderHeight()===300));
     await page.setViewportSize({width:1080,height:540});
-    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===540/480);
+    await page.waitForFunction(()=>game.engine.getHardwareScalingLevel()===540/300);
   }
   await page.evaluate(()=>{
-    if(game.prefs.scale!==480||game.engine.getRenderHeight()!==Math.min(480,innerHeight))
+    if(game.prefs.scale!==300||game.engine.getRenderHeight()!==Math.min(300,innerHeight))
       throw Error("Unexpected default resolution");
     document.querySelector("#configure").click();
     for(const n of [300,480,1080,540]){
@@ -110,11 +111,25 @@ async function visit(browser){
   await go(0,-27);
   for(const [side,label] of [[-1,"left"],[1,"right"]]){
     await go(side*9.65,-27);await face(-side*.66);await shot("00-"+label);
+    const west=side<0;
+    async function interact(expectedAction,seconds){
+      assert.equal(await page.evaluate(()=>interaction(game)),expectedAction);
+      await key("e",seconds);
+    }
+    await go(side*13.65,-27);
+    await interact(west?"openBay":"openBooth",1.35);
+    await go(side*18.5,-27);
+    await face(side*Math.PI/2);
+    await interact(west?"feed":"sync",west ? .3 : 3.3);
+    assert.equal(await page.evaluate(()=>game.online),west?1:2);
+    await go(side*13.65,-27);
     await go(0,-27);
   }
   await face(0);await shot("00-crown");
-  await go(-9,-20);await face(.74);await key("q",.23);await shot("00-buttress");
-  await go(-3.7,-19.6);await face(-.56);await shot("00-fins");await key("e",.23);
+  // Stay on the plaza side of the west snow bed, then enter the guarded path centrally.
+  await go(-9,-25.6);await face(.74);await key("q",.23);await shot("00-buttress");
+  await go(0,-27);await go(0,-20);
+  await go(-3.2,-19.6);await face(-.56);await shot("00-fins");await key("e",.23);
   await go(0,-20);await face(0);await shot("00-steps");
   // The title uses wall time, independent of accelerated movement ticks.
   await page.evaluate(()=>document.querySelector("#intro").getAnimations()[0].finished);
@@ -124,7 +139,8 @@ async function visit(browser){
   assert(await page.evaluate(()=>game.stairPitch<-.009));
   assert(await page.evaluate(()=>game.slabGap>0&&game.slabGap<2.3));
   await go(0,-15.6);await shot("00-porch");
-  await key("e",.23);await go(0,-12.6);await shot("00-open");
+  // The synced slabs open automatically. E here could enter the next zone.
+  await wait(2.5);await go(0,-12.6);await shot("00-open");
   assert(await page.evaluate(()=>game.slabGap>=2.3));
   await go(0,-10);await wait(.44);await shot("00-lobby");
   await face(0);await key("w",2);

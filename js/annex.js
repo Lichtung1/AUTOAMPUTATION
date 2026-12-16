@@ -66,11 +66,12 @@ function buildAnnex(g,side,wall,monitor,bay){
     collider(0,1.85,6.2,6.8,3.7,.4);
     for(const s of [-1,1]){
       collider(s*3.2,1.85,3,.4,3.7,6);
-      for(const z of [1,3,5])collider(s*2.87,1.85,z,.27,3.7,.41);
-    }
-    for(const s of [-1,1]){
-      collider(s*3.36,1.55,2.42,.94,4.6,6.7);
-      collider(s*5.1,1.18,3.14,3.48,4.12,5.22);
+      // Stop the rib shoes at the wall face, |x| = 3.
+      for(const z of [1,3,5])collider(s*2.8675,1.85,z,.265,3.7,.41);
+      // Split the exterior return around the front and side walls.
+      collider(s*3.415,1.55,-.605,.83,4.6,.65);
+      collider(s*3.615,1.55,.125,.43,4.6,.81);
+      collider(s*5.12,1.18,3.14,3.44,4.12,5.22);
     }
     if(east){
       collider(0,1.06,5.29,3.36,.14,1.4);
@@ -93,6 +94,8 @@ function buildAnnex(g,side,wall,monitor,bay){
       if(!lever)throw Error("Missing West breaker spindle");
       lever.rotationQuaternion=null;
     }
+    // Share the matching courtyard wing’s moonlight tint and texture level.
+    const exterior=g.facadeWings[east?1:0].material;
     const inner=wall.clone("Annex interior formwork");
     inner.customShaderNameResolve=wall.customShaderNameResolve;
     inner.emissiveColor.setAll(0);
@@ -103,7 +106,7 @@ function buildAnnex(g,side,wall,monitor,bay){
       // Share the tower finish and four-metre UV projection. The GLB
       // supplies contact shade through vertex colors on both sides.
       if(["Portal","Stone","Slab"].includes(piece.name)){
-        mount(piece,piece.name==="Portal"?wall:inner,piece.parent);
+        mount(piece,piece.name==="Portal"?exterior:inner,piece.parent);
         if(piece.name==="Portal")outside.push(piece);
         continue;
       }

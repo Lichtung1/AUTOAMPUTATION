@@ -135,7 +135,7 @@ def concrete_uv(pts,n,origin):
     v = n.cross(u)
     return [((p-origin).dot(u)/FORMWORK, -(p-origin).dot(v)/FORMWORK) for p in pts]
 
-def box(mat,x,y,z,w,h,d,b=0,interior=None,align=False):
+def box(mat,x,y,z,w,h,d,b=0,interior=None,align=False,reveal=None):
     center=vec((x,y,z))
     projected=mat in ('Portal','Stone','Slab','PocketDoor','RoofSnow')
     # Shear has tie centres every metre, half a metre from the panel lines.
@@ -144,6 +144,8 @@ def box(mat,x,y,z,w,h,d,b=0,interior=None,align=False):
         axis=max(range(3),key=lambda i:abs(n[i]))
         u,v=[(1,2),(0,2),(0,1)][axis]
         finish='Stone' if interior and n.dot(Vector(interior))>.99 else mat
+        if reveal and n.dot(Vector(reveal))>.99:
+            finish="Stone"
         if projected:
             uv=concrete_uv([center+p for p in pts],n,origin)
         elif mat in ('Trace','Log','Meter'):
@@ -201,7 +203,8 @@ def gland(x,z):
 # 40 mm above the solid lintel core so no seam crosses the wall.
 for z,inside in [(-.2575,None),(-.0225,(0,1,0))]:
     for side in (-1,1):
-        box('Portal',side*2.175,1.27,z,2.45,2.54,.045,interior=inside)
+        box('Portal',side*2.175,1.27,z,2.45,2.54,.045,interior=inside,
+            reveal=(-side,0,0) if inside else None)
     box('Portal',0,2.52,z,1.9,.04,.045,interior=inside)
     box('Portal',0,3.14,z,6.8,1.2,.045,interior=inside)
 box('Portal',0,3.12,-.14,6.8,1.24,.19)
@@ -221,9 +224,9 @@ for side in (-1,1):
     for inner,y,w,h,d in [(3.04,-.44,.94,.94,6.7),(3.07,.17,.72,.34,6.37)]:
         box('Portal',side*(inner+w/2),y,2.42,w,h,d,.03)
         box('Portal',side*5.18,y,2.74,3.36,h,d-.96,.03)
-    # Set the inner return 5 mm behind the reveal and bury 25 mm in
-    # the interior skin. Its track face leaves 12 mm to the moving slab.
-    box('Portal',side*1.0725,1.25,-.0425,.235,2.5,.045)
+    # Meet the skin at depth -.045 without overlapping its reveal face.
+    # The flush Stone reveal ends 12 mm short of the moving leaf.
+    box('Stone',side*1.07,1.25,-.055,.24,2.5,.02)
     box('Portal',side*1.07,1.25,-.46,.24,2.5,.36,align=True)
 box('Portal',0,2.695,-.46,2.38,.39,.36,align=True)
 # A single sliding leaf with uninterrupted concrete faces.
