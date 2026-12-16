@@ -187,11 +187,6 @@ async function hospital(g){
     mesh.isPickable=false;
   }
   await buildDistrict(g);
-  // The booth keeps its original finish. Only replace the court castings
-  // after both annexes have cloned the moving leaves and centre gasket.
-  for(const [,leaf] of g.slabs){
-    if(leaf.name.endsWith("_shear"))leaf.material=g.annexes[0].doorFinish;
-  }
   for(const mesh of g.halo.includedOnlyMeshes){
     // The district shares the original shear material but receives no spill.
     const mat=mesh.material=mesh.material.clone(mesh.name+" spill");
@@ -204,6 +199,31 @@ async function hospital(g){
       effect.setFloat4("crossSpill",p.x,p.y,p.z,g.outdoor.decay);
       effect.setFloat("crossRange",g.halo.range);
     });
+  }
+  // The booth keeps its original finish. Only replace the court castings
+  // after both annexes have cloned the moving leaves and centre gasket.
+  for(const [side,leaf] of g.slabs){
+    if(!leaf.name.endsWith("_shear"))continue;
+    // Include each leaf in its wing's floodlights and cross spill.
+    const wing=g.facadeWings[side<0?0:1];
+    leaf.material=wing.material;
+    for(const light of scene.lights){
+      if(light.includedOnlyMeshes.includes(wing))light.includedOnlyMeshes.push(leaf);
+    }
+    // Keep the booth clones independent. Both closed leaves share one
+    // wall-scale projection in the original, unscaled portico frame.
+    leaf.makeGeometryUnique();
+    const xyz=leaf.getVerticesData(B.VertexBuffer.PositionKind);
+    const normals=leaf.getVerticesData(B.VertexBuffer.NormalKind);
+    const uv=new Float32Array(xyz.length/3*2);
+    for(let i=0,j=0;i<xyz.length;i+=3,j+=2){
+      const depth=xyz[i+2]-12.84;
+      const u=Math.abs(normals[i])>.9 ? depth : xyz[i];
+      const v=Math.abs(normals[i+1])>.9 ? depth : xyz[i+1]-2.08;
+      uv[j]=.5+u/TEX.formwork;
+      uv[j+1]=.5-v/TEX.formwork;
+    }
+    leaf.setVerticesData(B.VertexBuffer.UVKind,uv);
   }
   for(const mat of container.materials)mat.dispose();
 }

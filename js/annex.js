@@ -1,7 +1,8 @@
 // Local +Z runs from the threshold to the equipment wall.
 function buildAnnex(g,side,wall,monitor,bay){
   const east=side>0,scene=g.scene,root=new B.TransformNode(east?"Telemetry":"Transformer",scene);
-  const depth=15,doorX=side*(depth-.41),center=east ? .55 : 0;
+  const depth=15,doorX=side*(depth-(east ? .41 : .14)),center=east ? .55 : 0;
+  const travel=east ? 1.01 : 1.93,halfWidth=east ? .495 : .947;
   root.position.set(side*depth,-.34,-27);
   root.rotation.y=side*Math.PI/2;
   const batches=new Map(),parts=[];
@@ -76,18 +77,15 @@ function buildAnnex(g,side,wall,monitor,bay){
   }else{
     for(const dir of [-1,1])collider(dir*2.175,1.85,-.14,2.45,3.7,.28);
   }
-  // Reuse both entrance castings and the west leaf's centre gasket.
-  // Reflect glTF Z as at the portico and fit the 1.9 x 2.5 opening.
-  const castings=[];
-  const leaves=[-1,1].map(dir=>{
+  // Only the telemetry booth uses the two scaled portico castings.
+  const leaves=(east?[-1,1]:[]).map(dir=>{
     const pivot=new B.TransformNode(root.name+" slab "+dir,scene);
     pivot.parent=root;
     pivot.position.set(center,0,4.34);
     pivot.scaling.set(.404,2.5/4.16,-.37);
     for(const [sign,source] of g.slabs){
       if(sign!==dir)continue;
-      const leaf=mount(source.clone(root.name+" "+source.name,pivot,true),source.material,pivot);
-      if(source.name.endsWith("_shear"))castings.push(leaf);
+      mount(source.clone(root.name+" "+source.name,pivot,true),source.material,pivot);
     }
     const z=-27-side*(center+dir*.465);
     const bounds=[doorX-.115,z-.495,-.34,doorX+.115,z+.495,2.16];
@@ -95,10 +93,11 @@ function buildAnnex(g,side,wall,monitor,bay){
     return {dir,pivot,bounds};
   });
   for(const dir of [-1,1]){
-    box(concrete,center+dir*1.07,1.33,-.58,.24,2.66,.12);
-    box(iron,center+dir*.975,1.25,-.53,.055,2.5,.028);
+    if(east)box(concrete,center+dir*1.07,1.33,-.58,.24,2.66,.12);
+    else collider(dir*1.07,1.33,-.46,.24,2.66,.36);
+    box(iron,center+dir*.975,1.25,east ? -.53 : -.646,.055,2.5,.028);
   }
-  box(concrete,center,2.73,-.46,2.38,.32,.37);
+  if(east)box(concrete,center,2.73,-.46,2.38,.32,.37);
   box(iron,center,2.535,-.42,1.9,.07,.26);
   panel(root,paint.route,center,3.32,-.29,2.72,.34);
   box(iron,center,3.54,-.43,1.43,.08,.32);
@@ -106,7 +105,7 @@ function buildAnnex(g,side,wall,monitor,bay){
   flush();
   const outside=parts.slice();
   g.bounds.walk.push(east?[15,-30,-.65,21,-24,-.34]:[-21,-30,-.65,-15,-24,-.34]);
-  let lever,needle,doorFinish,contactLight;
+  let lever,needle,contactLight;
   const pilots=[];
   if(east){
     box(concrete,0,-.16,3,6.8,.32,6);
@@ -142,13 +141,22 @@ function buildAnnex(g,side,wall,monitor,bay){
     lever=bay.transformNodes.find(node=>node.name==="BreakerLever");
     if(!lever)throw Error("Missing West breaker spindle");
     lever.rotationQuaternion=null;
+    const inner=wall.clone("West interior formwork");
+    inner.customShaderNameResolve=wall.customShaderNameResolve;
+    inner.emissiveColor.setAll(0);
+    inner.diffuseTexture.level=1.45;
+    inner.diffuseColor.setAll(1);
     const lenses={PilotGreen:[.14,1.55,.39],PilotAmber:[1.65,.78,.09],PilotRed:[1.64,.12,.055]};
     for(const piece of pieces){
       // Share the tower finish and four-metre UV projection. The GLB
       // supplies contact shade through vertex colors on both sides.
       if(["Portal","Stone","Slab"].includes(piece.name)){
-        mount(piece,wall,piece.parent);
+        mount(piece,piece.name==="Portal"?wall:inner,piece.parent);
         if(piece.name==="Portal")outside.push(piece);
+        continue;
+      }
+      if(piece.name==="Diffuser"){
+        mount(piece,luminous("Opal glass",1.48,1.22,.84),piece.parent);
         continue;
       }
       if(piece.name==="Needle"){
@@ -164,6 +172,19 @@ function buildAnnex(g,side,wall,monitor,bay){
         mount(piece,lens,piece.parent);
         continue;
       }
+      if(piece.name==="PocketDoor"){
+        // The GLB vertices already span the closed opening in shell space.
+        piece.position.set(0,0,0);
+        piece.setEnabled(true);
+        piece.isVisible=true;
+        piece.visibility=1;
+        piece.useVertexColors=false;
+        outside.push(mount(piece,wall,shell));
+        const bounds=[doorX-.08,-27-halfWidth,-.34,doorX+.08,-27+halfWidth,2.16];
+        g.bounds.solid.push(bounds);
+        leaves.push({dir:1,pivot:piece,bounds});
+        continue;
+      }
       const source=piece.material;
       const mat=new B.StandardMaterial("West "+piece.name,scene);
       mat.customShaderNameResolve=wall.customShaderNameResolve;
@@ -171,21 +192,13 @@ function buildAnnex(g,side,wall,monitor,bay){
       mat.diffuseTexture.updateSamplingMode(B.Texture.NEAREST_SAMPLINGMODE);
       mat.maxSimultaneousLights=6;
       mat.diffuseColor.set(...(source.metadata?.gltf?.extras?.tint||source.albedoColor.toGammaSpace().asArray()));
-      mat.emissiveColor.set(.068,.081,.1);
+      mat.emissiveColor.set(.013,.016,.022);
       mat.specularColor.setAll(.075);
       mat.specularPower=26;
-      if(piece.name==="Amber")mat.emissiveColor.set(.94,.69,.36);
       mount(piece,mat,piece.parent);
     }
-    doorFinish=wall.clone("Weathered slab");
-    doorFinish.diffuseTexture=wall.diffuseTexture.clone();
-    doorFinish.diffuseTexture.uScale=TEX.formwork/2.365;
-    doorFinish.diffuseTexture.vScale=TEX.formwork/4.16;
-    doorFinish.customShaderNameResolve=wall.customShaderNameResolve;
-    doorFinish.emissiveColor.set(.32,.34,.36);
-    doorFinish.specularColor.setAll(.045);
-    for(const leaf of castings)leaf.material=doorFinish;
-    if(!needle||!doorFinish||pilots.length!==3)throw Error("Incomplete West switchboard");
+    if(leaves.length!==1)throw Error("Expected one West PocketDoor");
+    if(!needle||pilots.length!==3)throw Error("Incomplete West switchboard");
   }
   monitor.addAllToScene();
   const [cabinet,...pieces]=monitor.meshes;
@@ -249,38 +262,52 @@ function buildAnnex(g,side,wall,monitor,bay){
     l.range=range;l.intensity=intensity;l.includedOnlyMeshes=meshes;
     return l;
   }
-  light("Lintel",east ? .45 : 0,2.8,-1.65,east?[1,.83,.6]:[1,.98,.95],5.8,.11,outside);
+  light("Lintel",east ? .45 : 0,2.8,-1.65,east?[1,.83,.6]:[1,.98,.95],5.8,east ? .11 : .28,outside);
   g.sideLights.push(light(root.name+" skylight",east?-2:0,1.9,-3,east?[.64,.81,1]:[1,1,1],8,.33,outside));
   if(east){
     light("Utility",0,3.03,2.53,[1,.78,.51],7,.89,interior);
     light("Reflected light",-1.42,1.55,4.08,[.54,.76,1],6,.46,interior);
   }else{
-    light("Tray lamp",.95,3.04,2.74,[1,.97,.92],8,1.02,interior);
+    // Local bulb (.12, 2.89, 2.53), tilted toward the equipment apron.
+    const bulb=new V(side*(depth+2.53),2.89-.34,-27-side*.12);
+    const cone=new B.SpotLight("Enamel pendant",bulb,
+      new V(side*1.88,-2.02,-side*.08).normalize(),2.08,3.6,scene);
+    cone.innerAngle=.78;
+    cone.diffuse.set(1,.91,.77);
+    cone.specular.set(.17,.15,.12);
+    cone.range=5.35;
+    cone.intensity=2.4;
+    cone.includedOnlyMeshes=interior;
     contactLight=light("Relay flash",1.18,1.8,4.69,[1,.51,.18],1.05,0,interior);
-    light("Cool return",-1.05,2.28,3.67,[.89,.95,1],5.6,.61,interior);
   }
   const bounce=new B.HemisphericLight("Bay fill",V.Up(),scene);
   bounce.groundColor.set(.65,.7,.78);bounce.diffuse.set(.81,.89,1);
-  bounce.intensity=east ? .25 : .34;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
+  bounce.intensity=east ? .25 : .22;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
   const glow=light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);
-  let open=false,start=-Infinity,last=-1,previousGap=0;
-  return {root,outside,doorX,doorFinish,breaker:{x:side*(depth+4.89),z:-26.6},
+  let open=false,start=-Infinity,last=-1,previousGap=0,previousPhase=0;
+  return {root,outside,doorX,breaker:{x:side*(depth+4.89),z:-26.6},
     action(){if(g.time-start>=1.25)return (open?"close":"open")+(east?"Booth":"Bay")},
     toggle(){open=!open;start=g.time;SOUND.play("rail")},
     update(age){
-      const t=ease((g.time-start)/1.25),p=g.player.position;
-      const gap=1.01*(open?t:1-t);
-      const dx=Math.max(0,Math.abs(p.x-doorX)-.115);
+      const phase=clamp((g.time-start)/1.25,0,1),t=ease(phase),p=g.player.position;
+      const gap=travel*(open?t:1-t);
+      const dx=Math.max(0,Math.abs(p.x-doorX)-(east ? .115 : .08));
       const u=-side*(p.z+27)-center;
-      if(gap<previousGap&&dx*dx+Math.max(0,gap-.03-Math.abs(u))**2<.235**2){
+      // West opens to local +X. Test the entire proposed leaf rectangle.
+      const clearance=east ? gap-.03-Math.abs(u) : Math.abs(u-gap)-halfWidth;
+      if(gap<previousGap&&dx*dx+Math.max(0,clearance)**2<.235**2){
         open=true;
-        start=g.time-1.25+clamp(g.time-start,0,1.25);
-      }else previousGap=gap;
+        // Reverse from the last clear position, including on a long frame.
+        start=g.time-1.25*(east ? 1-phase : previousPhase);
+      }else{
+        previousPhase=open ? phase : 1-phase;
+        previousGap=gap;
+      }
       for(const {dir,pivot,bounds} of leaves){
         pivot.position.x=center+dir*previousGap;
-        const z=-27-side*(pivot.position.x+dir*.465);
-        bounds[1]=z-.495;
-        bounds[4]=z+.495;
+        const z=-27-side*(pivot.position.x+(east?dir*.465:0));
+        bounds[1]=z-halfWidth;
+        bounds[4]=z+halfWidth;
       }
       // The reflected glTF root reverses the spindle rotation.
       if(lever){

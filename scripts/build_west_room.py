@@ -119,7 +119,9 @@ def box(mat,x,y,z,w,h,d,b=0,interior=None):
         axis=max(range(3),key=lambda i:abs(n[i]))
         u,v=[(1,2),(0,2),(0,1)][axis]
         finish='Stone' if interior and n.dot(Vector(interior))>.99 else mat
-        if mat in ('Door','Warning','Meter'):
+        if mat=='PocketDoor':
+            uv=[(.5+(p[u]+center[u])/4,.5-(p[v]+center[v]-1.25)/4) for p in pts]
+        elif mat in ('Door','Warning','Meter'):
             uv=[(.5+p[u]/(w,d,h)[u],.5-p[v]/(w,d,h)[v]) for p in pts]
         else:
             scale=4 if finish in ('Portal','Stone','Slab') else 1.35
@@ -172,26 +174,49 @@ def gland(x,z):
 
 # Mirrored portal with straight returns into the original tower opening.
 for side in (-1,1):
-    box('Portal',side*2.175,1.85,-.14,2.45,3.7,.28,interior=(0,1,0))
-    box('Portal',side*3.64,4.51,1.42,.31,.24,6.24,.045)
-    box('Portal',side*5.1,1.18,3.14,3.48,4.12,5.22,.08)
-    box('Portal',side*5.12,3.38,3.64,3.54,.38,6.65,.065)
+    # Leave a 190 mm cavity behind the right reveal, capped at x=3.
+    if side>0:
+        box('Portal',1.975,1.85,-.2575,2.05,3.7,.045,.02)
+        box('Portal',1.975,1.85,-.0225,2.05,3.7,.045,.02,interior=(0,1,0))
+        box('Portal',3.2,1.85,-.14,.4,3.7,.28,.03,interior=(0,1,0))
+    else:
+        box('Portal',-2.175,1.85,-.14,2.45,3.7,.28,.03,interior=(0,1,0))
+    box('Portal',side*3.64,4.51,1.42,.31,.24,6.24,.03)
+    box('Portal',side*5.1,1.18,3.14,3.48,4.12,5.22,.04)
+    box('Portal',side*5.12,3.38,3.64,3.54,.38,6.65,.035)
     for x in (3.32,4.95,6.52):
         front=-.53 if x==3.32 else .16
         top=4.13 if x==3.32 else 3.24
-        box('Portal',side*x,(top-.88)/2,front+.43,.46,top+.88,.86,.055)
+        box('Portal',side*x,(top-.88)/2,front+.43,.46,top+.88,.86,.03)
     for y,w,h,d in [(-.44,.94,.94,6.7),(.17,.72,.34,6.37)]:
-        box('Portal',side*3.36,y,2.42,w,h,d,.045)
-        box('Portal',side*5.18,y,2.74,3.36,h,d-.96,.045)
-box('Portal',0,3.1,-.14,1.9,1.2,.28,interior=(0,1,0))
-box('Portal',0,3.94,2.45,7.1,.48,7.9,interior=(0,0,-1))
-box('Portal',0,1.85,6.2,6.8,3.7,.4,interior=(0,-1,0))
-box('Portal',0,4.29,2.2,7.82,.34,8.04,.105)
-box('Portal',0,4.52,-1.59,7.68,.24,.32,.045)
+        box('Portal',side*3.36,y,2.42,w,h,d,.03)
+        box('Portal',side*5.18,y,2.74,3.36,h,d-.96,.03)
+    # Return each jamb to the face of the wall, outside the sliding track.
+    box('Portal',side*1.07,1.33,-.46,.24,2.66,.36,.03)
+box('Portal',0,2.73,-.46,2.38,.32,.37,.03)
+# One moving concrete casting with perimeter ribs and a pull surround.
+box('PocketDoor',0,1.249,-.14,1.894,2.468,.126,.014)
+for side in (-1,1):
+    z=-.14+side*.069
+    for x in (-.864,.864):
+        box('PocketDoor',x,1.25,z,.082,2.42,.018,.004)
+    for y in (.081,2.419):
+        box('PocketDoor',0,y,z,1.65,.091,.018,.004)
+    for x in (-.738,-.654):
+        box('PocketDoor',x,1.22,z,.024,.35,.021,.004)
+    for y in (1.055,1.385):
+        box('PocketDoor',-.696,y,z,.076,.022,.021,.004)
+box('Iron',.975,2.493,-.14,3.85,.012,.17)
+box('Iron',.975,.005,-.14,3.85,.01,.17)
+box('Portal',0,3.1,-.14,1.9,1.2,.28,.03,interior=(0,1,0))
+box('Portal',0,3.94,2.45,7.1,.48,7.9,.035,interior=(0,0,-1))
+box('Portal',0,1.85,6.2,6.8,3.7,.4,.03,interior=(0,-1,0))
+box('Portal',0,4.29,2.2,7.82,.34,8.04,.04)
+box('Portal',0,4.52,-1.59,7.68,.24,.32,.03)
 box('Slab',0,-.16,3,3.92,.32,6)
 entries={-1:[5.65,5.85],1:[5.3,5.5,5.7]}
 for s in [-1,1]:
-    box('Portal',s*3.2,1.85,3,.4,3.7,6,interior=(-s,0,0))
+    box('Portal',s*3.2,1.85,3,.4,3.7,6,.03,interior=(-s,0,0))
     box('Slab',s*2.82,-.16,3,1.16,.32,6)
     box('Black',s*2.1,-.2,3,.28,.24,6)
     for x in [1.98,2.22]:
@@ -205,11 +230,11 @@ for s in [-1,1]:
         gland(s*2.1,z)
     box('Ochre',s*1.84,.002,3,.055,.003,6)
     for z in [1,3,5]:
-        box('Stone',s*2.89,1.85,z,.24,3.7,.38,.018)
+        box('Stone',s*2.89,1.85,z,.24,3.7,.38,.03)
         box('Iron',s*2.87,.19,z,.27,.38,.41,.01)
     box('Iron',s*2.97,.12,3,.07,.24,6)
 for z in [1,3,5]:
-    box('Stone',0,3.54,z,5.65,.33,.38,.02)
+    box('Stone',0,3.54,z,5.65,.33,.38,.025)
 box('Ochre',0,.002,3.97,3.64,.003,.06)
 
 # Switchboard, inset leaves, louver lips and hinge barrels.
@@ -304,15 +329,21 @@ for i in range(2):
          (-1.63+i*.07,.96,5.72),(-1.63+i*.07,h,5.89),(-1.27+i*.13,h,5.91),
          (-1.27+i*.13,h,5.82))
     pipe('Iron',.046,(-1.27+i*.13,h,5.785),(-1.27+i*.13,h,5.85))
-# Warm caged strip.
-for x in [-.68,.68]:
-    pipe('Iron',.018,(x,3.72,2.53),(x,3.32,2.53))
-box('Iron',0,3.32,2.53,1.67,.12,.35,.024)
-for z in [2.46,2.6]:
-    pipe('Amber',.051,(-.75,3.21,z),(.75,3.21,z))
-for i in range(11):
-    x=-.75+i*.15
-    pipe('Iron',.009,(x,3.28,2.37),(x,3.13,2.37),(x,3.13,2.69),(x,3.28,2.69))
+# Spun enamel pendant with a rolled lip and a frosted convex diffuser.
+def pendant(mat,profile):
+    for j in range(20):
+        for a,b in zip(profile,profile[1:]):
+            pts=[vec((.12+r*cos(t),y,2.53+r*sin(t))) for (r,y),t in
+                 [(a,j*pi/10),(a,(j+1)*pi/10),(b,(j+1)*pi/10),(b,j*pi/10)]]
+            n=(pts[1]-pts[0]).cross(pts[3]-pts[0]).normalized()
+            groups.setdefault(mat,[]).append((pts,n,[(p.x,p.z) for p in pts]))
+
+pipe('Iron',.105,(.12,3.64,2.53),(.12,3.7,2.53))
+pipe('Black',.019,(.12,3.33,2.53),(.12,3.64,2.53))
+pipe('Iron',.082,(.12,3.19,2.53),(.12,3.34,2.53))
+pendant('Enamel',[(.19,3.005),(.394,2.985),(.397,3.024),(.142,3.22),(.079,3.24)])
+pendant('Zinc',[(.387,2.98),(.408,2.98),(.408,3.006),(.39,3.012)])
+pendant('Diffuser',[(.001,2.89),(.107,2.905),(.17,2.95),(.2,3.015)])
 
 # Export indexed geometry directly, without the Blender glTF add-on.
 def attribute(rows):
@@ -331,7 +362,7 @@ roots=doc['scenes'][0]['nodes']
 roots.append(pivot)
 verts,polys=[],[]
 for mat,faces in groups.items():
-    if mat in ('Yoke','Grip','Needle'): continue
+    if mat in ('Yoke','Grip','Needle','PocketDoor'): continue
     for pts,n,uv in faces:
         polys.append(tuple(range(len(verts),len(verts)+len(pts))))
         verts.extend(pts)
@@ -354,7 +385,7 @@ def xyz(p):
 colors={'Black':(.45,.44,.5),'Conduit':(.55,.94,.69),'Iron':(.69,.67,.72),'Zinc':(1.29,1.26,1.21),
         'Ochre':(1.55,1.05,.32),'Grip':(1.72,.4,.19),
         'Needle':(.92,.09,.04),'PilotGreen':(.08,.48,.18),
-        'PilotAmber':(.6,.3,.05),'PilotRed':(.54,.06,.03),'Amber':(1,.76,.43)}
+        'PilotAmber':(.6,.3,.05),'PilotRed':(.54,.06,.03),'Enamel':(.39,.44,.47)}
 for mat,faces in groups.items():
     tint=colors.get(mat,(1,1,1))
     moving=mat in ('Yoke','Grip')
@@ -388,7 +419,7 @@ for mat,faces in groups.items():
                 pos.append(xyz(p))
                 norm.append(xyz(n))
                 uvs.append(tuple(coords[j].uv))
-                a=1 if moving or mat in ('Amber','Needle') or mat.startswith('Pilot') else shade(p,n)
+                a=1 if moving or mat in ('Diffuser','Needle','PocketDoor') or mat.startswith('Pilot') else shade(p,n)
                 if mat in ('Stone','Portal','Slab'):
                     a=1-(1-a)*(.28 if mat=='Portal' else .52)
                 ao.append((a,a,a))
@@ -396,10 +427,12 @@ for mat,faces in groups.items():
     attrs=dict(POSITION=attribute(pos),NORMAL=attribute(norm),TEXCOORD_0=attribute(uvs),COLOR_0=attribute(ao))
     doc['accessors'].append(dict(bufferView=view(struct.pack('<%dI'%len(indices),*indices)),
                                   componentType=5125,count=len(indices),type='SCALAR'))
-    tex={'Black':metal,'Iron':metal,'Zinc':metal,'Stone':stone,'Portal':stone,'Slab':stone,'Warning':sign,'Meter':dial}.get(mat,enamel)
+    tex={'PocketDoor':stone,'Enamel':metal,'Black':metal,'Iron':metal,'Zinc':metal,'Stone':stone,'Portal':stone,'Slab':stone,'Warning':sign,'Meter':dial}.get(mat,enamel)
     pbr=dict(baseColorTexture=dict(index=tex),baseColorFactor=[*(min(1,c)**2.2 for c in tint),1],
              metallicFactor=0,roughnessFactor=.76)
+    if mat=='Diffuser': pbr.pop('baseColorTexture')
     doc['materials'].append(dict(name=mat,pbrMetallicRoughness=pbr,extras=dict(tint=tint)))
+    if mat=='Diffuser': doc['materials'][-1]['emissiveFactor']=[1,.86,.62]
     prim=dict(attributes=attrs,indices=len(doc['accessors'])-1,material=len(doc['materials'])-1)
     doc['meshes'].append(dict(name=mat,primitives=[prim]))
     index=node(mat,mesh=len(doc['meshes'])-1)
