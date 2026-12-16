@@ -227,8 +227,8 @@ async function buildDistrict(g){
       g.bounds.solid.push([x-.07,z-.07,-1,X+.07,Z+.07,h+.21]);
     }
     guard(4,4.65,-37,-30.2,.08);
-    // West pilasters reach X -14.07. Allow 7 cm for the cap and 5 cm clear.
-    const end=s<0?13.95:15;
+    // Both annexes have pilasters at |X| = 14.07. Allow 7 cm for the cap and 5 cm clear.
+    const end=13.95;
     guard(4.65,end,-30.9,-30.2,.08);
     guard(4,4.65,-23.8,-19,-.14);
     guard(4.65,end,-23.8,-23.1,-.14);
@@ -505,7 +505,7 @@ async function buildDistrict(g){
   g.annexes=[];
   for(const side of [-1,1]){
     const monitor=await loadCourtModel(side<0?"models/crt_monitor.glb":"models/crt_telemetry.glb",g.scene);
-    const bay=side<0?await loadCourtModel("models/west_room.glb",g.scene):null;
+    const bay=await loadCourtModel(side>0?"models/east_room.glb":"models/west_room.glb",g.scene);
     g.annexes.push(buildAnnex(g,side,finish.near,monitor,bay));
   }
 }

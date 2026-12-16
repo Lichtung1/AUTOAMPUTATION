@@ -113,14 +113,14 @@ async function hospital(g){
   root.rotationQuaternion=B.Quaternion.Identity();
   root.scaling.set(1,1,-1);
   container.addAllToScene();
-  // The west curb and its snow cap span Z -42 to -28 in world space.
-  // Pull the near end past the bay's outer side wall before splitting shear.
+  // Both curbs and their snow caps span Z -42 to -28 in world space.
+  // Pull each near end past its bay's outer side wall before splitting shear.
   for(const mesh of meshes){
     if(!["approach_shear","approach_drift"].includes(mesh.name))continue;
     const kind=B.VertexBuffer.PositionKind,positions=mesh.getVerticesData(kind,true);
     for(let i=0;i<positions.length;i+=3){
-      const x=positions[i],y=positions[i+1],z=positions[i+2];
-      if(x>=-15.501&&x<=-14.999&&y>=-.866&&y<=.039&&Math.abs(z-28)<.001)
+      const x=Math.abs(positions[i]),y=positions[i+1],z=positions[i+2];
+      if(x>=14.999&&x<=15.501&&y>=-.866&&y<=.039&&Math.abs(z-28)<.001)
         positions[i+2]=30.5;
     }
     mesh.setVerticesData(kind,positions);
