@@ -4,7 +4,7 @@
   const FILES = [
     "vendor/babylon.js", "vendor/babylon.glTF2FileLoader.min.js", "js/assets.js", ...(location.protocol==="file:"?["js/geometry.js"]:[]), "js/pixel.js",
     "js/cross.js", "js/textures.js", "js/ps1.js", "js/audio.js",
-    "js/camera.js", "js/district.js", "js/world.js", "js/triage.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
+    "js/camera.js", "js/annex.js", "js/district.js", "js/world.js", "js/triage.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
   ];
   const SIZE = window.BETH_SIZES || {}, size = (f) => SIZE[f] || 50000, TOTAL = FILES.reduce((a, f) => a + size(f), 0);
   const bar = document.querySelector("#load i"), label = document.querySelector("#load span");
@@ -30,11 +30,12 @@
   function reveal(){
     if(!ready||!requested||failed||!BOOT.waiting)return;
     BOOT.waiting=false;
-    window.SOUND.resume();
     card.inert=true;
     document.querySelector("#stage").inert=false;
     card.classList.add("done");
     window.removeEventListener("keydown",begin,true);
+    // Keep audio in the gesture handler, but never let it strand the overlay.
+    try{window.SOUND.resume()}catch(error){console.warn("Opening audio unavailable",error)}
   }
   function begin(e){
     if(failed||!BOOT.waiting||e.repeat||requested)return;

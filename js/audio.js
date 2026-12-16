@@ -35,7 +35,7 @@ window.SOUND=(()=>{
   function init(){
 
     master=gain(level,c.destination);
-    transformer=gain(0,master);oscillator(58,.13,transformer);oscillator(116.4,.065,transformer);
+    transformer=gain(0,master);oscillator(60,.13,transformer);oscillator(120,.065,transformer);
     drift=gain(0,master);oscillator(313,.14,drift);oscillator(314.6,.06,drift);
     const length=Math.round(c.sampleRate*2);
     noise=c.createBuffer(1,length,c.sampleRate);
@@ -57,7 +57,13 @@ window.SOUND=(()=>{
     enter(room);
   }
   function enter(r){
-    room=r;lastDrift=0;
+    const acoustics={hum:60,band:235,wet:0};
+    for(const key of Object.keys(acoustics)){
+      const value=r?.acoustics?.[key];
+      if(Number.isFinite(value))acoustics[key]=value;
+    }
+    room=r={...r,acoustics};
+    lastDrift=0;
     if(r.capture)contacts.length=0;
     if(!c||failed)return;
     if(events){
@@ -87,7 +93,7 @@ window.SOUND=(()=>{
       delay=c.createDelay?.(.2);
       if(delay){delay.delayTime.value=.053;delay.connect(wall)}
       occlusion.connect(delay||wall);
-      locate({x:r.spawn[0],z:r.spawn[1]},true);
+      locate({x:r.spawn?.[0]??0,z:r.spawn?.[1]??0},true);
     }else phone=gain(1,events);
     // Fade unspecified channels to silence so the previous zone cannot bleed through.
     for(const [i,node] of [air,motor,carrier].entries()){
@@ -160,7 +166,7 @@ window.SOUND=(()=>{
   const contacts=[];
   function step(kind){
     if(c?.state!=="running"||muted)return;
-    const [hz,band,level]=score.feet[kind],t=c.currentTime;
+    const [hz,band,level]=score.feet[kind]??score.feet.stone,t=c.currentTime;
     if(room.capture&&contacts.length<6){
       const prev=contacts.at(-1);
       contacts.push({at:t,interval:prev?Math.max(.26,Math.min(.93,t-prev.at)):0});
@@ -173,7 +179,7 @@ window.SOUND=(()=>{
     if(c?.state!=="running"||muted)return;
     const speaker=c.createStereoPanner?.();
     if(speaker){speaker.pan.value=bearing;speaker.connect(events)}
-    const [hz,band,level]=score.feet[kind],t=c.currentTime+.19+distance*.021;
+    const [hz,band,level]=score.feet[kind]??score.feet.stone,t=c.currentTime+.19+distance*.021;
     strike(0,level*.55,t,.38,speaker||events,band*.78);
     strike(hz,.018,t,.24,speaker||events);
     if(speaker)setTimeout(()=>speaker.disconnect(),1800);
@@ -181,6 +187,64 @@ window.SOUND=(()=>{
   function play(kind){
     if(c?.state!=="running"||muted)return;
     const t=c.currentTime;
+    if(kind==="unseal"){
+      strike(58,.36,t,.91,events);
+      strike(0,.32,t,.29,events,480);
+      strike(0,.26,t+.09,1.58,events,2300);
+      strike(0,.22,t+.19,1.36,events,790);
+      strike(42,.31,t+.39,1.15,events);
+      return;
+    }
+    if(kind==="rail"){
+      strike(84,.21,t,.48,events);
+      for(let i=0;i<17;i++){
+        const at=t+.07*i;
+        strike(0,.14,at,.32,events,310+45*(i%4));
+        strike(0,.052,at,.23,events,1450+390*Math.sin(i*.4));
+      }
+      strike(68,.24,t+1.24,.68,events);
+      strike(0,.28,t+1.24,.35,events,870);
+      return;
+    }
+    if(kind==="feed"||kind==="sync"){
+      const sync=kind==="sync";
+      if(!sync){
+        play("impact");play("latch");
+        strike(60,.24,t,3.2,events);
+      }
+      const start=t+(sync?0:.12);
+      if(!sync)for(let i=0;i<13;i++)strike(0,.24-i*.014,start+i*.059,.22,events,i%3?3500:950);
+      if(sync){
+        const hiss=c.createBuffer(1,Math.floor(c.sampleRate*1.24),c.sampleRate);
+        const samples=hiss.getChannelData(0);
+        for(let i=0;i<samples.length;i++){
+          const held=i%5?samples[i-1]:Math.round(7*(2*Math.random()-1))/7;
+          samples[i]=held;
+        }
+        const snow=c.createBufferSource(),level=gain(.16,events);
+        level.gain.setValueAtTime(.16,t+.76);
+        level.gain.exponentialRampToValueAtTime(.001,t+1.22);
+        snow.buffer=hiss;snow.connect(level);snow.start(t);
+        // Sample-and-hold a rising, strained vowel with a broken pitch contour.
+        const clip=c.createBuffer(1,Math.floor(c.sampleRate*1.37),c.sampleRate);
+        const wave=clip.getChannelData(0);
+        let phase=0,sample=0;
+        for(let i=0;i<wave.length;i++){
+          const u=i/c.sampleRate;
+          phase+=2*Math.PI*(390+235*Math.sin(3.7*u)+24*Math.sin(99*u))/c.sampleRate;
+          if(i%6===0)sample=Math.round(7*(Math.sin(phase)+.64*Math.sin(2*phase)+.39*Math.sin(5*phase)+.3*Math.random()))/7;
+          const grain=.6+.4*Math.sin(Math.PI*(u%.037)/.037)**2;
+          wave[i]=.16*grain*sample*Math.sin(Math.PI*i/wave.length)**.45;
+        }
+        const voice=c.createBufferSource();
+        voice.buffer=clip;voice.connect(events);voice.start(t+.8);
+        strike(0,.38,t+2,.85,events,1400);
+        strike(49,.34,t+2.04,1.16,events);
+        strike(0,.27,t+2.14,.45,events,240);
+        strike(960,.065,t+3.2,.18,events);
+      }
+      return;
+    }
     if(kind==="impact"){
       strike(47,.28,t,.68,events);
       strike(0,.24,t,.24,events,330);

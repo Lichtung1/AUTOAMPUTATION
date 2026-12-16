@@ -48,7 +48,7 @@ function printPass(g){
   g.print=new B.PostProcess("Screen print","hospitalPrint",["levels","amount","wash","breath","grainFrame"],null,
     1,g.camera,B.Texture.NEAREST_SAMPLINGMODE,g.engine);
   g.print.onApply=effect=>{
-    const outdoors=g.id==="exterior"&&g.player.position.z < -12.84;
+    const outdoors=g.id==="exterior"&&Math.abs(g.player.position.x)<15&&g.player.position.z < -12.84;
     effect.setFloat2("breath",outdoors&&options.motion?g.time:-1,g.engine.getAspectRatio(g.camera));
     // Keep exterior mist grain below half a five-bit step peak to peak.
     effect.setFloat2("grainFrame",options.motion?Math.floor(g.time*12)%64:0,g.id==="exterior"?.014:.047);
@@ -120,7 +120,8 @@ function settings(g){
 
 function outdoorControls(g){
   const cfg=g.outdoor,container=$("#lightSliders"),copy=$("#copyLights");
-  const resets=[];
+  const resets=[],refresh=[];
+  g.refreshLights=()=>refresh.forEach(update=>update());
   let group;
   function section(title){
     group=document.createElement("details");
@@ -141,6 +142,10 @@ function outdoorControls(g){
       cfg[key]=Number(input.value);
       g.applyOutdoor(key);
     };
+    refresh.push(()=>{
+      input.value=cfg[key];
+      value.textContent=input.value;
+    });
     function restore(){
       cfg[key]=outdoorLighting[key];
       input.value=cfg[key];

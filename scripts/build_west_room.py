@@ -1,0 +1,417 @@
+"""Run in background Blender. ImageMagick supplies font rasterization."""
+import bpy, bmesh, json, struct, subprocess
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
+from math import sin, cos, pi, hypot, sqrt, cosh
+from random import Random
+from pathlib import Path
+from functools import lru_cache
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+rng = Random(318)
+doc = dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=[])],
+           nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], images=[], textures=[])
+doc['samplers']=[dict(magFilter=9728,minFilter=9728)]
+buf = bytearray()
+
+def view(raw):
+    doc["bufferViews"].append(dict(buffer=0,byteOffset=len(buf),byteLength=len(raw)))
+    buf.extend(raw + bytes(-len(raw)%4))
+    return len(doc["bufferViews"])-1
+
+def texture(name, raw):
+    doc['textures'].append(dict(sampler=0,source=len(doc['images'])))
+    doc['images'].append(dict(name=name, bufferView=view(raw), mimeType='image/png'))
+    return len(doc['images'])-1
+
+def field(x,y):
+    return noise.noise((x,y,1.21),noise_basis='PERLIN_NEW')
+
+def surface(steel):
+    n = 256
+    pixels = bytearray()
+    boards = [rng.uniform(-5,5) for i in range(8)]
+    for y in range(0,1024,4):
+        for x in range(0,1024,4):
+            grain = rng.gauss(0,4)
+            cloud = field(x/113,y/146)*34 + field(x/23,y/23)*18 + field(x/5,y/5)*11
+            drip = max(0,field(x/13,y/237)+.48*field(x/3,y/95)-.12)
+            if steel:
+                edge = min(x,y,1023-x,1023-y)
+                chip = cloud + grain*.65 + 24*field(x/7,y/8) - min(44,edge*.8)
+                v = grain + cloud*.26 - drip*12
+                if chip > 15:
+                    base = (186,176,144) if chip<21 else (111,59,34) if chip<26 else (58,42,32)
+                else:
+                    base = (121,149,126)
+            else:
+                row = y//128
+                seam = y%128 + field(x/31,row)*2
+                grain += 11*field(x/73,y/2.6) + boards[row]
+                v = grain + cloud*.55 - drip*(17+10*cos(y/80))
+                if seam<2 or seam>126: v-=36
+                elif seam<4: v+=18
+                if rng.random()<.013: v-=rng.uniform(15,65)
+                dx,dy=x%512-256,y%512-192
+                d=hypot(dx,dy)+grain*.1
+                if d<17: v+= -79+dy*3 if d<11 else 17 if d<14 else -15
+                if 0<dy<190 and abs(dx)<13: v-=drip*69*(1-dy/190)
+                edge=min(x,y,1024-x,1024-y)
+                v+= -45 if edge<5 else 15 if edge<10 else -max(0,28-edge)*.43
+                v+=max(0,field(x/41,y/89)-.23)*39
+                base=(152,161,170)
+            pixels.extend(max(0,min(255,int(c+v))) for c in base)
+    return texture('Oxide' if steel else 'Shutter lines',subprocess.check_output(
+        ['convert','-size',f'{n}x{n}','-depth','8','rgb:-','-strip','png24:-'],input=pixels))
+
+def plate(name,draw):
+    return texture(name,subprocess.check_output(['convert','-size','512x512','xc:#e4d7ad',
+        '-font','DejaVu-Sans-Bold','-draw',draw,'-resize','256x256','-strip','png24:-']))
+
+stone=texture('Shear',(Path(__file__).resolve().parents[1]/'textures/shear_albedo.png').read_bytes())
+metal=surface(False)
+enamel=surface(True)
+sign=plate('Danger',"""
+fill '#efb938' rectangle 0,0 511,511
+fill '#201f19' rectangle 12,12 499,109
+fill '#ffcc50' font-size 78 text 72,91 'DANGER'
+fill '#201f19' polygon 256,120 143,306 369,306
+fill '#ffcc50' polygon 256,145 165,294 347,294
+fill '#201f19' polygon 266,170 219,236 255,229 236,283 295,207 259,214
+font-size 54 text 35,367 'HIGH VOLTAGE'
+rectangle 12,388 499,499
+fill '#ffdf91' font-size 53 text 64,462 'BUS FEED 01'
+""")
+ticks=''
+for i in range(41):
+    a=(i-20)*.041
+    r=300
+    q=r-(39 if i%5==0 else 19)
+    ticks+=f"stroke {'#ab321c' if i>33 else '#282623'} stroke-width 5 line {256+r*sin(a)},{406-r*cos(a)} {256+q*sin(a)},{406-q*cos(a)} "
+dial=plate('Voltmeter',ticks+"""
+stroke none fill '#292720' font-size 42 text 35,163 '0' text 219,87 '300' text 401,163 '600'
+font-size 72 text 228,318 'V'
+font-size 26 text 174,472 'AC  60 Hz'
+
+fill '#282623' circle 256,406 281,406
+""")
+
+# Modelling coordinates are annex X, height, depth. Swap to Blender Z-up.
+def vec(p):
+    return Vector((p[0],p[2],p[1]))
+
+groups={}
+@lru_cache(None)
+def casting(w,h,d,b):
+    bm=bmesh.new()
+    bmesh.ops.create_cube(bm,size=1)
+    bmesh.ops.scale(bm,vec=(w,d,h),verts=list(bm.verts))
+    if b:
+        bmesh.ops.bevel(bm,geom=list(bm.edges),offset=b,segments=2,affect='EDGES')
+    bm.normal_update()
+    faces=[([v.co.copy() for v in f.verts],f.normal.copy()) for f in bm.faces]
+    bm.free()
+    return faces
+
+def box(mat,x,y,z,w,h,d,b=0,interior=None):
+    center=vec((x,y,z))
+    for pts,n in casting(w,h,d,b):
+        axis=max(range(3),key=lambda i:abs(n[i]))
+        u,v=[(1,2),(0,2),(0,1)][axis]
+        finish='Stone' if interior and n.dot(Vector(interior))>.99 else mat
+        if mat in ('Door','Warning','Meter'):
+            uv=[(.5+p[u]/(w,d,h)[u],.5-p[v]/(w,d,h)[v]) for p in pts]
+        else:
+            scale=4 if finish in ('Portal','Stone','Slab') else 1.35
+            uv=[((p[u]+center[u])/scale,-(p[v]+center[v])/scale) for p in pts]
+        groups.setdefault(finish,[]).append(([center+p for p in pts],n,uv))
+
+def pipe(mat,r,*path,sampled=False):
+    # Quadratic elbows with parallel transported cross sections.
+    points=list(map(vec,path))
+    spine=[points[0]]
+    for a,b,c in zip(points,points[1:],points[2:]):
+        p=b+(a-b)*.42
+        q=b+(c-b)*.42
+        for i in range(8):
+            t=i/7
+            spine.append(p*(1-t)**2+b*(2*t*(1-t))+q*t*t)
+    spine.append(points[-1])
+    if sampled: spine=points
+    axis=(spine[1]-spine[0]).orthogonal().normalized()
+    rings=[]
+    for i,p in enumerate(spine):
+        tangent=(spine[min(i+1,len(spine)-1)]-spine[max(0,i-1)]).normalized()
+        second=tangent.cross(axis).normalized()
+        axis=second.cross(tangent)
+        rings.append([p+r*(axis*cos(j*pi/6)+second*sin(j*pi/6)) for j in range(12)])
+    faces=groups.setdefault(mat,[])
+    for a,b in zip(rings,rings[1:]):
+        for j in range(12):
+            pts=[a[j-1],a[j],b[j],b[j-1]]
+            n=(pts[1]-pts[0]).cross(pts[3]-pts[0]).normalized()
+            faces.append((pts,n,[(0,0),(.03,0),(.03,.4),(0,.4)]))
+    for ring in [rings[0][::-1],rings[-1]]:
+        n=(ring[1]-ring[0]).cross(ring[2]-ring[0]).normalized()
+        faces.append((ring,n,[(p.x,p.z) for p in ring]))
+
+def gland(x,z):
+    # Leave a clear bore through the plate, ferrule and rubber strain relief.
+    for side in (-1,1):
+        box('Iron',x+side*.087,.006,z,.07,.024,.16,.004)
+        box('Iron',x,.006,z+side*.066,.104,.024,.028,.003)
+    for mat,profile in [
+        ('Zinc',[(.065,.018),(.065,.047),(.057,.055),(.042,.055),(.042,.018),(.065,.018)]),
+        ('Black',[(.051,.055),(.051,.085),(.046,.104),(.041,.104),(.041,.055),(.051,.055)])]:
+        for i in range(12):
+            for a,b in zip(profile,profile[1:]):
+                pts=[vec((x+r*cos(t),y,z+r*sin(t))) for (r,y),t in
+                     [(a,i*pi/6),(a,(i+1)*pi/6),(b,(i+1)*pi/6),(b,i*pi/6)]]
+                n=(pts[1]-pts[0]).cross(pts[3]-pts[0]).normalized()
+                groups.setdefault(mat,[]).append((pts,n,[(0,0),(.04,0),(.04,.04),(0,.04)]))
+
+# Mirrored portal with straight returns into the original tower opening.
+for side in (-1,1):
+    box('Portal',side*2.175,1.85,-.14,2.45,3.7,.28,interior=(0,1,0))
+    box('Portal',side*3.64,4.51,1.42,.31,.24,6.24,.045)
+    box('Portal',side*5.1,1.18,3.14,3.48,4.12,5.22,.08)
+    box('Portal',side*5.12,3.38,3.64,3.54,.38,6.65,.065)
+    for x in (3.32,4.95,6.52):
+        front=-.53 if x==3.32 else .16
+        top=4.13 if x==3.32 else 3.24
+        box('Portal',side*x,(top-.88)/2,front+.43,.46,top+.88,.86,.055)
+    for y,w,h,d in [(-.44,.94,.94,6.7),(.17,.72,.34,6.37)]:
+        box('Portal',side*3.36,y,2.42,w,h,d,.045)
+        box('Portal',side*5.18,y,2.74,3.36,h,d-.96,.045)
+box('Portal',0,3.1,-.14,1.9,1.2,.28,interior=(0,1,0))
+box('Portal',0,3.94,2.45,7.1,.48,7.9,interior=(0,0,-1))
+box('Portal',0,1.85,6.2,6.8,3.7,.4,interior=(0,-1,0))
+box('Portal',0,4.29,2.2,7.82,.34,8.04,.105)
+box('Portal',0,4.52,-1.59,7.68,.24,.32,.045)
+box('Slab',0,-.16,3,3.92,.32,6)
+entries={-1:[5.65,5.85],1:[5.3,5.5,5.7]}
+for s in [-1,1]:
+    box('Portal',s*3.2,1.85,3,.4,3.7,6,interior=(-s,0,0))
+    box('Slab',s*2.82,-.16,3,1.16,.32,6)
+    box('Black',s*2.1,-.2,3,.28,.24,6)
+    for x in [1.98,2.22]:
+        box('Iron',s*x,-.032,3,.028,.05,6)
+    for i in range(120):
+        z=.025+.05*i
+        if not any(abs(z-drop)<.085 for drop in entries[s]):
+            box('Zinc',s*2.1,-.011,z,.27,.019,.019)
+    # Gland covers replace grate bars at the cable penetrations.
+    for z in entries[s]:
+        gland(s*2.1,z)
+    box('Ochre',s*1.84,.002,3,.055,.003,6)
+    for z in [1,3,5]:
+        box('Stone',s*2.89,1.85,z,.24,3.7,.38,.018)
+        box('Iron',s*2.87,.19,z,.27,.38,.41,.01)
+    box('Iron',s*2.97,.12,3,.07,.24,6)
+for z in [1,3,5]:
+    box('Stone',0,3.54,z,5.65,.33,.38,.02)
+box('Ochre',0,.002,3.97,3.64,.003,.06)
+
+# Switchboard, inset leaves, louver lips and hinge barrels.
+box('Iron',.74,.11,5.51,1.72,.22,.96,.018)
+box('Steel',.74,1.3,5.55,1.82,2.28,.86,.032)
+box('Black',.74,1.3,5.11,1.76,2.18,.04)
+for x in [-.14,.74,1.62]:
+    box('Steel',x,1.3,5.066,.051,2.24,.12,.008)
+for y in [.22,2.38]:
+    box('Steel',.74,y,5.07,1.78,.068,.13,.009)
+for x,s in [(.30,-1),(1.18,1)]:
+    box('Door',x,1.3,5.072,.807,2.08,.08,.014)
+    for y in [.42,1.27,2.15]:
+        pipe('Zinc',.023,(x+s*.41,y-.08,5.01),(x+s*.41,y+.08,5.01))
+    for y in [.38,2.01]:
+        box('Black',x,y+.12,5.026,.57,.29,.016)
+        for i in range(7):
+            box('Steel',x,y+i*.04,5.008,.58,.027,.047,.006)
+    for y in [.32,2.28]:
+        for a in [-.35,.35]:
+            pipe('Zinc',.016,(x+a,y,5.04),(x+a,y,5.014))
+box('Warning',1.18,1.36,5.019,.54,.54,.014)
+box('Iron',.4,1.33,4.97,.34,.61,.12,.019)
+box('Black',.4,1.33,4.9,.28,.52,.028,.009)
+pipe('Zinc',.052,(.21,1.33,4.89),(.59,1.33,4.89))
+# Lever coordinates relative to the spindle.
+for x in [-.115,.115]:
+    box('Yoke',x,0,-.17,.045,.05,.34,.006)
+box('Grip',0,0,-.34,.39,.09,.085,.018)
+box('Iron',.4,1.76,4.996,.32,.236,.1,.016)
+box('Meter',.4,1.76,4.941,.27,.196,.012)
+box('Iron',1.18,1.78,4.99,.53,.139,.1,.016)
+# Local origin at the printed pivot. The dial is wider than it is tall.
+box('Needle',0,.073,0,.006,.146,.004)
+for i,m in enumerate(['PilotGreen','PilotAmber','PilotRed']):
+    x=1.04+.14*i
+    pipe('Zinc',.049,(x,1.78,4.95),(x,1.78,4.917))
+    pipe(m,.035,(x,1.78,4.92),(x,1.78,4.9))
+for x in [.64,.84]:
+    box('Iron',x,1.06,4.986,.038,.22,.104,.009)
+
+box('Iron',-.87,1.13,5.39,1.29,.11,1.14,.012)
+for x in [-1.32,-.42]:
+    box('Zinc',x,.85,5.94,.09,.74,.1)
+    pipe('Iron',.046,(x,.55,5.9),(x,1.09,4.96))
+
+# Suspended ladder tray and cable drops.
+for z in [5.39,5.86]:
+    box('Zinc',0,3.16,z,6,.14,.032,.006)
+    for x in [-2.48,-.18,2.38]:
+        pipe('Iron',.019,(x,3.1,z),(x,3.72,z))
+for i in range(48):
+    box('Iron',-2.94+i*.125,3.11,5.63,.044,.033,.48)
+box('Iron',-1.92,3.18,5.63,.48,.16,.48,.016)
+span=1.42
+for u in (-span,span):
+    box('Iron',u,3.12,5.18,.08,.09,.4)
+for i in range(5):
+    x=.1225+i*.25
+    z=5.47+i*.078
+    m='Ochre' if i==2 else 'Black'
+    pipe(m,.031,(-1.68,3.18,z),(x-.22,3.18,z),(x,3.18,z),(x,2.98,z),(x,2.46,z))
+    pipe('Zinc',.057,(x,2.44,z),(x,2.54,z))
+    # Loose return bundle hangs from the front rail, clear of the rungs.
+    scale=1.95+i*.28
+    path=[(u,3.09+scale*(cosh(u/scale)-cosh(span/scale)),5.32-.066*i)
+          for j in range(17) for u in [span*(j/8-1)]]
+    pipe(m,.026,*path,sampled=True)
+for i in range(3):
+    x=-1.7525-i*.125
+    pipe('Black',.027,(x,3.14,5.82),(x,2.78,5.91),(x,1.88,5.91))
+    pipe('Zinc',.04,(x,1.86,5.91),(x,1.96,5.91))
+    # Three elbowed feeders turn down into the right trench.
+    y=.42+.18*i
+    z=entries[1][i]
+    pipe('Zinc',.057,(1.65,y,z),(1.73,y,z))
+    pipe('Conduit',.038,(1.73,y,z),(2.1,y,z),(2.1,-.075,z))
+box('Steel',-1.92,1.61,5.88,.55,.56,.24,.026)
+box('Iron',-1.92,1.61,5.88,.568,.04,.258)
+for i,z in enumerate(entries[-1]):
+    x=-2.1+.18*i
+    pipe('Zinc',.051,(x,1.25,5.84),(x,1.33,5.84))
+    pipe('Black',.032,(x,1.25,5.84),(x,.96,5.84),
+         (-2.18+.18*i,.59,z),(-2.1,.24,z),(-2.1,-.075,z))
+for i in range(2):
+    x=-2.04+i*.24
+    pipe('Iron',.078,(x,1.48,5.77),(x,1.48,5.65))
+    pipe('Black',.047,(x,1.48,5.66),(x,1.48,5.59))
+    # Loop outside the shelf edge, then turn into separate rear jacks.
+    h=1.46+i*.14
+    pipe('Black',.021,(x,1.48,5.59),(x,1.21,5.48),(-1.85,.73+i*.15,5.56),
+         (-1.63+i*.07,.96,5.72),(-1.63+i*.07,h,5.89),(-1.27+i*.13,h,5.91),
+         (-1.27+i*.13,h,5.82))
+    pipe('Iron',.046,(-1.27+i*.13,h,5.785),(-1.27+i*.13,h,5.85))
+# Warm caged strip.
+for x in [-.68,.68]:
+    pipe('Iron',.018,(x,3.72,2.53),(x,3.32,2.53))
+box('Iron',0,3.32,2.53,1.67,.12,.35,.024)
+for z in [2.46,2.6]:
+    pipe('Amber',.051,(-.75,3.21,z),(.75,3.21,z))
+for i in range(11):
+    x=-.75+i*.15
+    pipe('Iron',.009,(x,3.28,2.37),(x,3.13,2.37),(x,3.13,2.69),(x,3.28,2.69))
+
+# Export indexed geometry directly, without the Blender glTF add-on.
+def attribute(rows):
+    dims=len(rows[0])
+    raw=struct.pack('<%df'%(dims*len(rows)),*(v for row in rows for v in row))
+    doc['accessors'].append(dict(bufferView=view(raw),componentType=5126,count=len(rows),
+        type='VEC'+str(dims),min=list(map(min,zip(*rows))),max=list(map(max,zip(*rows)))))
+    return len(doc['accessors'])-1
+
+def node(name,**kwargs):
+    doc['nodes'].append(dict(name=name,**kwargs))
+    return len(doc['nodes'])-1
+
+pivot=node('BreakerLever',translation=[.4,1.33,-4.89],children=[])
+roots=doc['scenes'][0]['nodes']
+roots.append(pivot)
+verts,polys=[],[]
+for mat,faces in groups.items():
+    if mat in ('Yoke','Grip','Needle'): continue
+    for pts,n,uv in faces:
+        polys.append(tuple(range(len(verts),len(verts)+len(pts))))
+        verts.extend(pts)
+tree=BVHTree.FromPolygons(verts,polys)
+rays=[Vector((cos(i*2.4)*sqrt(1-z*z),sin(i*2.4)*sqrt(1-z*z),z))
+      for i in range(32) for z in [(i+.5)/16-1]]
+
+def shade(p,n):
+    total=0
+    for ray in rays:
+        weight=n.dot(ray)
+        if weight<=0: continue
+        dist=tree.ray_cast(p+n*.003,ray,.62)[3]
+        if dist is not None: total+=weight*(1-dist/.62)
+    return max(.34,1-total*.092)
+
+def xyz(p):
+    return (p.x,p.z,-p.y)
+
+colors={'Black':(.45,.44,.5),'Conduit':(.55,.94,.69),'Iron':(.69,.67,.72),'Zinc':(1.29,1.26,1.21),
+        'Ochre':(1.55,1.05,.32),'Grip':(1.72,.4,.19),
+        'Needle':(.92,.09,.04),'PilotGreen':(.08,.48,.18),
+        'PilotAmber':(.6,.3,.05),'PilotRed':(.54,.06,.03),'Amber':(1,.76,.43)}
+for mat,faces in groups.items():
+    tint=colors.get(mat,(1,1,1))
+    moving=mat in ('Yoke','Grip')
+    # Subdivide broad surfaces for smooth contact shade and light falloff.
+    bm=bmesh.new()
+    uv_layer=bm.loops.layers.uv.new()
+    for pts,n,uv in faces:
+        face=bm.faces.new([bm.verts.new(p) for p in pts])
+        for loop,coord in zip(face.loops,uv): loop[uv_layer].uv=coord
+    if mat in ('Stone','Portal','Slab','Door'):
+        edges=[e for e in bm.edges if e.calc_length()>.68]
+        bmesh.ops.subdivide_edges(bm,edges=edges,cuts=12,use_grid_fill=True)
+    bm.normal_update()
+    mesh=bpy.data.meshes.new(mat)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj=bpy.data.objects.new(mat,mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.calc_loop_triangles()
+    pos,norm,uvs,ao,indices=[],[],[],[],[]
+    lookup={}
+    coords=mesh.uv_layers.active.data
+    for tri in mesh.loop_triangles:
+        for j in tri.loops:
+            loop=mesh.loops[j]
+            k=loop.vertex_index
+            if k not in lookup:
+                lookup[k]=len(pos)
+                p=mesh.vertices[k].co
+                n=tri.normal
+                pos.append(xyz(p))
+                norm.append(xyz(n))
+                uvs.append(tuple(coords[j].uv))
+                a=1 if moving or mat in ('Amber','Needle') or mat.startswith('Pilot') else shade(p,n)
+                if mat in ('Stone','Portal','Slab'):
+                    a=1-(1-a)*(.28 if mat=='Portal' else .52)
+                ao.append((a,a,a))
+            indices.append(lookup[k])
+    attrs=dict(POSITION=attribute(pos),NORMAL=attribute(norm),TEXCOORD_0=attribute(uvs),COLOR_0=attribute(ao))
+    doc['accessors'].append(dict(bufferView=view(struct.pack('<%dI'%len(indices),*indices)),
+                                  componentType=5125,count=len(indices),type='SCALAR'))
+    tex={'Black':metal,'Iron':metal,'Zinc':metal,'Stone':stone,'Portal':stone,'Slab':stone,'Warning':sign,'Meter':dial}.get(mat,enamel)
+    pbr=dict(baseColorTexture=dict(index=tex),baseColorFactor=[*(min(1,c)**2.2 for c in tint),1],
+             metallicFactor=0,roughnessFactor=.76)
+    doc['materials'].append(dict(name=mat,pbrMetallicRoughness=pbr,extras=dict(tint=tint)))
+    prim=dict(attributes=attrs,indices=len(doc['accessors'])-1,material=len(doc['materials'])-1)
+    doc['meshes'].append(dict(name=mat,primitives=[prim]))
+    index=node(mat,mesh=len(doc['meshes'])-1)
+    if mat=='Needle':
+        doc['nodes'][index].update(translation=[.4,1.76-.196*150/512,-4.93],
+                                   rotation=[0,0,sin(.49),cos(.49)])
+    (doc['nodes'][pivot]['children'] if moving else roots).append(index)
+
+doc['buffers']=[dict(byteLength=len(buf))]
+header=json.dumps(doc,separators=(',',':')).encode()
+header+=b' '*(-len(header)%4)
+out=Path(__file__).resolve().parents[1]/'models/west_room.glb'
+out.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(header)+len(buf),len(header),b'JSON')
+                +header+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
+print(out, out.stat().st_size)

@@ -1,3 +1,21 @@
+async function loadCourtModel(path,scene){
+  let bytes;
+  if(location.protocol==="file:"){
+    const encoded=ASSETS.models[path];
+    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
+    else{
+      const binary=atob(encoded);
+      bytes=new Uint8Array(binary.length);
+      for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+    }
+  }else{
+    const response=await fetch(path);
+    if(!response.ok)throw Error("Could not load "+path);
+    bytes=new Uint8Array(await response.arrayBuffer());
+  }
+  return B.SceneLoader.LoadAssetContainerAsync("",bytes,scene,undefined,".glb");
+}
+
 // Blender arrays stay in one common coordinate frame. The exported GLB is
 // right handed (+Y up, north -Z). Reflect Z once at the loader's root.
 async function hospital(g){
@@ -90,21 +108,7 @@ async function hospital(g){
     Math.abs(x+X)===13.2 && [-48,-58,-68].includes(z+Z));
   g.bounds.solid=g.bounds.solid.filter(box=>!posts.includes(box));
   const path="models/w_approach.glb",keys=data.world.parts[path];
-  let bytes;
-  if(location.protocol==="file:"){
-    const encoded=ASSETS.models[path];
-    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
-    else{
-      const binary=atob(encoded);
-      bytes=new Uint8Array(binary.length);
-      for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
-    }
-  }else{
-    const response=await fetch(path);
-    if(!response.ok)throw Error("Could not load "+path);
-    bytes=new Uint8Array(await response.arrayBuffer());
-  }
-  const container=await B.SceneLoader.LoadAssetContainerAsync("",bytes,scene,undefined,".glb");
+  const container=await loadCourtModel(path,scene);
   const [root,...meshes]=container.meshes;
   root.rotationQuaternion=B.Quaternion.Identity();
   root.scaling.set(1,1,-1);
@@ -182,7 +186,12 @@ async function hospital(g){
     else mesh.freezeWorldMatrix();
     mesh.isPickable=false;
   }
-  buildDistrict(g);
+  await buildDistrict(g);
+  // The booth keeps its original finish. Only replace the court castings
+  // after both annexes have cloned the moving leaves and centre gasket.
+  for(const [,leaf] of g.slabs){
+    if(leaf.name.endsWith("_shear"))leaf.material=g.annexes[0].doorFinish;
+  }
   for(const mesh of g.halo.includedOnlyMeshes){
     // The district shares the original shear material but receives no spill.
     const mat=mesh.material=mesh.material.clone(mesh.name+" spill");

@@ -9,3 +9,10 @@
 - Keep models/w_approach.glb, textures/, data/world.json, js/geometry.js and js/sizes.js in sync.
 - Verify file and HTTP paths with `node tools/paths.cjs`. Run `node tools/playthrough.cjs` and inspect the road, steps and threshold.
 - Do not read or grep js/assets.js, vendor/, .git/ or unrelated directories unless explicitly asked.
+
+## Visual Style & Mood Rules
+
+- Put mood and cinematic atmosphere first.
+- Keep the PSX balance with gritty, tactile 128×128 to 256×256 textures and nearest-neighbor (point) filtering. Avoid muddy high-resolution grime and flat, unshaded programmer art.
+- Ground Winnipeg Brutalism in monolithic cold-grey concrete, battered buttresses, thick cantilevered overhangs, deep shadow reveals and wind-shaped winter snowdrifts.
+- Give industrial hardware physical levers, analog dials, glowing indicator lamps and volumetric cables that hang with natural weight and slack.

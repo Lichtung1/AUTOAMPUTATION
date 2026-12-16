@@ -25,7 +25,7 @@ const outdoorLighting={
   moon:.2,elevation:45.6,azimuth:180,
   cross:.6,range:6.6,decay:.85,entrance:.77,side:.33,fog:1.48,
   bollards:.12,
-  bottomCount:4,bottomIntensity:4.34,bottomHeight:0,bottomSpread:.98,bottomTilt:0,bottomRoll:-29,bottomAngle:1.02,
+  bottomCount:6,bottomIntensity:4.34,bottomHeight:0,bottomSpread:.98,bottomTilt:0,bottomRoll:-29,bottomAngle:1.02,
   topCount:6,topIntensity:4.34,topHeight:0,topSpread:.98,topTilt:0,topRoll:.5,topAngle:1.1
 };
 
@@ -42,22 +42,35 @@ function lighting(g){
   const moon=new B.DirectionalLight("Court moon",new V(1,-1,1),s);
   moon.diffuse.set(.73,.84,.98);
   moon.shadowMinZ=1;moon.shadowMaxZ=85;moon.shadowFrustumSize=44;
-  const hard=g.courtShadows=new B.ShadowGenerator(2048,moon);
-  hard.bias=.00045;hard.normalBias=.022;
-  hard.setDarkness(.09);
-  const depth=hard.getShadowMap();
-  depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
-  depth.refreshRate=0;
+  let depth;
+  g.courtShadow=active=>{
+    if(!active){
+      g.courtShadows.dispose();
+      g.courtShadows=null;
+      depth=null;
+      return;
+    }
+    const hard=g.courtShadows=new B.ShadowGenerator(2048,moon);
+    hard.bias=.00045;hard.normalBias=.022;
+    hard.setDarkness(.09);
+    depth=hard.getShadowMap();
+    depth.renderList=street.filter(m=>m.material.name!=="drift"&&!m.name.includes("_district_")&&!m.name.includes("_slab"));
+    depth.refreshRate=0;
+  };
+  g.courtShadow(true);
   const threshold=new B.PointLight("Door recess",new V(0,3.5,-15.1),s);
   threshold.diffuse.set(.82,.9,.97);
   threshold.range=5.8;
   for(const light of [fill,moon,threshold]){
-    light.includedOnlyMeshes=street.slice();
+    light.includedOnlyMeshes=street.concat(...g.annexes.map(room=>room.outside));
     light.specular.setAll(0);
   }
   const snow=flurry(g);
+  const tube=street.find(m=>m.name==="approach_lamp");
+  tube.material=tube.material.clone("Entrance tube");
   const cfg=g.outdoor;
   g.applyOutdoor=key=>{
+    g.refreshLights?.();
     fill.intensity=cfg.ambient;
     fill.diffuse.set(cfg.skyR,cfg.skyG,cfg.skyB);
     fill.groundColor.set(cfg.groundR,cfg.groundG,cfg.groundB);
@@ -67,11 +80,13 @@ function lighting(g){
       const axis=new V(Math.cos(el)*Math.sin(az),-Math.sin(el),Math.cos(el)*Math.cos(az));
       moon.direction=axis;
       moon.position=new V(0,5,-22).subtract(axis.scale(45));
-      depth.resetRefreshCounter();
+      depth?.resetRefreshCounter();
     }
     g.halo.intensity=cfg.cross;
     g.halo.range=cfg.range;
     threshold.intensity=cfg.entrance;
+    tube.material.emissiveColor.set(1.12,1.46,1.6).scaleInPlace(cfg.entrance/.77);
+    g.circuit.setFloat("pulse",cfg.cross/.6);
     for(const light of g.sideLights)light.intensity=cfg.side;
     for(const light of g.bollardLights)light.intensity=cfg.bollards;
     if(!key||key.startsWith("bottom")||key.startsWith("top"))g.poseFacade(cfg,key);
@@ -95,7 +110,7 @@ function atmosphere(g){
   if(g.id==="triage"){g.triage.pulse(g.time);return}
   const t=g.time;
   const glow=options.motion?1+.082*Math.sin(t*.87)+.027*Math.sin(t*1.63):1;
-  g.circuit.setFloat("pulse",glow);
+  g.circuit.setFloat("pulse",glow*g.outdoor.cross/.6);
   g.snow();
 }
 
@@ -120,6 +135,7 @@ function flurry(g){
         depth=length(eye.xyz);
         flake=sign(uv);
         opacity=.38+.32*fract(position.x*13.71+position.z*7.39);
+        if(abs(p.x)>14.7 && abs(p.z+27.)<2.7 && p.y<3.1)opacity=0.;
         eye.xy+=uv*smoothstep(.7,1.6,depth);
         gl_Position=projection*eye;
       }`,

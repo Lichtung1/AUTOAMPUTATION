@@ -1,5 +1,4 @@
-const lockPrompt=$("#use"),lockHint=lockPrompt.textContent,
-  denied="[LOCKED] · Follow the cross to the main hospital entrance";
+const lockPrompt=$("#use");
 const terminal=$("#terminal");
 $("#disconnect").onclick=()=>terminal.close();
 terminal.onclose=()=>{
@@ -14,19 +13,55 @@ function interaction(g){
     if(z<2.15&&Math.abs(x)<1.9)return "exit";
     if(z<7&&Math.hypot(x,z-7.2)<2.15)return "terminal";
   }else{
-    if(z>=-14.85&&z<=-8.9&&Math.abs(x)<2.1)return "enter";
-    if(g.sideDoors.some(door=>Math.abs(z-door.z)<1.72&&Math.abs(x-door.x)<2.5&&
-      Math.sign(door.x)*Math.sin(g.yaw)>.45))return "side";
+    if(z>=-15.4&&z<=-8.9&&Math.abs(x)<2.1)return g.online===2?"enter":"locked";
+    const side=Math.sign(x),u=-side*(z+27);
+    if(side<0){
+      const bay=g.annexes[0];
+      if(Math.abs(x-bay.doorX)<1.85&&Math.abs(u)<1.32)return bay.action();
+      const dx=bay.breaker.x-x,dz=bay.breaker.z-z,d=Math.hypot(dx,dz);
+      if(d<1.8&&dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)>.72*d)return g.online?"powered":"feed";
+      return;
+    }
+    if(Math.abs(x-14.6)<1.85&&Math.abs(u-.55)<1.32)return g.annexes[1].action();
+    if(x<16)return;
+    // Require the equipment in front of the player so the CRT cue is visible.
+    const dx=19.89-x,dz=u+.21;
+    const distance=Math.hypot(dx,dz);
+    if(distance>1.95||dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)<.82*distance)return;
+    if(g.online===1&&Number.isFinite(g.syncTime))return "syncing";
+    return ["offline","sync","synced"][g.online];
+  }
+}
+
+function updateStations(g){
+  const age=g.time-g.feedTime;
+  g.annexes[0].update(age);
+  g.annexes[1].update(g.time-g.syncTime);
+  if(g.online===1&&g.time-g.syncTime>=3.2){
+    g.online=2;
+    SOUND.play("unseal");
   }
 }
 
 function useEntrance(key){
   const action=interaction(game);
-  if(!action||key&&key!==(action==="side"?"KeyF":"KeyE"))return;
-  if(action==="side"){
-    if(game.time<game.lockUntil)return;
-    game.lockUntil=game.time+.65;
+  if(!action||action==="syncing"||key&&key!=="KeyE")return;
+  if(["locked","powered","offline","synced"].includes(action)){
     SOUND.play("catch");
+    return;
+  }
+  if(["openBay","closeBay","openBooth","closeBooth"].includes(action)){
+    game.annexes[action.endsWith("Booth")?1:0].toggle();
+    return;
+  }
+  if(action==="feed"||action==="sync"){
+    if(action==="feed"){
+      game.online=1;
+      game.feedTime=game.time;
+    }else{
+      game.syncTime=game.time;
+    }
+    SOUND.play(action);
     return;
   }
   release();
@@ -42,7 +77,7 @@ function useEntrance(key){
 }
 lockPrompt.onclick=()=>useEntrance();
 addEventListener("keydown",e=>{
-  if(!e.repeat&&(e.code==="KeyE"||e.code==="KeyF"))useEntrance(e.code);
+  if(!e.repeat&&e.code==="KeyE")useEntrance(e.code);
 });
 
 function changeZone(g,inside){
@@ -55,21 +90,26 @@ function changeZone(g,inside){
   g.yaw=g.targetYaw=inside?0:Math.PI;
   g.pitch=g.targetPitch=g.stairPitch=g.swing=0;
   g.lastTilt=g.time;
-  g.room=inside?triage.room:data.rooms.exterior;
+  const exterior=data.rooms.exterior;
+  g.room=inside?{...triage.room,step:triage.room?.step??exterior.step}:exterior;
+  g.setCourtActive(!inside);
   // Enter even silent rooms to switch acoustics and retire the previous audio bus.
   SOUND.enter(g.room);
-  scene.fogColor.copyFrom(inside?triage.fog:g.courtFog);
+  scene.fogColor.copyFrom(inside&&triage.fog?triage.fog:g.courtFog);
   const {r,g:green,b}=scene.fogColor;
   scene.clearColor.set(r,green,b,1);
-  if(inside){
-    scene.fogStart=2.8;
-    scene.fogEnd=18;
-  }else g.applyOutdoor();
+  scene.fogMode=inside?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_LINEAR;
+  if(!inside)g.applyOutdoor();
   g.snow();
   follow(g,0);
 }
 
-const prompts={enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] ACCESS TERMINAL"};
+const prompts={
+  openBooth:"[E] OPEN TELEMETRY BOOTH",closeBooth:"[E] CLOSE TELEMETRY BOOTH",
+  openBay:"[E] OPEN TRANSFORMER BAY",closeBay:"[E] CLOSE TRANSFORMER BAY",
+  feed:"[E] ENGAGE HV BUS FEED",sync:"[E] SYNC BUS CLOCK",
+  syncing:"BUS CLOCK SYNCING…",powered:"HV BUS FEED ONLINE",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"BUS CLOCK SYNCED",
+  enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] ACCESS TERMINAL"};
 function accessStep(g){
   const fade=g.transition;
   if(fade){
@@ -85,13 +125,14 @@ function accessStep(g){
   const action=interaction(g);
   lockPrompt.hidden=!action;
   if(action){
-    const label=action==="side"?(g.time<g.lockUntil?denied:lockHint):prompts[action];
+    const label=action==="locked"?`[E] MAIN BUNKER DOOR: BUS UNSYNCED — ${g.online}/2 SUBSTATIONS ONLINE`:prompts[action];
     if(lockPrompt.textContent!==label){
       lockPrompt.textContent=label;
-      lockPrompt.setAttribute("aria-keyshortcuts",action==="side"?"F":"E");
     }
   }
   if(g.id!=="exterior")return;
+  updateStations(g);
+  if(g.online!==2)return;
   const p=g.player.position;
   if(g.slabStart===undefined&&p.z>=-17.45&&p.z<=-12&&Math.abs(p.x)<5.2){
     g.slabStart=g.time;

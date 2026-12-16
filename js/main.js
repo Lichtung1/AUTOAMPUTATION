@@ -25,12 +25,22 @@ async function build(g){
   SOUND.enter(g.room);
   film(g);
   printPass(g);
+  g.online=0;
+  g.feedTime=g.syncTime=Infinity;
   g.outdoor={...outdoorLighting};
   await hospital(g);
   BOOT.set(.97,"preparing courtyard");
   lighting(g);
   g.applyOutdoor();
   g.courtBounds=g.bounds;
+  // Release the court shadow target on entry and keep static batches for the return trip.
+  const lights=g.scene.lights.slice();
+  g.setCourtActive=active=>{
+    for(const mesh of g.streetMeshes)mesh.setEnabled(active);
+    for(const room of g.annexes)room.root.setEnabled(active);
+    for(const light of lights)light.setEnabled(active);
+    g.courtShadow(active);
+  };
   g.triage=buildTriage(g);
   outdoorControls(g);
   atmosphere(g);
@@ -54,7 +64,7 @@ function tick(g,dt,present=true){
   }
   follow(g,0);
   accessStep(g,dt);
-  SOUND.tick(g.player.position,0,g.yaw);
+  SOUND.tick(g.player.position,0,g.yaw,g.id==="exterior"&&g.online ? .72 : 0);
   if(present){
     if(g.camera.fov!==g.spawnFov)g.camera.fov=g.spawnFov*(1+.023*(1-ease(g.time/5)));
     atmosphere(g);

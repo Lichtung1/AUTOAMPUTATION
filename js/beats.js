@@ -11,9 +11,6 @@ function contact(g){
 }
 
 function controls(){
-  addEventListener("keydown",e=>{
-    if(!e.repeat&&!game.menu&&!BOOT.waiting&&e.key.toLowerCase()==="f")game.requestRelay=true;
-  });
   const engage=()=>{if(!BOOT.waiting)SOUND.resume()};
   addEventListener("pointerdown",e=>{if(e.target!==$("#sound"))engage()});
   addEventListener("pointerup",engage);
