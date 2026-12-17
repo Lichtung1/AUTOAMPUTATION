@@ -1,6 +1,12 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Current build · Material Continuity
+## Triage atrium
+
+The hospital entrance opens onto a 24 × 34 m admissions hall with three overhead bridges. Approach the recessed monitor in the concrete records station to read the intake record. Suspended enamel lamps light the station, seating and isolation doors. The floor receives shadows directly from these lights. The sample on the monitor and the illuminated stack above Isolation 04 share the same 72 BPM timing. Both are steady with reduced motion enabled.
+
+Both aisles lead to the sealed ward. The upper galleries are scenery. Return to the entrance and face the courtyard doors to leave. The hall is generated in `js/triage.js` and shares the exterior inventory. The walkthrough checks both aisles, terminal access and the return trip.
+
+## Material Continuity
 
 Both pocket doors open on approach at 4.65 m and stay open during a visit. The East filing cabinet holds a six-page manual. Turn pages with the arrow keys or the on-screen buttons. After rebuilding the machine, refresh its illustrated plates with `blender -b blender/continuity.blend -noaudio --python-exit-code 1 -P blender/manual_plates.py` before regenerating the embedded assets and script sizes.
 

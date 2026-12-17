@@ -170,5 +170,18 @@
     return tex;
   }
 
-  window.TEX={cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
+  // Bypass platform canvas-to-GPU channel conversion. Canvas ImageData
+  // is explicitly RGBA. Babylon planes and glTF displays have opposite V.
+  function raster(scene,name,w,h,plane=false){
+    const ctx=canvas(w,h).getContext("2d",{willReadFrequently:true});
+    const texture=B.RawTexture.CreateRGBATexture(new Uint8Array(w*h*4),w,h,scene,
+      plane,plane,plane?B.Texture.NEAREST_NEAREST_MIPLINEAR:B.Texture.NEAREST_SAMPLINGMODE);
+    texture.name=name;
+    texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+    function upload(frame=ctx.getImageData(0,0,w,h)){
+      texture.update(new Uint8Array(frame.data.buffer,frame.data.byteOffset,frame.data.byteLength));
+    }
+    return {ctx,texture,upload};
+  }
+  window.TEX={raster,cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
 })();

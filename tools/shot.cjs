@@ -17,6 +17,7 @@ async function inspect(phase,{page,shot,wait}){
     return;
   }
   const views={
+    ward:[0,-.37],waiting:[-2.41,-.06],vault:[.36,-.62],intake:[0,.05],isolation:[-.22,-.22],
     walkA:[Math.PI/2,.32],walkB:[Math.PI/2,.32],
     off:[0,.77],
     reveal:[Math.PI/2,0],
@@ -44,7 +45,14 @@ async function inspect(phase,{page,shot,wait}){
     if(phase==="hero")game.camera.position.set(16.72,1.31,-25.74);
     game.camera.rotation.set(pitch,yaw,0);
   },[yaw,pitch,phase]);
-  try{await shot("feed-"+phase)}
+  try{
+    await shot("feed-"+phase);
+    if(["hero","supply","intake","waiting"].includes(phase)&&page.viewportSize().width>900){
+      await page.evaluate(()=>{game.scene.shadowsEnabled=false});
+      try{await shot("unshadowed-"+phase)}
+      finally{await page.evaluate(()=>{game.scene.shadowsEnabled=true})}
+    }
+  }
   finally{await page.evaluate(()=>follow(game,0))}
   if(phase==="series4")await page.evaluate(()=>{
     const ray=new BABYLON.Ray(new BABYLON.Vector3(18,1.21,-27.475),new BABYLON.Vector3(1,0,0),4);

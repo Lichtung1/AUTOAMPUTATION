@@ -10,7 +10,7 @@ function interaction(g){
   if(g.menu||g.transition||g.terminal||g.inspecting||BOOT.waiting)return;
   const {x,z}=g.player.position;
   if(g.id==="triage"){
-    if(z<2.15&&Math.abs(x)<1.9)return "exit";
+    if(z<2.15&&Math.abs(x)<1.9&&Math.cos(g.yaw)<-.35)return "exit";
     if(z<7&&Math.hypot(x,z-7.2)<2.15)return "terminal";
   }else{
     if(g.slabGap<2.3&&Math.hypot(x-2.83,z+13.31)<2.4&&z<-13.3){
@@ -117,7 +117,8 @@ function changeZone(g,inside){
   triage.activate(inside);
   g.player.position.set(0,0,inside?1.55:-14.35);
   g.yaw=g.targetYaw=inside?0:Math.PI;
-  g.pitch=g.targetPitch=g.stairPitch=g.swing=0;
+  g.stairPitch=g.swing=0;
+  g.pitch=g.targetPitch=inside?-.18:0;
   g.lastTilt=g.time;
   const exterior=data.rooms.exterior;
   g.room=inside?{...triage.room,step:triage.room?.step??exterior.step}:exterior;
@@ -127,7 +128,8 @@ function changeZone(g,inside){
   scene.fogColor.copyFrom(inside&&triage.fog?triage.fog:g.courtFog);
   const {r,g:green,b}=scene.fogColor;
   scene.clearColor.set(r,green,b,1);
-  scene.fogMode=inside?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_LINEAR;
+  scene.fogMode=B.Scene.FOGMODE_LINEAR;
+  if(inside){scene.fogStart=8;scene.fogEnd=52}
   if(!inside)g.applyOutdoor();
   g.snow();
   follow(g,0);

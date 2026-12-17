@@ -67,7 +67,7 @@ async function continuityReader(g,root,mount,wall){
   body.specularColor.setAll(.075);
   body.specularPower=28;
   body.maxSimultaneousLights=6;
-  body.emissiveColor.set(.34,.38,.4);
+  body.emissiveColor.set(.16,.19,.21);
   for(const piece of parts){
     const name=piece.name,loose=name.startsWith("MO_");
     if(name==="U1_CRT"){
@@ -299,7 +299,7 @@ async function continuityReader(g,root,mount,wall){
     const transfer=returnPulse(age);
     heat=loaded&&age>=cycle.formed?clamp((cycle.stop-age)/(cycle.stop-cycle.brake),0,1):0;
     contacts.emissiveColor.set(1,.85,.64).scaleInPlace(g.online ? .37+.58*power+1.55*transfer:.09);
-    for(const mesh of keyParts)mesh.material.emissiveColor.set(.76+2*transfer,.73+1.44*transfer,.69+.73*transfer);
+    for(const mesh of keyParts)mesh.material.emissiveColor.set(.48+2*transfer,.44+1.44*transfer,.39+.73*transfer);
     const rate=1-Math.exp(-dt*16);
     yaw+=(target-yaw)*rate;
     pitch+=(tilt-pitch)*rate;

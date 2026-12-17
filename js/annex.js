@@ -233,10 +233,9 @@ async function buildAnnex(g,side,wall,monitor,bay){
     g.manualTarget=V.TransformCoordinates(file.position,root.computeWorldMatrix(true));
     await furnish("operator_chair",2.28,0,3.91,2.39,.86,.86);
     glass=await continuityReader(g,root,mount,wall);
-    // A single vertex-faded contact layer on the floor. Keep the trough open
-    // and avoid shadow maps for the moving rings and the desk controls.
+    // Subtle contact shade underneath the feet complements the pendant shadow.
     const shade=luminous("Equipment contact",0,0,0);
-    shade.alpha=.79;
+    shade.alpha=.46;
     function footprint(x,z,w,d){
       const quad=B.MeshBuilder.CreateGround("Contact",{width:w+.42,height:d+.42,subdivisions:3},scene);
       const xyz=quad.getVerticesData(B.VertexBuffer.PositionKind),colors=[];
@@ -349,15 +348,15 @@ async function buildAnnex(g,side,wall,monitor,bay){
   // StandardMaterial adds emissiveColor to emissiveTexture. Keep black at zero.
   const screen=glass.material=luminous(root.name+" phosphor",0,0,0);
   screen.customShaderNameResolve=wall.customShaderNameResolve;
-  const tex=screen.emissiveTexture=new B.DynamicTexture(root.name+" snow",{width,height},scene,false,B.Texture.NEAREST_SAMPLINGMODE);
-  tex.wrapU=tex.wrapV=B.Texture.CLAMP_ADDRESSMODE;
-  tex.level=.85;
-  const ctx=tex.getContext(),frame=east?null:ctx.createImageData(width,height);
+  const {ctx,texture,upload}=TEX.raster(scene,root.name+" phosphor",width,height);
+  screen.emissiveTexture=texture;
+  texture.level=.85;
+  const frame=east?null:ctx.createImageData(width,height);
   for(let y=0;y<height;y++){
     ctx.fillStyle=y%2?"#090f14":"#16232a";
     ctx.fillRect(0,y,width,1);
   }
-  tex.update(false); // glTF UV origin is top left.
+  upload();
 
 
   const interior=parts.filter(piece=>!outside.includes(piece));
@@ -367,6 +366,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
     l.range=range;l.intensity=intensity;l.includedOnlyMeshes=meshes;
     return l;
   }
+  let bayDepth;
   light("Lintel",0,2.8,-1.65,[1,.98,.95],5.8,.28,outside);
   g.sideLights.push(light(root.name+" skylight",0,1.9,-3,[1,1,1],8,.33,outside));
   {
@@ -375,6 +375,11 @@ async function buildAnnex(g,side,wall,monitor,bay){
     const cone=new B.SpotLight("Enamel pendant",bulb,
       new V(side*1.88,east?-1.54:-2.02,east ? .36:-side*.08).normalize(),east ? 2.45 : 2.08,east ? 5.1 : 3.6,scene);
     cone.includedOnlyMeshes=interior;
+    const opaque=interior.filter(m=>m.material&&!m.material.disableLighting&&m.material.alpha===1);
+    for(const mesh of opaque)mesh.receiveShadows=true;
+    bayDepth=roomShadows(cone,opaque,6.5,768);
+    if(east)bayDepth.getCustomRenderList=(pass,list)=>g.inspecting?
+      list.filter(m=>!m.name.startsWith("MO_")&&m.name!=="Key06"):list;
     if(east){
       cone.innerAngle=.71;
       cone.diffuse.set(.68,.92,1);
@@ -405,6 +410,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
   const glow=east
     ? light("Raster spill",-1.24,1.47,4.39,[1,.66,.32],1.45,0,interior.filter(m=>m.material!==concrete))
     : light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);
+  let lastPose;
   let open=false,start=-Infinity,last=-1,previousGap=0,previousPhase=0;
   return {root,outside,doorX,zinc,breaker:{x:side*(depth+4.89),z:-26.6},
     get gap(){return previousGap},
@@ -464,6 +470,14 @@ async function buildAnnex(g,side,wall,monitor,bay){
         spill.diffuse.set(1,.61+.36*pulse,.29+.62*pulse);
         spill.intensity=g.online ? .46+1.78*ease((age-8)/2)*ease((cycle.stop+1-age)/2)+3*pulse : .03;
       }
+      // Cache the depth pass between mechanical movements. Inventory meshes
+      // follow the camera, so omit them while the player examines an item.
+      const moving=east?g.playback:age>=0&&age<.8;
+      const pose=[moving?Math.floor(g.time*24):"idle",g.online,g.inspecting,g.keyItems.size,previousGap].join("/");
+      if(lastPose!==pose){
+        lastPose=pose;
+        bayDepth.resetRefreshCounter();
+      }
       const tick=Math.floor(east?g.time*12:age*24);
       if(tick===last)return;
       if(east){
@@ -472,10 +486,10 @@ async function buildAnnex(g,side,wall,monitor,bay){
       }else{
         if(age<0||-p.x<10)return;
         westSnow(frame,age);
-        ctx.putImageData(frame,0,0);
+
       }
       last=tick;
-      tex.update(false);
+      upload(frame||undefined);
       glow.intensity=east ? (g.online===2 ? .49 : .67) : .28+Math.random()*.09;
     }};
 }
@@ -535,4 +549,20 @@ function westSnow({data,width,height},age){
       data[i]=l*.9;data[i+1]=l;data[i+2]=Math.min(255,l*1.06);data[i+3]=255;
     }
   }
+}
+
+// Indoor spots have their own short depth range, independent of the courtyard.
+function roomShadows(light,casters,range,size){
+  light.shadowMinZ=.12;
+  light.shadowMaxZ=range;
+  const shadows=new B.ShadowGenerator(size,light);
+  shadows.bias=.0006;
+  shadows.normalBias=.012;
+  shadows.setDarkness(.13);
+  shadows.usePercentageCloserFiltering=true;
+  shadows.filteringQuality=B.ShadowGenerator.QUALITY_LOW;
+  const map=shadows.getShadowMap();
+  map.renderList=casters;
+  map.refreshRate=0;
+  return map;
 }

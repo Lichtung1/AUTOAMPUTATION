@@ -356,6 +356,8 @@ async function visit(browser,out,inspect,phone){
   else await page.keyboard.press("e");
   await wait(.85);
   assert(await page.evaluate(()=>game.id==="triage"&&game.keyItems.has("MO-06")));
+  await shot("atrium-entry");
+  await check("vault");
   if(phone)await page.locator("#inspectMO").tap();
   else await page.keyboard.press("i");
   await wait(.65);
@@ -364,7 +366,24 @@ async function visit(browser,out,inspect,phone){
   if(phone)await page.locator("#dockMO").tap();
   else await page.keyboard.press("Escape");
   await wait(.55);
-  assert(await page.evaluate(()=>!game.inspecting&&interaction(game)==="exit"));
+  assert(await page.evaluate(()=>!game.inspecting&&!interaction(game)));
+  await go(0,5.95);
+  assert.equal(await page.evaluate(()=>interaction(game)),"terminal");
+  await check("intake");
+  await key("e",.2);
+  assert(await page.evaluate(()=>game.terminal));
+  await page.locator("#disconnect").click();
+  await page.waitForFunction(()=>!game.terminal);
+  await go(2.45,6);await go(2.45,15.5);
+  await check("isolation");
+  await go(0,23.9);
+  await check("ward");
+  await go(-2.45,15.5);
+  await check("waiting");
+  await go(-4.31,11);await go(-4.31,5.8);await go(0,1.55);
+  assert.equal(await page.evaluate(()=>interaction(game)),"exit");
+  await key("e",.9);
+  assert(await page.evaluate(()=>game.id==="exterior"&&game.keyItems.has("MO-06")));
   assert.deepEqual(requests,expected);
   console.log("Triage reached with MO-06.",requests);
 }
