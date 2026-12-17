@@ -26,13 +26,18 @@ async function buildAnnex(g,side,wall,monitor,bay){
     mesh.position.set(x,y,z);
     batch(mesh,mat);
     if(solid)collider(x,y,z,w,h,d);
+    return mesh;
   }
   function collider(x,y,z,w,h,d){
     const X=side*(depth+z),Z=-27-side*x;
     g.bounds.solid.push([X-d/2,Z-w/2,y-h/2-.34,X+d/2,Z+w/2,y+h/2-.34]);
   }
   function flush(){
-    for(const [mat,list] of batches)mount(list.length===1?list[0]:B.Mesh.MergeMeshes(list,true),mat);
+    for(const [mat,list] of batches){
+      const mesh=list.length===1?list[0]:B.Mesh.MergeMeshes(list,true);
+      if(list[0].hasVertexAlpha)mesh.hasVertexAlpha=true;
+      mount(mesh,mat);
+    }
     batches.clear();
   }
   function panel(parent,mat,x,y,z,width,height){
@@ -58,7 +63,9 @@ async function buildAnnex(g,side,wall,monitor,bay){
   flush();
   const outside=parts.slice();
   g.bounds.walk.push(east?[15,-30,-.65,21,-24,-.34]:[-21,-30,-.65,-15,-24,-.34]);
-  let lever,needle,contactLight,zinc,spill,standby,record;
+  const portal=wall.clone(root.name+" portal");
+  portal.customShaderNameResolve=()=>({vertex:"default",fragment:"stone"});
+  let lever,needle,contactLight,zinc,spill,concrete;
   const pilots=[];
   {
     const curbX=east?13.34:-15;
@@ -74,9 +81,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
       collider(s*5.12,1.18,3.14,3.44,4.12,5.22);
     }
     if(east){
-      collider(0,1.06,5.29,3.36,.14,1.4);
-      for(const x of [-1.48,1.48])collider(x,.5,5.3,.29,1,1.16);
-      collider(.64,1.54,5.41,1.53,.82,.93);
+      collider(-.04,1.1,5.06,3.4,2.2,1.03);
     }else{
       collider(-1.92,1.61,5.88,.55,.56,.24);
       collider(.74,.11,5.51,1.72,.22,.96);
@@ -95,18 +100,37 @@ async function buildAnnex(g,side,wall,monitor,bay){
       lever.rotationQuaternion=null;
     }
     // Share the matching courtyard wing’s moonlight tint and texture level.
-    const exterior=g.facadeWings[east?1:0].material;
+
     const inner=wall.clone("Annex interior formwork");
-    inner.customShaderNameResolve=wall.customShaderNameResolve;
+    inner.customShaderNameResolve=portal.customShaderNameResolve;
     inner.emissiveColor.setAll(0);
     inner.diffuseTexture.level=1.45;
-    inner.diffuseColor.setAll(1);
+    inner.diffuseColor.setAll(east ? .69 : 1);
+    concrete=inner;
     const lenses={PilotGreen:[.14,1.55,.39],PilotAmber:[1.65,.78,.09],PilotRed:[1.64,.12,.055]};
     for(const piece of pieces){
+      // Retain the room envelope and conduits, clearing the integrated desk
+      // in memory only. The new floor has an open service trench below grade.
+      if(east){
+        if(["Slab","Slate","Trace","Meter","Standby","Record"].includes(piece.name)){
+          piece.setEnabled(false);
+          continue;
+        }
+        if(["Black","Iron","Zinc","Ochre"].includes(piece.name)){
+          const xyz=piece.getVerticesData(B.VertexBuffer.PositionKind),idx=piece.getIndices(),keep=[];
+          for(let i=0;i<idx.length;i+=3){
+            const a=3*idx[i],b=3*idx[i+1],c=3*idx[i+2];
+            if(Math.abs(xyz[a]+xyz[b]+xyz[c])<5.22&&xyz[a+1]+xyz[b+1]+xyz[c+1]<7.45&&
+               xyz[a+2]+xyz[b+2]+xyz[c+2]<-13.68)continue;
+            keep.push(idx[i],idx[i+1],idx[i+2]);
+          }
+          piece.setIndices(keep);
+        }
+      }
       // Share the tower finish and four-metre UV projection. The GLB
       // supplies contact shade through vertex colors on both sides.
       if(["Portal","Stone","Slab"].includes(piece.name)){
-        mount(piece,piece.name==="Portal"?exterior:inner,piece.parent);
+        mount(piece,piece.name==="Portal"?portal:inner,piece.parent);
         if(piece.name==="Portal")outside.push(piece);
         continue;
       }
@@ -126,13 +150,6 @@ async function buildAnnex(g,side,wall,monitor,bay){
         needle.rotation.z=.98;
         continue;
       }
-      if(east&&["Standby","Record"].includes(piece.name)){
-        const indicator=luminous(piece.name,0,0,0);
-        if(piece.name==="Standby")standby=indicator;
-        else record=indicator;
-        mount(piece,indicator,piece.parent);
-        continue;
-      }
       const rgb=lenses[piece.name];
       if(rgb){
         const lens=luminous(piece.name,0,0,0);
@@ -147,7 +164,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
         piece.isVisible=true;
         piece.visibility=1;
         piece.useVertexColors=false;
-        outside.push(mount(piece,wall,shell));
+        outside.push(mount(piece,portal,shell));
         const bounds=[doorX-.08,-27-halfWidth,-.34,doorX+.08,-27+halfWidth,2.16];
         g.bounds.solid.push(bounds);
         leaves.push({dir:1,pivot:piece,bounds});
@@ -198,17 +215,101 @@ async function buildAnnex(g,side,wall,monitor,bay){
     }
     collider(x-depthOffset*Math.sin(yaw),y+.6,z-depthOffset*Math.cos(yaw),w,1.2,d);
   }
-  let chamber,glass;
+  let glass;
   if(east){
     await furnish("filing_cabinet",-2.31,0,5.42,.09,.74,1.06,.145);
-    await furnish("operator_chair",1.16,0,3.79,2.39,.86,.86);
-    // A shallow sloping document rest on the free edge between the instruments.
-    box(iron,-.224,1.148,4.49,.244,.034,.181);
-    box(zinc,-.224,1.177,4.411,.238,.026,.018);
-    box(iron,-.224,1.216,4.566,.189,.139,.022);
+    // The second drawer of the cabinet is already extended.
+    const fileMat=luminous("Controlled copy",0,0,0);
+    const fileTex=fileMat.emissiveTexture=new B.DynamicTexture("File jacket",128,scene,false,B.Texture.NEAREST_SAMPLINGMODE);
+    const ink=fileTex.getContext();
+    ink.fillStyle="#d7c89f";ink.fillRect(0,0,128,128);
+    ink.fillStyle="#233834";ink.fillRect(0,0,11,128);
+    ink.font="bold 20px monospace";ink.fillText("MC / 04",18,27);
+    ink.fillStyle="#993721";ink.fillRect(17,35,110,5);
+    ink.font="bold 16px monospace";ink.fillText("OPERATIONS",17,58);
+    fileTex.update(true);
+    const file=panel(root,fileMat,-2.35,1.215,4.91,.30,.31);
+    file.rotation.set(.07,.09,-.08);
+    g.manualTarget=V.TransformCoordinates(file.position,root.computeWorldMatrix(true));
+    await furnish("operator_chair",2.28,0,3.91,2.39,.86,.86);
     glass=await continuityReader(g,root,mount,wall);
-    chamber=inductionChamber(scene,box,batch,panel,mount,root,luminous,iron,zinc);
-    chamber(false,-Infinity);
+    // A single vertex-faded contact layer on the floor. Keep the trough open
+    // and avoid shadow maps for the moving rings and the desk controls.
+    const shade=luminous("Equipment contact",0,0,0);
+    shade.alpha=.79;
+    function footprint(x,z,w,d){
+      const quad=B.MeshBuilder.CreateGround("Contact",{width:w+.42,height:d+.42,subdivisions:3},scene);
+      const xyz=quad.getVerticesData(B.VertexBuffer.PositionKind),colors=[];
+      for(let i=0;i<xyz.length;i+=3){
+        const edge=Math.abs(xyz[i])>w/2||Math.abs(xyz[i+2])>d/2;
+        xyz[i]=Math.sign(xyz[i])*(Math.abs(xyz[i])>w/2?w/2+.21:w/2);
+        xyz[i+2]=Math.sign(xyz[i+2])*(Math.abs(xyz[i+2])>d/2?d/2+.21:d/2);
+        colors.push(1,1,1,edge?0:1);
+      }
+      quad.setVerticesData(B.VertexBuffer.PositionKind,xyz);
+      quad.setVerticesData(B.VertexBuffer.ColorKind,colors);
+      quad.hasVertexAlpha=true;
+      quad.position.set(x,.005,z);
+      batch(quad,shade);
+    }
+    footprint(-1.24,5.08,.9,.8);
+    footprint(.475,5.1,1.98,1.02);
+    footprint(-2.31,5.27,.76,.99);
+    footprint(2.28,3.91,.51,.51);
+    // East feeder leaves at local -1.35, aligned with the courtyard drain.
+    const bars=new B.StandardMaterial("Rusted bearing bars",scene);
+    bars.diffuseTexture=iron.diffuseTexture;
+    bars.emissiveColor.set(.61,.49,.38);
+    bars.specularColor.setAll(.08);
+    bars.customShaderNameResolve=wall.customShaderNameResolve;
+    // Project all four pours from the same room origin, including the narrow
+    // strip behind the trench. Point sample within each mip at grazing angles.
+    const floor=concrete.clone("Telemetry screed");
+    floor.customShaderNameResolve=wall.customShaderNameResolve;
+    floor.bumpTexture=floor.specularTexture=null;
+    floor.specularColor.setAll(.016);
+    const tex=floor.diffuseTexture=new B.DynamicTexture("Honed concrete",256,scene,true,B.Texture.NEAREST_NEAREST_MIPLINEAR);
+    const ctx=tex.getContext(),pixels=ctx.createImageData(256,256),rand=TEX.rng(4006);
+    const cloud=TEX.fbm(256,rand,3,6),stone=TEX.noise(256,78,78,rand);
+    for(let i=0;i<cloud.length;i++){
+      const grain=rand(),v=124+60*(cloud[i]-.5)+26*(stone[i]-.5)+19*(grain-.5)-(grain<.022?28:0);
+      pixels.data.set([v-5,v,v+1,255],4*i);
+    }
+    ctx.putImageData(pixels,0,0);
+    tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    tex.anisotropicFilteringLevel=1;
+    tex.level=1.45;
+    tex.update(false);
+    function pad(l,r,a,b){
+      const mesh=box(floor,(l+r)/2,-.159,(a+b)/2,r-l,.318,b-a);
+      const pos=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+      const uv=mesh.getVerticesData(B.VertexBuffer.UVKind);
+      const normals=mesh.getVerticesData(B.VertexBuffer.NormalKind);
+      for(let i=0,j=0;i<pos.length;i+=3,j+=2){
+        if(normals[i+1]<.99)continue;
+        uv[j]=(pos[i]+mesh.position.x)/2;
+        uv[j+1]=(pos[i+2]+mesh.position.z)/2;
+      }
+      mesh.setVerticesData(B.VertexBuffer.UVKind,uv);
+    }
+    pad(-3.4,-1.51,0,4.32);
+    pad(-1.19,3.4,0,3.98);
+    pad(.94,3.4,3.98,4.32);
+    pad(-3.4,3.4,4.32,6);
+    box(iron,-.285,-.175,4.15,2.45,.05,.34);
+    box(iron,-1.35,-.175,1.99,.32,.05,3.98);
+    for(const side of [-1,1]){
+      box(zinc,-.285,-.018,4.15+side*.16,2.45,.034,.027);
+      box(zinc,-1.35+side*.148,-.018,1.99,.025,.034,3.98);
+    }
+    for(let x=-1.47;x<.94;x+=.071){
+      if([-1.1,-1.02,.47,.55].some(f=>Math.abs(f-x)<.046))continue;
+      box(bars,x,-.024,4.15,.031,.046,.32);
+    }
+    for(let z=.04;z<3.98;z+=.081)box(bars,-1.35,-.024,z,.30,.046,.036);
+    // A shielded strip grazes the concrete behind the equipment.
+    box(iron,-.23,2.69,5.72,2.96,.23,.10);
+    box(luminous("East service tube",.69,.95,1.02),-.23,2.563,5.73,2.81,.041,.068);
     flush();
   }else{
     await furnish("battery_bank",-2.3,0,3.03,-Math.PI/2,.74,1.28);
@@ -272,16 +373,18 @@ async function buildAnnex(g,side,wall,monitor,bay){
     // Local bulb (.12, 2.89, 2.53), tilted toward the equipment apron.
     const bulb=new V(side*(depth+2.53),2.89-.34,-27-side*.12);
     const cone=new B.SpotLight("Enamel pendant",bulb,
-      new V(side*1.88,-2.02,-side*.08).normalize(),east ? 1.52 : 2.08,east ? 5.5 : 3.6,scene);
+      new V(side*1.88,east?-1.54:-2.02,east ? .36:-side*.08).normalize(),east ? 2.45 : 2.08,east ? 5.1 : 3.6,scene);
     cone.includedOnlyMeshes=interior;
     if(east){
-      cone.innerAngle=.46;
-      cone.diffuse.set(184/255,212/255,207/255);
+      cone.innerAngle=.71;
+      cone.diffuse.set(.68,.92,1);
       cone.specular.set(.085,.11,.105);
-      cone.range=4.45;
-      cone.intensity=1.55;
-      // Confine the steady phosphor spill to the desk and rack face.
-      spill=light("Rack phosphor",.26,2.33,3.92,[.51,.87,.77],3.62,.24,interior);
+      cone.range=5.95;
+      cone.intensity=2.84;
+      light("Service strip",-.23,2.54,5.53,[.48,.82,.92],2.24,1.33,
+        interior.filter(m=>m.material===concrete||m.name==="Link"));
+      // The lamp sits just in front of the copper contacts.
+      spill=light("Contact lamp",.475,1.51,4.47,[1,.61,.29],1.32,.24,interior);
     }else{
       light("Cell inspection",-2.32,2.09,3.04,[1,.76,.49],2,.82,interior);
       cone.innerAngle=.78;
@@ -298,14 +401,27 @@ async function buildAnnex(g,side,wall,monitor,bay){
     bounce.groundColor.set(.689,.724,.78);
     bounce.diffuse.set(.867,.923,1);
   }
-  bounce.intensity=east ? .205 : .22;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
-  const glow=light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);
+  bounce.intensity=east ? .285 : .22;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
+  const glow=east
+    ? light("Raster spill",-1.24,1.47,4.39,[1,.66,.32],1.45,0,interior.filter(m=>m.material!==concrete))
+    : light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);
   let open=false,start=-Infinity,last=-1,previousGap=0,previousPhase=0;
   return {root,outside,doorX,zinc,breaker:{x:side*(depth+4.89),z:-26.6},
-    action(){if(g.time-start>=1.25)return (open?"close":"open")+(east?"Booth":"Bay")},
-    toggle(){open=!open;start=g.time;SOUND.play("rail")},
+    get gap(){return previousGap},
     update(age){
-      const phase=clamp((g.time-start)/1.25,0,1),t=ease(phase),p=g.player.position;
+      const p=g.player.position;
+      // Keep the sensor active throughout the visit. The wider exit zone
+      // prevents cycling when the player hesitates at the edge of the path.
+      const approach=side*(doorX-p.x);
+      const across=Math.abs(p.z+27);
+      const near=approach<4.65&&across<1.7;
+      const clear=approach>5.5||(approach>.8&&across>2.5);
+      if(open?clear:near){
+        open=!open;
+        start=g.time-1.25*(open?previousPhase:1-previousPhase);
+        SOUND.play("rail");
+      }
+      const phase=clamp((g.time-start)/1.25,0,1),t=ease(phase);
       const gap=travel*(open?t:1-t);
       const dx=Math.max(0,Math.abs(p.x-doorX)-.08);
       const u=-side*(p.z+27)-center;
@@ -344,11 +460,9 @@ async function buildAnnex(g,side,wall,monitor,bay){
         }
       }
       if(east){
-        chamber(g.online,age);
-
-        spill.intensity=g.online ? .68+.78*ease((age-cycle.open)/1.2) : .12;
-        standby.emissiveColor.set(.38,.65,.58).scaleInPlace(g.online===2?1:.09);
-        record.emissiveColor.set(.83,.47,.18).scaleInPlace(g.online===1?1:.04);
+        const pulse=returnPulse(age);
+        spill.diffuse.set(1,.61+.36*pulse,.29+.62*pulse);
+        spill.intensity=g.online ? .46+1.78*ease((age-8)/2)*ease((cycle.stop+1-age)/2)+3*pulse : .03;
       }
       const tick=Math.floor(east?g.time*12:age*24);
       if(tick===last)return;
@@ -362,7 +476,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
       }
       last=tick;
       tex.update(false);
-      glow.intensity=east ? (g.online===2 ? .47 : .25) : .28+Math.random()*.09;
+      glow.intensity=east ? (g.online===2 ? .49 : .67) : .28+Math.random()*.09;
     }};
 }
 
@@ -421,118 +535,4 @@ function westSnow({data,width,height},age){
       data[i]=l*.9;data[i+1]=l;data[i+2]=Math.min(255,l*1.06);data[i+3]=255;
     }
   }
-}
-
-// Fit the apparatus above the existing desk. Local X is travel along the rails.
-function inductionChamber(scene,box,batch,panel,mount,root,luminous,iron,zinc){
-  const y=2.9,z=4.83;
-  const enamel=new B.StandardMaterial("Chamber frame",scene);
-  enamel.diffuseTexture=iron.diffuseTexture;
-  enamel.specularColor.setAll(.06);
-  enamel.emissiveColor.set(.105,.14,.15);
-  const trim=new B.StandardMaterial("Head shoes",scene);
-  trim.diffuseTexture=zinc.diffuseTexture;
-  trim.specularColor.setAll(.12);
-  trim.emissiveColor.set(.32,.36,.37);
-  const opal=luminous("Chamber backing",0,0,0);
-  const diffuser=opal.emissiveTexture=new B.DynamicTexture("Frosted screen",{width:256,height:128},scene,false,B.Texture.NEAREST_SAMPLINGMODE);
-  const back=diffuser.getContext(),halo=back.createRadialGradient(128,64,12,128,64,140);
-  halo.addColorStop(0,"#d9faf2");halo.addColorStop(.6,"#94b8b4");halo.addColorStop(1,"#233740");
-  back.fillStyle=halo;back.fillRect(0,0,256,128);
-  back.fillStyle="#162f3340";
-  for(let x=0;x<256;x+=4)back.fillRect(x,0,1,128);
-  for(let y=0;y<128;y+=8){
-    back.fillRect(26,y,y%32?6:19,2);
-    back.fillRect(230,y,y%32?-6:-19,2);
-  }
-  diffuser.update();
-  const copper=luminous("Induction windings",0,0,0);
-  const tex=copper.emissiveTexture=new B.DynamicTexture("Copper turns",128,scene,false,B.Texture.NEAREST_SAMPLINGMODE);
-  const c=tex.getContext();
-  for(let i=0;i<128;i++){
-    const shade=.32+.68*Math.pow(Math.cos(i*Math.PI/32),8);
-    for(let j=0;j<128;j+=8){
-      c.fillStyle="#401f12";c.fillRect(i,j,1,8);
-      c.fillStyle="rgb("+235*shade+","+128*shade+","+65*shade+")";c.fillRect(i,j,1,6);
-      c.fillStyle="rgb("+255*shade+","+208*shade+","+138*shade+")";c.fillRect(i,j,1,2);
-    }
-  }
-  tex.update();
-  box(enamel,0,y,5.31,3.64,1.22,.16);
-  panel(root,opal,0,y,4.99,1.42,.96);
-  for(const side of [-1,1]){
-    box(enamel,side*1.71,1.82,5.08,.29,3.64,.55);
-    box(trim,side*1.71,y,4.79,.105,1.28,.07);
-    box(enamel,0,y+side*.546,z,3.46,.12,.68);
-    box(trim,0,y+side*.443,z,3.22,.044,.07);
-    for(let i=0;i<2;i++){
-      const x=side*(1.12+i*.17);
-      const path=[new V(x,3.45,4.95),new V(x,3.61,4.95),new V(x+side*.1,3.71,4.95),new V(x+side*.1,3.94,4.95)];
-      batch(B.MeshBuilder.CreateTube("Supply",{path,radius:.047,tessellation:8},scene),enamel);
-    }
-  }
-  // A recessed circular seat stays visible through the open glass.
-  const ring=mount(B.MeshBuilder.CreateTorus("Registration collar",{diameter:.61,thickness:.078,tessellation:32},scene),enamel);
-  ring.position.set(0,y,4.94);ring.rotation.x=Math.PI/2;
-  const tray=mount(B.MeshBuilder.CreateBox("Return cradle",{width:.43,height:.052,depth:.17},scene),enamel);
-  tray.position.set(0,2.672,4.88);
-  const face=panel(root,trim,0,2.672,4.79,.38,.019);
-  // The ruler stays fixed while the pole shoes travel along it.
-  const rule=luminous("Index rule",0,0,0);
-  const strip=rule.emissiveTexture=new B.DynamicTexture("Etched scale",{width:512,height:32},scene,false,B.Texture.NEAREST_SAMPLINGMODE);
-  const ink=strip.getContext();
-  ink.fillStyle="#374247";ink.fillRect(0,0,512,32);
-  for(let i=-31;i<=31;i++){
-    ink.fillStyle=i===0?"#ffc573":"#bec5b9";
-    ink.fillRect(255+i*8,0,i%4?1:3,i%4?8:16);
-    if(i%4===0){
-      ink.font="bold 12px monospace";ink.textAlign="center";
-      ink.fillText(String(Math.abs(i)*5),256+i*8,29);
-    }
-  }
-  strip.update();
-  panel(root,rule,0,y-.545,4.482,2.56,.093);
-  const glass=luminous("Smoked glass",.075,.13,.15);
-  glass.alpha=.23;
-  const shield=panel(root,glass,0,y,4.42,3.12,.96);
-  const heads=[-1,1].map(side=>{
-    const head=new B.TransformNode("East head "+side,scene);
-    head.parent=root;head.position.set(side*.98,y,z);
-    function drum(mat,offset,width,diameter){
-      const m=mount(B.MeshBuilder.CreateCylinder("Inductor",{height:width,diameter,tessellation:24},scene),mat,head);
-      m.rotation.z=Math.PI/2;m.position.x=side*offset;
-    }
-    drum(copper,0,.39,.63);
-    drum(trim,-.24,.09,.76);
-    drum(enamel,.27,.15,.78);
-    drum(enamel,-.31,.06,.49);
-    drum(trim,.4,.12,.32);
-    // Hose loops pass over the outboard bearings and flex with the carriage.
-    const path=Array.from({length:15},()=>new V(0,0,0));
-    let hose;
-    return x=>{
-      head.position.x=side*x;
-      for(let i=0;i<path.length;i++){
-        const t=i/(path.length-1),bow=Math.sin(Math.PI*t);
-        path[i].set(side*((x+.45)*(1-t)+1.72*t+.21*bow),y+.75*t-.36*bow,z-.29*bow);
-      }
-      const tube=B.MeshBuilder.CreateTube("Induction hose",{path,radius:.051,tessellation:8,updatable:true,instance:hose},scene);
-      if(!hose)hose=mount(tube,enamel);
-    };
-  });
-  let lastStroke;
-  return (powered,age)=>{
-    const stroke=ease((age-cycle.close)/1.95)*ease((cycle.present-age)/(cycle.present-cycle.open));
-    if(lastStroke!==stroke){
-      for(const move of heads)move(.98-.625*stroke);
-      lastStroke=stroke;
-    }
-    const returned=ease((age-cycle.open)/(cycle.present-cycle.open));
-    tray.position.z=4.88-.12*returned;
-    face.position.z=tray.position.z-.087;
-    shield.scaling.y=1-.99*returned;
-    shield.position.y=y+.48*returned;
-    diffuser.level=powered ? 1-.6*stroke : .16;
-    copper.emissiveTexture.level=powered ? .68+.55*stroke:.22;
-  };
 }

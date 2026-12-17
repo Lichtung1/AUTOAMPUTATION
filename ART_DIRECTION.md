@@ -20,7 +20,7 @@ Reserve the most detail for objects the player approaches, handles or studies. A
 
 In the fiction, a medical crisis outgrew the hospitals. People learned to administer **autoamputation** themselves. They replaced failing arterial tissue with copper, wire and semiconductors. Their consciousness passed into the distribution system. The facility is occupied in a way that requires no bodies. *Organ Without a Body.*
 
-Keep this knowledge on the production side of the glass. The first clue is mundane. An empty cradle now holds the part pictured on a service slip. The player carries it outside and fits it to the door. Leave the question of what else could be restored to the player.
+Keep this knowledge on the production side of the glass. The first clue is mundane. An empty cradle now holds the part pictured on a service slip. The player carries it outside and fits it to the wall beside the door. Leave the question of what else could be restored to the player.
 
 Borrow the branching form of collateral vessels suggested by the name Moyamoya. Give every branch a service destination, a bend radius and a fastening point. A cable tray can divide around a beam and reunite beyond it. A trace can thicken into a puff of smoke. Keep the analogy in the routing, timing and accumulation.
 
@@ -32,13 +32,13 @@ Borrow the branching form of collateral vessels suggested by the name Moyamoya. 
 
 ### The continuity system
 
-The [Material Continuity sequence](EAST_PUZZLE_CONCEPTS.md) establishes three hero objects, the MO Disc, the Continuity Reader and the manufactured entry interlock. Repeat one distinctive offset keyway across the service drawing, CRT sections, machined part and empty socket in the concrete entrance.
+The [Material Continuity sequence](EAST_PUZZLE_CONCEPTS.md) connects the MO Disc, the Continuity Reader and the restored entry interlock. Repeat the three contacts across the CRT, copper backplate and ceramic key face.
 
-Let the room grow around the machine. Two rail-mounted induction heads frame a backlit chamber of smoked glass. Copper windings, ceramic insulators and heavy leads connect the moving assembly to the building. Keep the cartridge and its handwritten note on a projecting desk below the chamber. Recess the CRT into the desk with physical adjustment knobs.
+The reader stands to the left of an open, full-height rotor. Let the circular silhouette break the grid of the room. Use grey-green enamel on the operator console and stator, black steel in the recesses and worn copper on the contact bands. Route heavy leads into the ceiling and the West feeder trench.
 
-Stay with the operator. The disc seats, the light dips and the heads close in time with a clinical sectional scan. When they withdraw, a solid object breaks the backlight and casts a shadow. Let the player take it. Keep the concrete slabs closed until the interlock seats in its socket. Omit the camera feed, steel shutter overlay and remote relay repair.
+Stay with the operator. The disc seats. Two rings turn in opposite directions and their index marks line up. The etched plate brightens and the entire recorded object returns between the contacts in one beat. Keep the concrete slabs closed until the player fits the key.
 
-Keep the Series 4 reader recognizable across installations. The recessed tube and large round register share a mineral enamel casting. The disc travels under a bridge between them. The reservoir, numbered rim and paired traces report different parts of the process. Keep this arrangement consistent as the recorded subject changes.
+Keep this arrangement consistent across installations. The recorded subject changes. Preserve an incidental flaw in each returned object to show that the machine remembers its history.
 
 Give the dark optical surface a narrow spectrum at grazing angles. Keep the rest of the reader restrained. Use machined edges, a keyed shell, retaining clips, tactile controls, clean label stock and wear concentrated where fingers or rails touch.
 
@@ -50,7 +50,7 @@ Give the dark optical surface a narrow spectrum at grazing angles. Keep the rest
 | West Transformer Bay · the body | Tungsten under steel hoods, lever, battery leads, heavy contacts | The lever seats, the needle settles and the supply lamps hold. |
 | Courtyard | Three drain covers, oxidized steel edges, dark insulated cable | A slow dirty-amber rise travels from West to East. Keep post lights steady and the walk continuous. |
 | East Telemetry Booth · the mind | Yellow note, empty cradle, opposing heads | The heads retract. A machined interlock sits in the light. |
-| Return to the entrance | An empty keyed collar beside the seam | The interlock seats and turns. A widening seam in the slabs makes the next move clear. |
+| Return to the entrance | An empty keyed collar on the right pier | The interlock seats and turns. A widening seam in the slabs makes the next move clear. |
 
 ### Image and light
 

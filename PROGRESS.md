@@ -2,9 +2,11 @@
 
 ## Current build · Material Continuity
 
-East turns a digital copy on MO–06 into a physical main door key. During the 16-second cycle the view moves from the optical bridge and registration wheel to the CRT, then follows the induction heads and tray. The Series 4 Blender assembly includes its own screen. Key A-381 retains its original chip, visible on the scan and the ceramic face. The slip, CRT and interaction tickets use “main door key” for the entry interlock.
+Both pocket doors open on approach at 4.65 m and stay open during a visit. The East filing cabinet holds a six-page manual. Turn pages with the arrow keys or the on-screen buttons. After rebuilding the machine, refresh its illustrated plates with `blender -b blender/continuity.blend -noaudio --python-exit-code 1 -P blender/manual_plates.py` before regenerating the embedded assets and script sizes.
 
-Examine the key and keep it or leave it in the cradle. With both items in Key Items, use N or the item switch to alternate between them. Installation removes the key from inventory. It seats in the socket beside the seam, turns and travels with the right concrete leaf. The cartridge stays available in triage. The steel shutter overlay, remote release and security feed are gone.
+The East booth restores the main door key from MO–06. The 20-second sequence follows the optical drive, amber CRT, counter-rotating rings and release cradle. The copper backplate repeats the three contacts on A-381. Its chipped ceramic face matches the recorded damage.
+
+Examine the key and keep it or leave it in the cradle. With both items in Key Items, use N or the item switch to alternate between them. Installation removes the key from inventory. It seats in the fixed socket on the right pier and turns as the slabs retract. The cartridge stays available in triage. The steel shutter overlay, remote release and security feed are gone.
 
 The walkthrough exercises cancelled collection, reinspection, installation and entry. See [East sequence](EAST_PUZZLE_CONCEPTS.md).
 

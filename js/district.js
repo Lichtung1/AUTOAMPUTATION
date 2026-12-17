@@ -138,11 +138,11 @@ async function buildDistrict(g){
     const crown=height-12;
     const serviceBay=side!==0 && z===-27;
     batch=near;
-    if(serviceBay&&side===1){
-      // West equipment room backs onto X=-21.5, clear of the switchboard.
+    if(serviceBay){
+      // Keep both tower walls behind the annexes at |X| = 21.5.
       slab(-w,w,-12,-1.5,-2,3.6);
       for(const u of [-w,3.4])slab(u,u+w-3.4,-1.5,0,-2,3.6);
-    }else if(serviceBay)slab(-w,w,-12,0,-2,3.6);
+    }
     batch=recess;
     slab(-w,w,-12,0,serviceBay?3.6:-2,crown,.65);
     batch=near;
@@ -193,18 +193,35 @@ async function buildDistrict(g){
     batch.uvs.splice(batch.uvs.length-8,8,u,v,U,v,U,V,u,V);
     if(batch===signal)for(let k=0;k<4;k++)batch.uvs2.push((slot+.5)/atlasWidth,.5);
   }
-  for(const start of [-20.6,15]){
-    for(let i=0;i<28;i++){
-      const slot=delays.push(start+20.6+(i+.5)*.2)-1;
-      for(const u of [-.09,-.03,.03,.09]){
-        function jacket(k,j){
-          const a=j*Math.PI/5;
-          return new V(start+.2*k,-.389+.027*Math.sin(a),-24.9+u+.027*Math.cos(a));
+  // Match the four GLB strain reliefs to the recessed East tray. The buried
+  // section enters the same drain as the exposed runs. Pulse UVs share a clock.
+  for(const side of [-1,1]){
+    const slots=Array.from({length:32},(_,i)=>delays.push(20.6+side*(11.5+i*.274))-1);
+    for(let strand=0;strand<4;strand++){
+      const offset=(strand-1.5)*.061;
+      const terminal=[-1.1,-1.02,.47,.55][strand];
+      const points=[];
+      for(let k=0;k<=32;k++){
+        const v=k/32;
+        const x=11.5+7.65*clamp(v/.78,0,1);
+        const y=-.70+.252*ease((x-13)/2.15);
+        if(side===1){
+          const bend=ease((v-.75)/.25);
+          points.push(new V(x+offset*(1-bend),y,drainZ+offset+(-27-terminal-drainZ-offset)*bend));
+        }else{
+          const bend=ease((v-.78)/.22);
+          points.push(new V(-x-.74*bend,y+.13*bend,drainZ+offset+.75*ease((x-12)/3)-1.7*bend));
         }
-        for(let j=0;j<5;j++){
-          batch=Math.abs(u)<.05&&j>0&&j<4?signal:rubber;
-          cableFace([jacket(i,j),jacket(i+1,j),jacket(i+1,j+1),jacket(i,j+1)],1,slot,i/8,(i+1)/8,j/10,(j+1)/10);
-        }
+      }
+      const rings=points.map((p,i)=>{
+        const along=points[Math.min(i+1,32)].subtract(points[Math.max(i-1,0)]).normalize();
+        const across=V.Cross(along,V.Up()).normalize(),up=V.Cross(across,along);
+        return Array.from({length:16},(_,j)=>p.add(across.scale(.021*Math.cos(j*Math.PI/8))).add(up.scale(.021*Math.sin(j*Math.PI/8))));
+      });
+      for(let i=0;i<32;i++)for(let j=0;j<16;j++){
+        const k=(j+1)%16;
+        batch=j===3||j===4?signal:rubber;
+        cableFace([rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]],.95,slots[i],i/5,(i+1)/5,j/16,(j+1)/16);
       }
     }
   }

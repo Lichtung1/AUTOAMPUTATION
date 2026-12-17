@@ -235,7 +235,7 @@ window.SOUND=(()=>{
         strike(0,.38,t+10.45,.85,events,1400);
         strike(49,.34,t+10.49,1.16,events);
         strike(0,.27,t+10.59,.45,events,240);
-        strike(960,.065,t+13.3,.18,events);
+        strike(960,.065,t+15.7,.18,events);
       }
       return;
     }

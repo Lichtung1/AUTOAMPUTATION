@@ -13,25 +13,37 @@ function interaction(g){
     if(z<2.15&&Math.abs(x)<1.9)return "exit";
     if(z<7&&Math.hypot(x,z-7.2)<2.15)return "terminal";
   }else{
+    if(g.slabGap<2.3&&Math.hypot(x-2.83,z+13.31)<2.4&&z<-13.3){
+      if(g.fitTime!==undefined)return "fitting";
+      return g.keyItems.has("Key06")?"fit":"locked";
+    }
     if(z>=-15.65&&z<=-8.9&&Math.abs(x)<2.1){
       if(g.slabGap>=2.3)return "enter";
       if(g.fitTime!==undefined)return "fitting";
       return g.keyItems.has("Key06")?"fit":"locked";
     }
-    const side=Math.sign(x),u=-side*(z+27);
+    const side=Math.sign(x);
     if(side<0){
       const bay=g.annexes[0];
-      if(Math.abs(x-bay.doorX)<1.85&&Math.abs(u)<1.32)return bay.action();
       const dx=bay.breaker.x-x,dz=bay.breaker.z-z,d=Math.hypot(dx,dz);
       if(d<1.8&&dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)>.72*d)return g.online?"powered":"feed";
       return;
     }
-    if(Math.abs(x-14.6)<1.85&&Math.abs(u-.55)<1.32)return g.annexes[1].action();
     if(x<16)return;
-    // Require the equipment in front of the player so the CRT cue is visible.
-    const dx=19.89-x,dz=u+.21;
-    const distance=Math.hypot(dx,dz);
-    if(distance>1.95||dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)<.82*distance)return;
+    // Accept the actual desk position as well as the shared approach
+    // between stations. The released key lives on the opposite side.
+    function facing(px,pz,reach){
+      const dx=px-x,dz=pz-z,d=Math.hypot(dx,dz);
+      return d<=reach&&dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw)>.78*d;
+    }
+    // Prefer the drawer only when the player aims closer to it than the disc.
+    const file=g.manualTarget;
+    const aimError=p=>Math.abs(Math.atan2(Math.sin(Math.atan2(p.x-x,p.z-z)-g.yaw),
+      Math.cos(Math.atan2(p.x-x,p.z-z)-g.yaw)));
+    if(!g.playback&&facing(file.x,file.z,1.92)&&aimError(file)<.52&&
+       (g.online===2||aimError(file)<aimError(g.cardTarget)))return "manual";
+    const target=g.online===2?g.keyTarget:g.cardTarget;
+    if(!facing(19.89,-26.79,1.95)&&!facing(target.x,target.z,2.15))return;
     if(!g.keyItems.has("MO-06"))return "pickup";
     if(g.online===1&&Number.isFinite(g.syncTime))return "syncing";
     if(g.online===2)return g.fitTime!==undefined?"synced":g.keyItems.has("Key06")?"carry":"take";
@@ -57,10 +69,7 @@ function useEntrance(key){
     SOUND.play("catch");
     return;
   }
-  if(["openBay","closeBay","openBooth","closeBooth"].includes(action)){
-    game.annexes[action.endsWith("Booth")?1:0].toggle();
-    return;
-  }
+  if(action==="manual")return operatorManual();
   if(action==="pickup"||action==="take")return game.inspectDisc(action==="take");
   if(action==="fit"){
     game.keyItems.delete("Key06");
@@ -125,11 +134,10 @@ function changeZone(g,inside){
 }
 
 const prompts={
-  openBooth:"[E] OPEN TELEMETRY BOOTH",closeBooth:"[E] CLOSE TELEMETRY BOOTH",
-  openBay:"[E] OPEN TRANSFORMER BAY",closeBay:"[E] CLOSE TRANSFORMER BAY",
-  feed:"[E] ENGAGE HV BUS FEED",pickup:"[E] EXAMINE DESK CARTRIDGE",sync:"[E] MAKE MAIN DOOR KEY",
-  take:"[E] TAKE MAIN DOOR KEY FROM TRAY",carry:"FIT KEY AT MAIN ENTRANCE",
-  fit:"[E] FIT MAIN DOOR KEY",fitting:"RELEASING MAIN DOORS…",
+  manual:"[E] SEARCH FILING CABINET",
+  feed:"[E] ENGAGE HV BUS FEED",pickup:"[E] EXAMINE MO–06 CARTRIDGE",sync:"[E] LOAD MO–06 TO RESTORE KEY",
+  take:"[E] TAKE MAIN DOOR KEY FROM TRAY",carry:"FIT KEY AT ENTRY · RIGHT WALL",
+  fit:"[E] FIT KEY AT RIGHT WALL",fitting:"RELEASING MAIN DOORS…",
   syncing:"READING MO–06…",powered:"POWER ON  /  CHECK EAST BOOTH",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"MAIN ENTRY UNLOCKED  /  HEAD TO STEPS",
   enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] ACCESS TERMINAL"};
 function accessStep(g){
@@ -156,7 +164,7 @@ function accessStep(g){
   if(g.id!=="exterior")return;
   updateStations(g);
   if(g.fitTime===undefined)return;
-  if(g.slabStart===undefined&&g.time-g.fitTime>=1.95){
+  if(g.slabStart===undefined&&g.time-g.fitTime>=2.75){
     g.slabStart=g.time;
     SOUND.play("unseal");
   }

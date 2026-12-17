@@ -39,6 +39,41 @@ async function hospital(g){
        diffuseBase*=pow(spill,crossSpill.w-1.0);
      #endif
      #include<lightFragment>[1..maxSimultaneousLights]`);
+  // Preserve the board joints at four metres per tile. Up close, soften
+  // only their texel boundaries and reuse the same stone at aggregate scale.
+  // Both layers follow the moving slab UVs so the grain stays put.
+  const withStone=source=>source
+    .replace(/void\s+main\s*\(/,`
+      vec4 entryStone(sampler2D stone,vec2 uv,float dist){
+        vec4 base=texture2D(stone,uv);
+        float footprint=length(fwidth(uv*460.));
+        if(dist>=3.6)return base;
+        vec2 size=vec2(textureSize(stone,0));
+        vec2 cell=uv*size-.5;
+        vec2 st=(floor(cell)+.5)/size;
+        vec2 f=fract(cell),stepUV=1./size;
+        vec4 board=mix(
+          mix(texture2D(stone,st),texture2D(stone,st+vec2(stepUV.x,0.)),f.x),
+          mix(texture2D(stone,st+vec2(0.,stepUV.y)),texture2D(stone,st+stepUV),f.x),f.y);
+        vec4 grit=texture2D(stone,mat2(5.6,2.3,-2.3,5.6)*uv);
+        // Sparse aggregate pores in material space. Suppress subpixel pits
+        // on oblique surfaces instead of letting them shimmer in motion.
+        vec2 cellUV=uv*460.;
+        vec3 h=fract(floor(cellUV).xyx*vec3(.1031,.103,.0973));
+        h+=dot(h,h.yzx+33.33);
+        float seed=fract((h.x+h.y)*h.z);
+        vec2 p=fract(cellUV)-.5;
+        float pore=(1.-smoothstep(.14,.4,length(p)))*step(.89,seed);
+        float relief=.92+.16*seed-pore*(.42+p.y);
+        vec4 stoneColor=mix(board,grit,.34);
+        stoneColor.rgb*=mix(1.,relief,1.-smoothstep(.37,.95,footprint));
+        return mix(base,stoneColor,1.-smoothstep(1.2,3.6,dist));
+      }
+      $&`)
+    .replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
+      "entryStone(diffuseSampler,vDiffuseUV+uvOffset,distance(vEyePosition.xyz,vPositionW))");
+  shaders.entryStonePixelShader=withStone(shaders.spillPixelShader);
+  shaders.stonePixelShader=withStone(shaders.courtPixelShader);
   // Share one nearest sampler between broad drifts and rotated fine grain.
   shaders.windpackPixelShader=shaders.courtPixelShader.replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
     `mix(texture2D(diffuseSampler,.41*vDiffuseUV),
@@ -204,7 +239,7 @@ async function hospital(g){
     const mat=mesh.material=mesh.material.clone(mesh.name+" spill");
     mat.customShaderNameResolve=(name,uniforms)=>{
       uniforms.push("crossSpill","crossRange");
-      return {vertex:"default",fragment:"spill"};
+      return {vertex:"default",fragment:g.facadeWings.includes(mesh)?"entryStone":"spill"};
     };
     mat.onBindObservable.add(()=>{
       const p=g.halo.position,effect=mat.getEffect();
@@ -219,6 +254,10 @@ async function hospital(g){
     // Include each leaf in its wing's floodlights and cross spill.
     const wing=g.facadeWings[side<0?0:1];
     const doorMat = wing.material.clone(leaf.name + "_door");
+    doorMat.customShaderNameResolve=(name,uniforms)=>{
+      uniforms.push("crossSpill","crossRange");
+      return {vertex:"default",fragment:"entryStone"};
+    };
     if (doorMat.albedoColor) doorMat.albedoColor.scaleInPlace(0.75);
     if (doorMat.diffuseColor) doorMat.diffuseColor.scaleInPlace(0.75);
     doorMat.onBindObservable.add(() => {

@@ -1,25 +1,25 @@
 # East Telemetry Booth · Material Continuity
 
-**Playable courtyard sequence.** The entry interlock is called the **main door key** on the slip, CRT and interaction tickets. The 16-second cycle gives the operator time to read “MATERIALIZING KEY / FROM DIGITAL RECORD” before the view rises to the moving heads. The patient sequence below remains a direction for later in the hospital.
+**Playable courtyard sequence.** The 20-second cycle identifies the main door key on MO–06, then follows the rings as they align. The patient sequence below remains a direction for later in the hospital.
 
 **Matter can be recorded, stored and reinstated. The original physical object is no longer necessary.** Let players prove this with something mundane they can hold and use. Save the medical consequences for the hospital.
 
 ## What the player does
 
-1. **See what is missing.** At the seam of the concrete slabs, a circular socket sits empty. Raking light picks out three contacts and a conspicuously offset keyway. The collar is stamped `06`. A player who visits East first will recognize this shape on the return walk.
+1. **See what is missing.** On the fixed pier right of the concrete slabs, a circular socket sits empty. Raking light picks out three contacts and a conspicuously offset keyway. The collar is stamped `06`. A player who visits East first will recognize this shape on the return walk.
 2. **Supply power.** West teaches the interaction. The lever seats, the meter settles and a dirty amber pulse travels beneath the walkway. An early visit to East allows inspection and collection of the disc. The unpowered reader identifies the West supply.
 3. **Read the record.** MO–06 rests on the operator’s desk. Keep the casual “Read the back first” note. The service slip records a specific key, A-381, with a chipped left edge and directs the operator to load it in East and take the key to the front steps. Turn it over, keep it and load it.
 4. **Witness reinstatement.** The machine performs the cycle below in front of the player. The view follows the process within the booth and returns to the player’s original angle. The entrance stays shut.
 5. **Take the interlock.** The open chamber presents a heavy machined cylinder. Rotate it to see the offset lug, ceramic contact face and stamped 06. Keep it in Key Items alongside the returned disc. Leave it in the cradle if inspection is cancelled.
-6. **Fit it by hand.** Back at the entrance, the lug lines up with the keyway. The part seats, turns and stays visible in the collar. The lamp holds, then the concrete slabs separate. Mount the socket on one leaf beside the seam so the part travels with it. MO–06 stays available in triage.
+6. **Fit it by hand.** Back at the entrance, the lug lines up with the keyway. The part seats, turns and stays visible in the collar. The lamp holds, then the concrete slabs separate. The key stays fixed on the right wall as the slabs retract. MO–06 stays available in triage.
 
 The three contacts and offset lug are a proposed visual match. No alignment minigame is needed. The puzzle is recognizing where the object belongs.
 
 ## Build the room around the machine
 
-Change the room dimensions, desk depth and equipment spacing as needed. From the threshold, frame a floor-to-ceiling machine with an empty, backlit chamber at its centre. From the reader, keep the slot, CRT and chamber within a landscape phone view. The player should see light passing through the empty cradle before operating anything.
+From the threshold, frame the full rotor and the empty cradle against the copper plate. Let players find the cartridge on the console to the left.
 
-Give the two unexplained upper panels a physical job. They become opposing induction heads with visible rails, travel stops and flexible leads. Run copper windings through ceramic insulators into heavy conduits above and below the apparatus. Leave service access beside the rails. Project the operator’s desk forward with the MO reader, a recessed CRT, adjustment knobs and a clear landing place for the cartridge.
+The fixed outer segments anchor two moving rings. The horizontal contacts face one another across the open centre. Match the plate’s three copper terminals to the CRT and the key face.
 
 Spend geometry on mass, motion, silhouette and contact shadows. Paint winding detail, calibration marks, vents, machining, service diagrams and edge wear into the surfaces. Use clinical radiographs as the reference for the CRT. Author sectional views of the same asymmetric part the player will hold. See [art direction](ART_DIRECTION.md) for materials and lighting.
 
@@ -27,11 +27,11 @@ Spend geometry on mass, motion, silhouette and contact shadows. Paint winding de
 
 | Beat | Mechanical action | What reads with sound off |
 | --- | --- | --- |
-| Ready | The heads stand apart. The cradle is empty behind smoked glass. | The CRT shows the complete interlock in section. The same keyway is visible in the cradle. |
-| Load · 0–3 s | The bridge travels down the disc. The copper wheel spins under the index arm. | The upper trace is present. The return channel is blank. |
+| Ready | The contacts stand apart. | An empty cradle sits inside the rotor. |
+| Load · 0–3 s | The optical pickup travels across the disc. | The record identifies the main door key. |
 | Read · 3–8 s | The index seats. The CRT scans the key. | The original was digitized. A-381 weighed 1.84 kg and had a distinctive chip on its left edge. |
-| Reinstate · 8–13 s | The heads close. The reservoir drops. The second trace fills as the heads separate. | The cradle now holds a solid key. Its ceramic face has the same serial and the same damage. |
-| Release · 13–16 s | The tray advances and the disc returns. | The screen confirms a match. The key remains in reach until collected. |
+| Reinstate · 8–16 s | The key flashes white at speed and cools as the rings brake. The contacts withdraw. | The whole key returns with the original chip. |
+| Release · 16–20 s | The tray advances and the disc returns. | The screen confirms a match. The key remains in reach until collected. |
 
 Keep the record of a particular object separate from a drawing of its design. A chip has no use in opening a lock. Its reappearance tells the player what the machine preserves. For subsequent encounters, choose a different trace of an individual history. Leave open whether a restored person would experience continuous consciousness.
 
@@ -70,7 +70,7 @@ The system reports success. Consciousness continues in the grid. Keep corruption
 
 - Walk West first and East first, then try the socket before collecting the interlock. Only installation releases the entrance.
 - Look away during the cycle. Return to a legible, stable result. Leaving and returning or using the reader twice must never duplicate or lose the part.
-- Check the three physical states in order, in the cradle, in Key Items, then seated in the door. Confirm that the disc remains inspectable throughout the hospital.
+- Check the three physical states in order, in the cradle, in Key Items, then seated in the right wall. Confirm that the disc remains inspectable throughout the hospital.
 - At 300 render lines on a muted landscape phone, ask a fresh player what the machine made, where it belongs and how they knew. Check that the prompt leaves the reveal visible.
 - For future discs, reuse the sequence of record, scan, physical result and use. Give each result a distinct silhouette and a reason to examine it.
 

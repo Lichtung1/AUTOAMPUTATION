@@ -4,7 +4,7 @@
   const FILES = [
     "vendor/babylon.js", "vendor/babylon.glTF2FileLoader.min.js", "js/assets.js", ...(location.protocol==="file:"?["js/geometry.js"]:[]), "js/pixel.js",
     "js/cross.js", "js/textures.js", "js/ps1.js", "js/audio.js",
-    "js/camera.js", "js/continuity.js", "js/annex.js", "js/district.js", "js/world.js", "js/triage.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
+    "js/camera.js", "js/continuity.js", "js/annex.js", "js/district.js", "js/world.js", "js/triage.js", "js/manual_plates.js", "js/manual.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
   ];
   const SIZE = window.BETH_SIZES || {}, size = (f) => SIZE[f] || 50000, TOTAL = FILES.reduce((a, f) => a + size(f), 0);
   const bar = document.querySelector("#load i"), label = document.querySelector("#load span");

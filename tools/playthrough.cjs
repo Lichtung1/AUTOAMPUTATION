@@ -21,7 +21,7 @@ async function visit(browser,out,inspect,phone){
     :{viewport:{width:1080,height:540}});
   const errors=[],requests=[];
   page.on("request",r=>{if(r.url().endsWith(".glb"))requests.push(r.url().split("/").pop())});
-  page.on("pageerror",e=>errors.push(e.message));
+  page.on("pageerror",e=>errors.push(e.stack||e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
   const local=!!process.env.FILE;
   const expected=local?[]:["w_approach.glb","crt_monitor.glb","west_room.glb",
@@ -58,6 +58,22 @@ async function visit(browser,out,inspect,phone){
   const wait=t=>page.evaluate(t=>{
     for(let i=0;i<Math.round(t*60);i++){
       tick(game,1/60);
+      const age=game.time-game.syncTime;
+      if(game.playback&&age>=1.09&&age<=19.11){
+        const bounds=name=>{
+          const mesh=game.scene.getMeshByName(name);
+          mesh.computeWorldMatrix(true);
+          return mesh.getBoundingInfo().boundingBox;
+        };
+        const pane=bounds("U1_Smoke"),shell=bounds("MO_Resin");
+        const center=shell.centerWorld;
+        // Signed clearance to the ramp and to the underside of the window.
+        const slope=Math.tan(-.14),height=center.y+(center.x-19.62)*slope;
+        if(height-.0105/Math.cos(.14)<=.617||
+           height+.015/Math.cos(.14)-(pane.maximumWorld.x-19.62)*slope>=pane.minimumWorld.y||
+           shell.minimumWorld.z<pane.minimumWorld.z||shell.maximumWorld.z>pane.maximumWorld.z)
+          throw Error("MO intake clearance "+JSON.stringify({age,height,center}));
+      }
       if(game.stairPitch>.025)window.descending=true;
     }
   },t);
@@ -69,10 +85,21 @@ async function visit(browser,out,inspect,phone){
     const d=Math.atan2(Math.sin(delta),Math.cos(delta));
     await key(d<0?"a":"d",Math.abs(d)/1.98);await wait(.25);
   }
+  let gameFloorPending=true;
   async function go(x,z,back=false){
     const [u,v]=await pose();
     await face(Math.atan2(x-u,z-v)+(back?Math.PI:0));
-    await key(back?"s":"w",Math.hypot(x-u,z-v)/2.85+.044);
+    const seconds=Math.hypot(x-u,z-v)/2.85+.044;
+    if(inspect&&!phone&&x===17.01&&z===-27&&u<15&&gameFloorPending){
+      gameFloorPending=false;
+      await page.keyboard.down("w");
+      try{
+        await wait(seconds-.13);
+        await check("walkA");
+        await wait(.13);
+        await check("walkB");
+      }finally{await page.keyboard.up("w")}
+    }else await key(back?"s":"w",seconds);
     await wait(.32);
     const [a,b]=await pose();
     assert(Math.hypot(a-x,b-z)<.49,"missed "+[x,z]+" at "+[a,b]);
@@ -134,8 +161,39 @@ async function visit(browser,out,inspect,phone){
       }else await key("e",seconds);
     }
     await go(side*13.65,-27);
-    if(west||!phone||label==="early")await interact(west?"openBay":"openBooth",1.35);
+    await wait(.42);
+    assert(await page.evaluate(i=>game.annexes[i].gap>1.85,west?0:1),"Automatic pocket door");
     await check(west?"supply":"reveal");
+    if(!west){await go(17.01,-27);await check("series4")}
+    if(!west&&(!phone||label==="early")){
+      await go(18.32,-24.79);
+      await face(Math.PI/2);
+      await key("PageDown",.24);
+      await shot("file-cabinet");
+      await key("PageUp",.24);
+      await interact("manual",.2);
+      for(let i=0;i<6;i++){
+        if(i){
+          if(phone)await page.locator("#nextPage").tap();
+          else await page.keyboard.press("ArrowRight");
+        }
+        await shot("file-"+(i+1));
+        assert(await page.evaluate(i=>{
+          const a=document.querySelector("#manual article");
+          return a.scrollHeight<=a.clientHeight+1&&document.querySelector("#manual nav span").textContent.startsWith("0"+i);
+        },i+1),"Manual page fits "+(i+1));
+      }
+      if(phone){
+        await page.locator("#prevPage").tap();
+        await page.locator("#fileManual").tap();
+      }else{
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("Escape");
+      }
+      await page.waitForFunction(()=>!game.terminal);
+      assert.equal(await page.evaluate(()=>game.keyItems.size),0);
+      await go(17.01,-27);
+    }
     await go(side*18.5,-27);
     await face(side*Math.PI/2);
     await check(west?"westRoom":"console");
@@ -145,8 +203,9 @@ async function visit(browser,out,inspect,phone){
         else await page.keyboard.press(k);
         await wait(.72);
       };
+      await face(await page.evaluate(()=>Math.atan2(game.cardTarget.x-game.player.position.x,game.cardTarget.z-game.player.position.z)));
       await interact("pickup",.72);
-      assert(await page.evaluate(()=>document.querySelector("#keepMO").hidden));
+      assert(await page.evaluate(()=>!document.querySelector("#keepMO").hidden));
       await operate("dockMO","Escape");
       assert(await page.evaluate(()=>!game.keyItems.size&&interaction(game)==="pickup"));
       await interact("pickup",.72);
@@ -170,7 +229,9 @@ async function visit(browser,out,inspect,phone){
         const normal=B.Vector3.TransformNormal(new V(0,0,-1),note.getWorldMatrix());
         return B.Vector3.Dot(normal,eye.subtract(note.getAbsolutePosition()))>0;
       }),"Printed slip faces the operator");
+      if(!phone)await operate("flipMO","f");
       await operate("keepMO","e");
+      await face(Math.PI/2);
       assert(await page.evaluate(()=>!game.inspecting&&game.keyItems.has("MO-06")));
       if(label==="early"){
         assert.equal(await page.evaluate(()=>interaction(game)),"offline");
@@ -183,25 +244,43 @@ async function visit(browser,out,inspect,phone){
       await shot("mo-ready");
       assert(await page.evaluate(()=>!game.scene.getTransformNodeByName("Entry interlock").isEnabled()&&document.fonts.check("18px \"Service Narrow\"")));
     }
-    await interact(west?"feed":"sync",west ? .3 : 2.7);
+    await interact(west?"feed":"sync",west ? .3 : 1.54);
     if(!west){
+      await shot("mo-insert");
+      await wait(1.16);
       await shot("mo-drive");
-      assert(await page.evaluate(()=>game.scene.getMeshByName("Slide_Bridge").position.y<-.15&&
-        game.scene.getMeshByName("Return channel").isEnabled()));
+      await check("mc04");
+      assert(await page.evaluate(()=>{
+        const shell=game.scene.getMeshByName("MO_Resin").getBoundingInfo().boundingBox;
+        const pane=game.scene.getMeshByName("U1_Smoke").getBoundingInfo().boundingBox;
+        return Math.abs(shell.centerWorld.x-pane.minimumWorld.x)<.005&&shell.maximumWorld.x<pane.maximumWorld.x;
+      }),"Half the cartridge is under the window");
       await wait(2.28);
       await shot("mo-record");
       await wait(1.72);
       await shot("mo-scan");
       assert(await page.evaluate(()=>!game.scene.getTransformNodeByName("Entry interlock").isEnabled()));
-      await wait(4.15);
+      await wait(2.42);
+      await shot("mo-align");
+      await wait(1.73);
       await shot("mo-play");
       assert(await page.evaluate(()=>game.scene.getTransformNodeByName("Entry interlock").isEnabled()));
-      assert(await page.evaluate(()=>game.playback&&game.camera.position.x===18.36&&game.camera.position.z===-27&&game.scene.getTransformNodeByName("East head 1").position.x<.45));
-      await wait(3.25);
+      assert(await page.evaluate(()=>game.playback&&game.camera.position.x===18.81&&game.scene.getMeshByName("U2_Jaw1").position.x<.89));
+      const rotor=()=>page.evaluate(()=>game.scene.getMeshByName("U2_Register").rotationQuaternion.asArray());
+      // Quaternion signs can flip, and the phone samples between baked frames.
+      const sameRotation=(a,b)=>Math.abs(a.reduce((dot,v,i)=>dot+v*b[i],0))>1-1e-6;
+      const hot=await rotor();
+      await wait(1.58);
+      assert(!sameRotation(await rotor(),hot),"Rotor moves during cooling");
+      await shot("mo-cool");
+      await wait(2.47);
+      const stopped=await rotor();
+      await shot("mo-rest");
+      await wait(3.7);
+      assert(sameRotation(await rotor(),stopped),"Rotor remains aligned during release");
       await shot("mo-return");
-      assert(await page.evaluate(()=>game.scene.getMeshByName("Slide_Float").position.y<-.19&&
-        !game.scene.getMeshByName("Return channel").isEnabled()));
-      await wait(2.05);
+      assert(await page.evaluate(()=>game.scene.getMeshByName("U2_Tray").position.z>-.1));
+      await wait(1.55);
       assert(await page.evaluate(()=>!game.playback&&game.slabGap===0&&interaction(game)==="take"));
       await interact("take",.66);
       await shot("mo-key");
@@ -216,6 +295,7 @@ async function visit(browser,out,inspect,phone){
     }
     assert.equal(await page.evaluate(()=>game.online),west?1:2);
     await check(west?"breaker":"accepted");
+    if(!west){await go(17.01,-27);await check("installed")}
     await go(side*13.65,-27);
     if(west)await check("west");
     await go(0,-27);
@@ -250,10 +330,17 @@ async function visit(browser,out,inspect,phone){
   assert(await page.evaluate(()=>game.slabGap===0&&interaction(game)==="fit"));
   if(phone)await page.locator("#use").tap();
   else await page.keyboard.press("e");
-  await wait(1.75);await shot("mo-fit");
+  await wait(.88);await shot("mo-offer");
+  const contactZ=()=>page.evaluate(()=>game.scene.getMeshByName("Socket contacts").position.z);
+  const extended=await contactZ();
+  await wait(.42);await shot("mo-plunger");
+  assert(await contactZ()>extended);
+  await wait(.88);await shot("mo-fit");
   assert(await page.evaluate(()=>game.slabGap===0&&!game.keyItems.has("Key06")));
-  await wait(1.2);await shot("00-parting");
+  await wait(1.49);await shot("00-parting");
+  assert(await page.evaluate(()=>game.scene.getMeshByName("Lintel grit").isVisible));
   assert(await page.evaluate(()=>game.slabGap>0&&game.slabGap<2.3));
+  assert(await page.evaluate(()=>game.scene.getTransformNodeByName("Main entry socket").position.x===2.83));
   await wait(2.5);await go(0,-12.6);await shot("00-open");
   assert(await page.evaluate(()=>game.slabGap>=2.3));
   await go(0,-10);await wait(.44);await shot("00-lobby");

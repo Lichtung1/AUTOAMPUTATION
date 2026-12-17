@@ -191,3 +191,37 @@ body::after{
 #use[data-key=""]::after{background:#c79b60}
 #use:active{transform:translateY(1px)}
 #mediaView #nextItem{top:10vh;bottom:auto}
+
+/* East booth controlled copy */
+#manual{padding:0;border:0;width:min(92vw,157vh,930px);max-height:96dvh;color:#1c3433;--red:#9f3c24}
+#manual::backdrop{background:#020a0ee0}
+#manual{background:#4c4435;box-shadow:-4px 2px #b4a887,-7px 4px #766b54,-10px 7px #343c36,0 12px 64px #000b;transform:rotate(-.65deg)}
+#manual article{padding:2% 4% 2% 7%;background:linear-gradient(90deg,#35423b 2%,#64583b 2.3%,transparent 6%,#89693c13 54%,#fff7dd52 54.3%,transparent 54.7%,#7d47241f 99%,#4f2d1270),linear-gradient(#512d0c36,transparent 6%,transparent 95%,#45271133),var(--stock) center/100% 100%;font:clamp(14px,min(2.55vw,3.8vh),21px)/1.22 Service,sans-serif;overflow:auto;max-height:calc(94dvh - 50px)}
+#manual article,#manual article *{touch-action:pan-y}
+#manual header,#manual footer,#manual nav{display:flex;align-items:center;justify-content:space-between;gap:1em}
+#manual header,#manual footer,#manual nav span{font:clamp(10px,2.25vh,14px) "Service Mono",monospace;letter-spacing:.05em}
+#manual header{border-bottom:3px solid;padding-bottom:.5em}
+#manual header b{color:var(--red)}
+#manual section{display:grid;grid-template-columns:47% 1fr;gap:4%;align-items:center;margin:2% 0}
+#manual figure{margin:0;position:relative;mix-blend-mode:multiply;transform:rotate(-1deg);border:1px solid #20323199;padding:2%;background:repeating-linear-gradient(90deg,#2852680c 0 1px,transparent 1px 12px),repeating-linear-gradient(#2852680c 0 1px,transparent 1px 12px)}
+#manual .plate{position:relative}
+#manual svg{position:absolute;inset:0;width:100%;pointer-events:none}
+#manual figure img{display:block;width:100%;aspect-ratio:4/3;filter:contrast(1.35);mix-blend-mode:multiply}
+#manual figure:after{content:"";position:absolute;inset:0;background:radial-gradient(#10282533 .6px,transparent .9px) 0 0/3px 3px;pointer-events:none}
+#manual figcaption,#manual small{font:clamp(10px,2vh,14px) "Service Mono",monospace}
+#manual figcaption{text-align:center;border-top:1px solid;padding-top:.35em}
+#manual small{color:#7e3824}
+#manual footer b{transform:rotate(-5deg);border:2px solid;padding:.18em .4em;color:#943d2acf}
+#manual table{border-collapse:collapse;width:100%;text-align:center;font:clamp(11px,2.8vh,18px) "Service Mono",monospace}
+#manual td,#manual th{border:1px solid;padding:.43em 0}
+#manual td:first-child{color:var(--red)}
+#manual h2{font:normal 1.78em/1 "Service Narrow";margin:0 0 .4em;text-transform:uppercase}
+#manual p{margin:0 0 .65em}
+#manual aside{border-left:.35em solid var(--red);color:#812e1c;padding-left:.6em;font-size:.93em}
+#manual footer{border-top:1px solid;padding-top:.7em}
+#manual nav{background:#213533;color:#ede4ca;gap:0;padding:0 2%}
+#manual nav button{position:static;font-family:"Service Narrow";text-shadow:none;padding:0 12px;min-height:46px}
+#manual nav button:disabled{opacity:.36}
+#manual nav button:enabled:hover,#manual nav button:focus-visible{background:#e6dabb;color:#122b29}
+#manual #fileManual{margin-left:auto;border-left:1px solid #fceec955}
+@media(max-aspect-ratio: 6/5){#manual section{display:block}#manual figure{width:70%;margin:0 auto 1em}}

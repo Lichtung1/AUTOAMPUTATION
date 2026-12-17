@@ -1,581 +1,574 @@
-"""Build the standalone MO-06 cartridge and optical deck, in millimetres.
-blender -b --factory-startup -noaudio --python-exit-code 1 -P blender/continuity.py
-"""
-import bpy, bmesh, cairo, random, tempfile
-from math import pi, cos, sin
+"""Run series4_maps.py first. blender -b --factory-startup -noaudio --python-exit-code 1 -P blender/continuity.py"""
+import sys, math, json, struct
 from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(root/'.tmp/series4-deps'),str(root/'blender')]
+import bpy,bmesh
+from mathutils import Vector as V
+from math import sin,cos,pi
 
-root = Path(__file__).resolve().parent.parent
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version = 0
-rng = random.Random(606)
-scratch = tempfile.TemporaryDirectory()
-mats = {}
+sys.dont_write_bytecode=True
+import cartridge
+scene=bpy.context.scene
+scene.unit_settings.system='METRIC'
+scene.render.fps=24
+scene.frame_start=0
+scene.frame_end=480
+folder=root/'blender/series4'
+for o in scene.objects:
+    o.location=(-1.44,0,.969)
+    o.rotation_euler.x=-pi/2+.14
+# Named finishes share a single atlas and sampler set.
+E,O,D,A,C,R,P,L,MARK,KEYS,CRT,TAG,LED,DIAL,GRIP,STAMP=range(16)
+atlas=bpy.data.images.load(str(folder/'Albedo.png'))
+atlas.pack()
+def paint(name,alpha=1,tint=(.27,.36,.39)):
+    mat=bpy.data.materials.new(name)
+    mat.use_nodes=True
+    nt=mat.node_tree
+    shader=nt.nodes.get('Principled BSDF')
+    if alpha<1:
+        shader.inputs['Alpha'].default_value=alpha
+        shader.inputs['Base Color'].default_value=(*tint,1)
+        shader.inputs['Roughness'].default_value=.16
+        mat.blend_method='BLEND'
+        mat.use_backface_culling=True
+        return mat
+    node=nt.nodes.new('ShaderNodeTexImage')
+    node.location=(-530,220);node.image=atlas;node.interpolation='Closest'
+    nt.links.new(node.outputs[0],shader.inputs['Base Color'])
+    shader.inputs['Roughness'].default_value=.78
+    shader.inputs['Metallic'].default_value=.09
+    return mat
+metal=paint('Series 4 | Enamel • lacquer • anodized steel • copper')
+glass=paint('Reinforced portal',.13)
 
-# Print the stock and equipment legends at their own texel density.
-def ink(col, alpha=1):
-    c.set_source_rgba(*(v / 255 for v in bytes.fromhex(col)), alpha)
-
-def rect(x, y, w, h, col, alpha=1):
-    ink(col, alpha)
-    c.rectangle(x, y, w, h)
-    c.fill()
-
-def text(x, y, size, msg, col='192226', font='DejaVu Sans Mono'):
-    ink(col)
-    c.select_font_face(font, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-    c.set_font_size(size)
-    c.move_to(x, y)
-    c.show_text(msg)
-
-def sheet(w, h, col):
-    global canvas, c
-    canvas = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
-    c = cairo.Context(canvas)
-    rect(0, 0, w, h, col)
-
-def stock(name, rough=.55, brushed=False):
-    w, h = canvas.get_width(), canvas.get_height()
-    for _ in range(w*h//9):
-        rect(rng.randrange(w), rng.randrange(h), rng.uniform(1, 23 if brushed else 3), 1,
-             rng.choice(['141511','f5eee0']), rng.uniform(.025,.13 if brushed else .085))
-    path = str(Path(scratch.name) / (name+'.png'))
-    canvas.write_to_png(path)
-    image = bpy.data.images.load(path)
-    image.pack()
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get('Principled BSDF')
-    bsdf.inputs['Roughness'].default_value = rough
-    node = mat.node_tree.nodes.new('ShaderNodeTexImage')
-    node.image, node.interpolation = image, 'Closest'
-    mat.node_tree.links.new(node.outputs[0], bsdf.inputs['Base Color'])
-    mats[name] = mat
-
-for name, tint, rough in [('Resin','55666c',.44),('Gasket','262e36',.67),
-                          ('Aluminium','abb4b3',.32),('Steel','71828a',.42),
-                          ('Tab','cb8535',.46),('Pilot','e4c387',.35)]:
-    sheet(128,128,tint)
-    stock(name,rough,name in ['Aluminium','Steel'])
-
-sheet(512,128,'dedbc8')
-rect(0,0,96,128,'1b262a')
-text(8,73,64,'06','e4e0ce','DejaVu Sans')
-rect(9,90,77,19,'ca8938')
-text(15,105,15,'MO / R')
-text(110,36,30,'CONTINUITY','1a272a','DejaVu Sans')
-text(111,61,18,'ENTRY  /  INTERLOCK')
-rect(110,71,386,3,'283036')
-text(109,97,19,'MO–06    FIELD COPY')
-text(110,118,15,'READ ONLY    /    16.00 s')
-for x in range(384,492,4):
-    rect(x,83,rng.choice([1,2,3]),31,'25292a')
-for i in range(5):
-    rect(412+i*17,13,9,39,'a7612e' if i==4 else '243135')
-stock('Index')
-
-sheet(512,448,'e1d8bc')
-rect(0,0,512,65,'253035')
-text(22,43,30,'FIELD SERVICE   /   06','e6e1d1')
-text(22,111,34,'MAIN DOOR KEY  /  06')
-rect(22,128,465,3,'2c3331')
-for i,line in enumerate(['Key A-381 digitized.', 'Chip on left edge.', '', 'Load in East reader.', 'Take restored key', 'to the front steps.']):
-    text(22,175+i*37,32,line)
-rect(21,386,467,2,'443c30')
-text(22,422,21,'MATERIAL RETURN  /   MO–06')
-for y in [218,221]:
-    rect(0,y,512,2,'968963' if y==218 else 'fff8d5',.38)
-stock('Service')
-
-# A pencil reminder left on the corner of the field copy.
-sheet(256,216,'ecd77b')
-rect(0,0,256,32,'dfbf5e')
-ink('283456')
-c.select_font_face('Comic Sans MS',cairo.FONT_SLANT_NORMAL,cairo.FONT_WEIGHT_BOLD)
-c.set_font_size(45)
-c.rotate(-.035)
-for i,line in enumerate(['Read the','back first']):
-    c.move_to(15,80+56*i)
-    c.show_text(line)
-c.set_line_width(4)
-c.move_to(22,149)
-c.curve_to(110,142,241,139,202,172)
-c.line_to(167,186)
-c.line_to(183,170)
-c.move_to(167,186)
-c.line_to(192,190)
-c.stroke()
-stock('Memo')
-
-sheet(512,512,'101923')
-for r in range(254,4,-1):
-    v=rng.uniform(.82,1.12)
-    c.set_source_rgb(.12*v,.16*v,.195*v)
-    c.arc(256,256,r,0,pi*2)
-    c.fill()
-# Two narrow spectral reflections. The game turns this texture with the view.
-for i in range(1440):
-    a=i*pi/720
-    phase=(a+.7)%pi
-    gain=.62*sin(phase)**18+.34*sin(phase+.84)**48
-    col=[.46+.42*cos(phase*9+k) for k in (1,3,5)]
-    c.set_source_rgba(*col,gain)
-    c.move_to(256,256)
-    c.arc(256,256,257,a,a+.005)
-    c.fill()
-for r in range(49,251,2):
-    ink('cfe5eb',.11 if r%8!=1 else .22)
-    c.arc(256,256,r,0,pi*2)
-    c.set_line_width(.8)
-    c.stroke()
-for r in [58,66,71,237,246]:
-    ink('9badb5',.65)
-    c.arc(256,256,r,0,pi*2)
-    c.set_line_width(2)
-    c.stroke()
-stock('Optical',.19)
-
-# Cast mineral enamel. Keep streaks at the same scale as the desk hardware.
-sheet(256,256,'aca995')
-for y in range(256):
-    rect(0,y,256,1,'fffce6',.31*(1-y/256))
-    if y>208:rect(0,y,256,1,'222b30',.24*((y-208)/48)**2)
-for i in range(360):
-    rect(rng.randrange(256),rng.randrange(256),rng.randrange(2,20),1,'f5efd3',.042)
-stock('Bone',.55)
-
-# A fixed register scale surrounds the inner rotor. The enamel shoe travels
-# across the numbered stops in reverse as the archive is read.
-sheet(512,512,'223033')
-c.translate(256,256)
-for radius,width,col in [(245,14,'706e60'),(224,40,'b5b19a'),(200,8,'141e22'),(187,6,'af7e4f')]:
-    ink(col)
-    c.arc(0,0,radius,0,2*pi)
-    c.set_line_width(width)
-    c.stroke()
-for i in range(120):
-    rect(-1,-244,3 if i%5==0 else 2,16 if i%5==0 else 8,'253237')
-    if i%10==0:
-        text(-12,-209,17,str(i//10).zfill(2),'182022')
-    if i%30==0:rect(-6,-196,12,12,'eda54c')
-    c.rotate(pi/60)
-c.identity_matrix()
-stock('Register')
-
-sheet(512,96,'242f31')
-rect(0,0,92,96,'c17a3f')
-text(9,60,39,'M/R','192324')
-text(110,44,36,'CONTINUITY','ede6cf','DejaVu Sans')
-text(111,77,19,'MATERIAL RETURN  /  SERIES 4','c7c7b4')
-for i in range(6):
-    rect(413+i*14,12,8,34,'daab65' if i==5 else '718080')
-stock('Legend')
-
-# Two independent traces share one moving registration index.
-sheet(384,160,'112426')
-for x in range(0,384,12):rect(x,0,1,160,'365556')
-for y in range(0,160,12):rect(0,y,384,1,'365556')
-for row,col in enumerate(['eab364','9dc6bf']):
-    ink(col)
-    for x in range(384):
-        t=x%118
-        c.line_to(x,47+row*68+sin(x*.14)*3-(26 if t==55 else -15 if t==58 else 0))
-    c.set_line_width(3)
-    c.stroke()
-    rect(0,6+row*66,126,21,'172327')
-    text(6,22+row*66,16,['RECORD','RETURN'][row],col)
-stock('Trace')
-
-sheet(256,512,'263335')
-text(27,44,24,'RESERVOIR','dad9c3')
-for i in range(41):
-    y=67+i*10
-    rect(33,y,64 if i%5==0 else 25,3,'ccb67c' if i<6 else 'c2d0c6')
-    if i%5==0:text(111,y+6,20,str(100-i*2.5),'c2d0c6')
-    rect(205,y,22,7,'d7ac61' if i<6 else '93aa9c')
-stock('Scale')
-
-sheet(512,96,'293638')
-for i,label in enumerate(['READ','INDEX','RETURN','VERIFY']):
-    x=i*128
-    rect(x+4,6,120,83,'111d21')
-    rect(x+6,7,116,2,'839797')
-    text(x+14,41,23,label,'d6d7c9')
-    for j in range(11):rect(x+14+j*9,56,5,15,'645e47')
-stock('Stages')
-sheet(256,128,'101d20')
-stock('Tube')
-sheet(128,128,'4c4439')
-for i in range(16):
-    rect(i*8,0,3,128,'cc8b50')
-    rect(i*8,0,1,128,'e8bc76')
-stock('Braid',.34)
-# Anodised optical flywheel. All windings, recesses and timing marks
-# are printed into a single polar texture on the rotating face.
-sheet(256,256,'101b20')
-c.translate(128,128)
-for r,w,col in [(123,8,'9ba8a7'),(117,3,'313a3c'),(97,29,'5a3825'),(72,12,'aab2af'),(60,8,'39444a'),(39,28,'1f2d31'),(22,6,'c89153')]:
-    ink(col)
-    c.arc(0,0,r,0,2*pi)
-    c.set_line_width(w)
-    c.stroke()
-for i in range(120):
-    rect(113,-1,10 if i%5==0 else 5,2,'eee1bd')
-    if i%10<8:
-        rect(81,-2,29,3,['955332','bc7945','e9ac6b','ebc18b','d98847','b47348','7d472e','593423'][i%10])
-    if i%20==0:
-        rect(32,-8,42,16,'849599')
-        rect(34,-6,36,4,'c3ceca')
-        rect(53,-3,8,7,'1d292e')
-    c.rotate(pi/60)
-rect(-5,-126,10,45,'f6dc94')
-c.identity_matrix()
-stock('Rotor',.34,True)
-
-sheet(256,256,'142329')
-for y in range(9,248,12):
-    rect(5,y,246,2,'27393c')
-for i in range(6):
-    rect(18+i*38,9,20,7,'d59a57')
-text(33,111,68,'MO','b3c6bc')
-text(38,142,21,'INSERT','d6a465')
-for i in range(26):
-    rect(34+i*7,209,rng.randrange(1,6),24,'859793')
-for i in range(3):
-    rect(162+i*12,76+i*9,11,60-i*18,'ca8c44')
-stock('Slot')
-
-# Fired ceramic face, recessed copper contacts and an offset indexing mark.
-sheet(256,256,'162326')
-def disc(x,y,r,col):
-    ink(col)
-    c.arc(x,y,r,0,2*pi)
-    c.fill()
-for r,col in [(127,'999e98'),(122,'262f2f'),(115,'be8745'),(111,'493623'),(105,'e4debf'),(99,'b3ae94'),(96,'dcd7bc')]:
-    disc(128,128,r,col)
-for i in range(60):
-    a=i*pi/30
-    disc(128+118*cos(a),128+118*sin(a),3 if i%5==0 else 1,'161e21')
-for x,y in [(128,59),(67,165),(189,165)]:
-    for r,col in [(27,'666558'),(24,'253034'),(17,'0a171a'),(13,'aa592c'),(10,'eda850')]:
-        disc(x,y,r,col)
-    rect(x-7,y-6,14,3,'f1db9c')
-text(95,144,54,'06','222e30')
-text(85,207,13,'INTERLOCK')
-rect(184,37,18,25,'ab5722')
-# Old impact under the left contact. The recorded scan contains this same chip.
-for dx,col in [(2,'f4e9cd'),(0,'594335')]:
-    ink(col)
-    c.move_to(18,108)
-    for x,y in [(38,115),(47,108),(63,126),(80,128),(86,139)]:c.line_to(x+dx,y)
-    c.set_line_width(3)
-    c.stroke()
-text(89,180,14,'A-381')
-stock('Porcelain',.38)
-
-# Front elevations are X,Z. Negative Blender Y faces the operator.
-def xyz(x,z,d):
-    return (x*.001,-d*.001,z*.001)
-
-def mesh(name,mat,points,faces,bevel=0,uv=None):
-    m=bpy.data.meshes.new(name)
-    m.from_pydata(points,[],faces)
-    if bevel:
+screen=metal.copy();screen.name='Amber phosphor'
+# Coordinates below are millimetres. X right, Y towards the wall, Z up.
+X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1))
+axes=[(Y,Z,X),(X,Z,-Y),(X,Y,Z)]
+groups={}
+origins={}
+def part(name,pivot=(0,0,0),mat=metal):
+    global current
+    current=name
+    if name not in groups:
+        groups[name]=([],[],[],mat)
+        origins[name]=V(pivot)
+def add(tile,points,faces,uv=None,face_uv=None):
+    verts,polys,loops,_=groups[current]
+    off=len(verts)
+    pts=[V(p) for p in points]
+    verts.extend((p-origins[current])*.001 for p in pts)
+    for index,face in enumerate(faces):
+        mapping=face_uv.get(index) if face_uv else None
+        polys.append(tuple(off+i for i in face))
+        if not uv and not mapping:
+            a,b,c=[pts[i] for i in face[:3]]
+            normal=(b-a).cross(c-a)
+            u,v,_=axes[max(range(3),key=lambda i:abs(normal[i]))]
+        for corner,i in enumerate(face):
+            if mapping:s,t=mapping[corner]
+            elif uv:s,t=uv[i]
+            else:
+                s=.5+.472*math.sin(pts[i].dot(u)/998)
+                t=.5+.475*math.sin((pts[i].dot(v)-665)/680)
+                if tile<=R:t=.015+.45*t
+            loops.append(((tile%4+.006+s*.988)/4,1-(tile//4+.994-t*.988)/4))
+def prism(tile,profile,a,b,axis=0,bevel=0,seg=3):
+    u,v,w=axes[axis]
+    n=len(profile)
+    pts=[u*x+v*y+w*d for d in (a,b) for x,y in profile]
+    faces=[tuple(reversed(range(n))),tuple(range(n,2*n))]
+    faces += [(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+    seg=2 if bevel<30 else 3
+    if bevel>=14:
         bm=bmesh.new()
-        bm.from_mesh(m)
-        bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bevel*.001,segments=1,affect='EDGES')
-        bm.to_mesh(m)
+        vs=[bm.verts.new(p) for p in pts]
+        for f in faces:bm.faces.new([vs[i] for i in f])
+        bm.normal_update()
+        bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bevel,segments=seg,affect='EDGES',clamp_overlap=True)
+        bm.verts.index_update()
+        pts=[v.co.copy() for v in bm.verts]
+        faces=[tuple(v.index for v in f.verts) for f in bm.faces]
         bm.free()
-    m.update()
-    layer=m.uv_layers.new()
-    for poly in m.polygons:
-        axis=max(range(3),key=lambda i:abs(poly.normal[i]))
-        for i in poly.loop_indices:
-            p=m.vertices[m.loops[i].vertex_index].co
-            u,v=((p.y,p.z),(p.x,p.z),(p.x,p.y))[axis]
-            coords=(u*.8,.5+p.z*.80) if mat=='Bone' else (u*8,v*8)
-            layer.data[i].uv=uv[m.loops[i].vertex_index] if uv else coords
-    ob=bpy.data.objects.new(name,m)
-    ob.data.materials.append(mats[mat])
-    bpy.context.collection.objects.link(ob)
-    return ob
-
-def slab(mat,x,z,d,w,h,t,b=0,cut=0):
-    a=w/2
-    l=h/2
-    outline=[(-a,-l),(a,-l),(a,l),(-a,l)]
-    if cut:
-        outline=[(-a+cut,-l),(a-cut,-l),(a,-l+cut),(a,l-cut*2),
-                 (a-cut*2,l),(-a+cut,l),(-a,l-cut),(-a,-l+cut)]
-    n=len(outline)
-    pts=[xyz(x+i,z+j,d+k) for k in (t/2,-t/2) for i,j in outline]
-    faces=[list(range(n)),list(reversed(range(n,n*2)))]
-    faces.extend((i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n))
-    return mesh(mat,mat,pts,faces,b)
-
-def decal(mat,x,z,d,w,h,back=False):
-    pts=[xyz(x+u*w*(-1 if back else 1),z+v*h,d) for u,v in [(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]]
-    mesh(mat,mat,pts,[(0,1,2,3)],uv=[(0,0),(1,0),(1,1),(0,1)])
-
-def lathe(mat,x,z,profile,n=48,name=None):
-    pts=[]
-    faces=[]
-    uv=[]
+    add(tile,pts,faces)
+def box(tile,x,y,z,w,d,h,b=0,seg=2):
+    prism(tile,[(x-w/2,y-d/2),(x+w/2,y-d/2),(x+w/2,y+d/2),(x-w/2,y+d/2)],z-h/2,z+h/2,2,b,seg)
+def turned(tile,p,profile,axis=1,n=32,cap=True,chip=False):
+    n=min(n,20)
+    u,v,w=axes[axis]
+    pts=[];uv=[];faces=[]
     for r,d in profile:
-        scale={"Register":846,"Rotor":550,"Porcelain":400}.get(mat,132)
         for i in range(n):
-            a=i*pi*2/n
-            pts.append(xyz(x+r*cos(a),z+r*sin(a),d))
-            uv.append((.5+r*cos(a)/scale,.5+r*sin(a)/scale))
+            a=2*pi*i/n
+            rr=r- (min(r*.14,9) if chip and abs(a-pi)<.10 else 0)
+            pts.append(V(p)+rr*(u*cos(a)+v*sin(a))+w*d)
+            if tile in (MARK,DIAL,STAMP):
+                uv.append((.5+.5*cos(a)*r/profile[-1][0],.5+.5*sin(a)*r/profile[-1][0]))
+            else:uv.append(((i%8)/8,(d-profile[0][1])/max(1,profile[-1][1]-profile[0][1])))
+    # Split the UV seam without splitting the normals or changing the mesh.
+    face_uv={}
+    machined=tile in (A,C) and axis==0 and profile[0][0]>=35
     for j in range(len(profile)-1):
         for i in range(n):
-            k=j*n+i
-            q=j*n+(i+1)%n
-            faces.append((k,k+n,q+n,q))
-    return mesh(name or mat,mat,pts,faces,uv=uv if mat in ('Optical','Rotor','Porcelain','Register') else None)
+            k=j*n+i;h=j*n+(i+1)%n
+            if machined:
+                span=profile[-1][1]-profile[0][1]
+                lo,hi=[.987-.465*(depth-profile[0][1])/span for _,depth in profile[j:j+2]]
+                face_uv[len(faces)]=[(i/n,lo),((i+1)/n,lo),((i+1)/n,hi),(i/n,hi)]
+            faces.append((k,h,h+n,k+n))
+    if cap:faces.extend([list(reversed(range(n))),list(range(len(pts)-n,len(pts)))])
+    add(tile,pts,faces,uv if tile in (MARK,DIAL,STAMP,GRIP) else None,face_uv)
+def cyl(tile,x,y,z,r,length,axis=1,n=24,b=0,chip=False):
+    n=min(n,20 if r>=55 else 16 if current in ("Key06","U1_Jog","U1_Spindle") else 12 if r>=22 else 8)
+    if r<100 or b<4 or (axis==0 and current!="Key06"):b=0
+    h=length*.5
+    prof=[(r,-h),(r,h)] if not b else [(r-b,-h),(r,-h+b),(r,h-b),(r-b,h)]
+    turned(tile,(x,y,z),prof,axis,n,chip=chip)
+def tor(tile,p,r,wire,axis=1,n=36,m=8):
+    turned(tile,p,[(r+wire*cos(j*2*pi/m),wire*sin(j*2*pi/m)) for j in range(m+1)],axis,n,False)
+def tube(tile,path,r,n=12):
+    n=16 if r>=18 else 8
+    pts=[];faces=[];path=list(map(V,path))
+    u=None
+    for j,p in enumerate(path):
+        w=(path[min(len(path)-1,j+1)]-path[max(j-1,0)]).normalized()
+        u=w.orthogonal().normalized() if u is None else (u-w*u.dot(w)).normalized()
+        v=w.cross(u)
+        for i in range(n):
+            a=2*pi*i/n
+            pts.append(p+r*(u*cos(a)+v*sin(a)))
+            if j:
+                k=j*n+i;h=j*n+(i+1)%n
+                faces.append((k-n,h-n,h,k))
+    add(tile,pts,faces)
+def cord(tile,ctrl,r,n=12,steps=18):
+    steps=5 if r>=18 else 3
+    a,b,c,d=map(V,ctrl)
+    tube(tile,[a*(1-t)**3+b*3*t*(1-t)**2+c*3*t*t*(1-t)+d*t**3 for t in [j/steps for j in range(steps+1)]],r,n)
+def patch(tile,x,y,z,w,h,axis=1):
+    u,v,_=axes[axis]
+    uv=[(0,0),(1,0),(1,1),(0,1)]
+    mapped=[(s,.802+.198*t) for s,t in uv] if tile==LED else uv
+    if tile==TAG:mapped=[(s*.526,.315*t) for s,t in uv]
+    add(tile,[V((x,y,z))+u*((s-.5)*w)+v*((t-.5)*h) for s,t in uv],[(0,1,2,3)],mapped)
+def outline(w,h,r,n):
+    return [(sx*(w/2-r)+r*cos(a),sy*(h/2-r)+r*sin(a)) for j,(sx,sy) in enumerate([(1,1),(-1,1),(-1,-1),(1,-1)]) for a in [(j+i/n)*pi/2 for i in range(n+1)]]
+def rim(tile,x,y,z,w,h,r,sections,n=10):
+    pts=[];faces=[]
+    n=3
+    count=4*(n+1)
+    for j,(inset,depth) in enumerate(sections):
+        for i,(u,v) in enumerate(outline(w-2*inset,h-2*inset,max(5,r-inset*.54),n)):
+            pts.append((x+u,y-depth,z+v))
+            if j:
+                k=j*count+i;l=j*count+(i+1)%count
+                faces.append((k-count,l-count,l,k))
+    # Silk-screen the long, flat sections and leave the rolled corners bare.
+    bare=[]
+    for index,face in enumerate(faces):
+        section,edge=divmod(index,count)
+        if edge%4==3 and ((tile==E and section==4) or (tile==R and section==0)):
+            t=.49 if tile==E else .40
+            add(TAG,[pts[i] for i in face],[(0,1,2,3)],[(0,t),(1,t),(1,t-.074),(0,t-.074)])
+        else:bare.append(face)
+    add(tile,pts,bare)
+def bolt(x,y,z,size=9,axis=1):
+    if size>=12:cyl(A,x,y,z,size,10,axis,6)
+def dial(x,y,z,r):
+    cyl(D,x,y,z,r+4,21,1,32,2)
+    cyl(DIAL,x,y-12,z,r,4,1,36)
+def knob(x,y,z,r=14):
 
-def screw(x,z,d,r=3):
-    lathe('Steel',x,z,[(.01,d+1),(r*.8,d+1),(r,d),(r,d-1)],12)
-    slab('Gasket',x,z,d+1.1,r*1.22,r*.32,.25)
+    cyl(GRIP,x,y-12,z,r,25,1,32,2)
 
-def group(prefix):
-    for mat in mats.values():
-        obs=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.data.materials[0]==mat and not o.name.startswith(('MO_','Deck_','Wheel_','Index_','Slide_'))]
-        if not obs:continue
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in obs:o.select_set(True)
-        bpy.context.view_layer.objects.active=obs[0]
-        if len(obs)>1:bpy.ops.object.join()
-        obs[0].name=prefix+mat.name
+    box(E,x,y-24.6,z+r*.48,2,1,r*.7)
+def lamp(x,y,z,on=True):
 
-# Asymmetric keyed shell, laminated edge and machined optical seat.
-slab('Gasket',0,0,0,202,210,12,1.3,8)
+    cyl(L if on else O,x,y-4,z,5,9,1,16,1)
+# Unit 01 • cantilevered console, sweep the wing cross-section through the case.
+T=-950
+part('U1_Frame')
+wing=[(168,0),(820,0),(820,1320),(740,1450),(275,1450),(208,931),(184,867),(170,784),(-120,784),(-120,697),(182,595),(212,145)]
+# CCW in the YZ section
+# Set the centre casting behind the CRT backplate. Keep the side wings proud.
+prism(D,wing[:5]+[(250,931),wing[6]]+[(170,697)]+wing[9:],T-303,T+303,0,16,4)
 for s in [-1,1]:
-    slab('Resin',0,0,s*6.8,204,210,5.1,1.1,8)
-    for x in [-91,91]:
-        slab('Steel',x,-8,s*9.6,5,130,1,.35)
-    for i in range(6):
-        slab('Gasket',s*98,-45+i*5,9.5,5,2,1,.3)
-    for z in [-94,90]:
-        screw(s*90,z,9.5)
-slab('Gasket',0,-76,9.6,168,47,1.4,.55)
-decal('Index',0,-76,10.45,165,43)
-slab('Tab',-70,97,9.5,29,6,1.3,.45)
-for x in range(-51,52,7):
-    slab('Tab',x,-105,0,4,4,5,.4)
-lathe('Gasket',0,21,[(.01,10),(69,10),(75,12),(77,10),(77,8)],80)
-lathe('Steel',0,21,[(66,10),(67,13),(70,14),(73,13),(74,10)],80)
-lathe('Optical',0,21,[(12,11),(66,11)],96)
-lathe('Aluminium',0,21,[(6,13),(7,15),(15,15),(17,13),(17,10)],48)
-lathe('Gasket',0,21,[(.01,12.9),(6.5,12.9)],32)
-for i in range(6):
-    a=i*pi/3
-    lathe('Gasket',11*cos(a),21+11*sin(a),[(.01,15.2),(1.5,15.2)],10)
-slab('Aluminium',-79,18,14,21,145,4,1.2,3)
-for j in range(4):slab('Steel',-79,59+j*4,16.1,13,1.3,.45)
-slab('Gasket',82,20,10,8,75,2,.6)
-slab('Tab',82,45,11,7,17,2,.6)
-# Folded service slip held under two retaining tabs.
-slab('Gasket',0,2,-9.7,178,161,1,.4)
-decal('Service',0,2,-10.5,172,152,True)
-for x in [-60,60]:
-    slab('Aluminium',x,81,-11,24,11,2,.6)
-    slab('Steel',x,-77,-11,24,10,2,.6)
-for i in range(12):slab('Steel',-52+i*9,-91,-9.8,5,9,1,.4)
-# The lower edge lifts free of the disc. Keep the note clear of the label.
-def paper(u,v):
-    return xyz(39+u*94+v*9,26+v*80-u*10,19+(0.5-v)**3*6)
-mesh('Memo','Memo',[paper(u,v) for u,v in [(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]],
-     [(0,1,2,3)],uv=[(0,0),(1,0),(1,1),(0,1)])
-group('MO_')
-
-# MC-4. One continuous cast chassis wrapping a hooded tube and a circular
-# registration drum. All dimensions are relative to the desk centreline.
-def surround(mat,x,z,w,h,cut,profile):
-    pts=[]
-    for inset,d in profile:
-        a,b=w/2-inset,h/2-inset
-        k=max(8,cut-inset*.34)
-        for u,v in [(-a+k,-b),(a-k,-b),(a,-b+k),(a,b-k),(a-k,b),(-a+k,b),(-a,b-k),(-a,-b+k)]:
-            pts.append(xyz(x+u,z+v,d))
-    faces=[]
-    for n in range(0,len(pts)-8,8):
-        for i in range(8):
-            j=(i+1)%8
-            faces.append((n+i,n+j,n+8+j,n+8+i))
-    mesh(mat,mat,pts,faces)
-
-slab('Gasket',-65,-10,-210,2930,1130,520,34,70)
-slab('Bone',-452,0,31,2110,1124,112,21,56)
-slab('Steel',-428,-520,70,2030,48,78,9)
-# Deep CRT reveal with a dark inner step and chamfered light-catching lip.
-surround('Bone',-665,52,1136,876,95,[(0,83),(14,170),(34,192),(61,192),(75,170)])
-surround('Gasket',-665,52,1136,876,95,[(75,170),(94,146),(99,122)])
-decal('Tube',-665,52,121,982,733)
-slab('Gasket',-665,504,98,582,102,37,6,10)
-decal('Legend',-665,504,118,541,96)
-# Reservoir with a mechanical sliding indicator. Four tactile trim wheels.
-slab('Gasket',-1367,46,101,216,853,76,13,26)
-decal('Scale',-1367,71,140,171,606)
-slab('Tab',-1370,293,161,176,23,30,4).name='Slide_Float'
-for x in [-1360,-1140,-922,-704]:
-    lathe('Gasket',x,-446,[(.1,115),(57,115),(64,102),(64,78)],24)
-    lathe('Steel',x,-446,[(.1,166),(40,166),(46,160),(46,105)],24)
-    slab('Bone',x-9,-423,167,7,26,4)
-decal('Stages',-380,-448,90,450,86)
-slab('Pilot',-548,-463,95,76,9,7,1).name='Slide_Stage'
-
-# Removable media well and its translating read bar.
-slab('Resin',211,0,93,532,1030,80,15,39)
-slab('Gasket',209,-21,141,365,354,25,7,26)
-decal('Slot',210,0,155,213,217)
-for side in (-1,1):
-    slab('Bone',210+side*134,-6,168,34,299,82,6,8)
-    slab('Steel',210+side*132,3,212,8,254,7,1)
-slab('Tab',210,-126,182,237,27,42,5)
-slab('Steel',210,113,220,304,38,32,4).name='Slide_Bridge'
-slab('Pilot',210,113,237,192,8,4,1).name='Slide_Lens'
-decal('Trace',210,323,137,431,221)
-slab('Pilot',14,322,140,5,210,4).name='Slide_Trace'
-slab('Gasket',202,-343,138,423,199,21,4,14)
+    a=T+s*306
+    prism(O,wing,a-10,a+10,0,7,4)
+    a=T+s*331
+    prism(E,wing,a-18,a+18,0,15,6)
+    box(E,T+s*292,469,17,136,694,34,7,3)
+    for y in [158,772]:bolt(T+s*313,y,37,14,2)
+    for j in range(5):box(R,T+s*349,560,141+j*28,3,235,7)
+    cyl(MARK,T+s*350,453,475,76,3,0,56)
+    cyl(R,T+s*350,435,1170,50,5,0,40)
+    cyl(GRIP,T+s*354,435,1170,39,9,0,36,2)
+    for y,z in [(281,975),(327,1369),(737,1207),(247,470)]:bolt(T+s*349,y,z,8,0)
+box(D,T,204,310,515,32,484,14,3)
+box(R,T,184,318,475,12,405,8)
+box(D,T,176,318,465,9,395,5)
+add(D,[(T+u,171,318+v) for u,v in [(-228,-191),(228,-191),(228,191),(-228,191)]],
+    [(0,1,2,3)],[(0,.51),(1,.51),(1,1),(0,1)])
+box(R,T-140,168,170,114,6,65)
+patch(TAG,T-140,164.6,170,104,55)
+box(R,T+172,165,443,38,12,57,4)
+box(A,T+172,157,446,15,6,32,2)
+for i in range(-13,14):box(R,T+15*i,191,76,7,24,47,2,1)
+for x in [-203,203]:
+    for z in [155,490]:bolt(T+x,170,z,7)
+# Upper phosphor, 4:3 bowed face with a deep black rubber boot.
+box(E,T,345,1173,645,213,550,36,7)
+rim(E,T,248,1170,656,562,55,[(0,0),(1,47),(4,55),(10,62),(19,66),(27,66)],12)
+rim(O,T,248,1170,656,562,55,[(25,66),(32,69),(39,68),(45,63),(47,44)],12)
+rim(R,T,248,1170,656,562,55,[(46,50),(57,51),(65,43),(71,17),(75,8)],12)
+# The slate chassis passes behind this glass.
+part('U1_CRT',(0,0,0),screen)
+pts=[];faces=[];uv=[]
+for j in range(9):
+    for i in range(13):
+        u=i/12;v=j/8
+        pts.append((T+(u-.5)*530,194-20*(1-(2*u-1)**2)*(1-(2*v-1)**2),1170+(v-.5)*401))
+        uv.append((u,v))
+        k=j*13+i
+        if i*j:faces.append((k-14,k-13,k,k-1))
+add(CRT,pts,faces,uv)
+part('U1_Fascia')
+box(D,T,181,897,597,102,94,7)
+for j in range(2):
+    for k in range(4):knob(T-254+k*59,130,874+j*43)
+    for i in range(3):lamp(T+139+i*47,130,867+j*47,(i+j)%2)
+dial(T+19,121,897,41)
 for i in range(3):
-    x=75+130*i
-    lathe('Steel',x,-343,[(.1,156),(57,156),(60,149)],24)
-    lathe('Tab' if i==0 else 'Bone',x,-343,[(.1,197),(38,197),(45,187),(45,156)],24)
-    lathe('Gasket',x,-343,[(.1,198),(20,198)],16)
+    x=T+93+i*48
+    cyl(A,x,118,887,8,26,1,16)
+    tube(A,[(x,103,887),(x,84,894)],3,8)
+    cyl(R,x,83,894,5,12,1,12)
+add(LED,[(T+x,129,z) for x,z in [(-289,850),(280,850),(280,936),(-289,936)]],
+    [(0,1,2,3)],[(0,0),(1,0),(1,.105),(0,.105)])
+part('U1_Toggle',(T+257,112,884))
+cyl(A,T+257,116,884,12,30)
+tube(A,[(T+257,103,884),(T+257,67,884)],5)
+cyl(O,T+257,69,884,8,16)
+part('U1_Deck')
+# Open well. The sloped bed is continuous with the front edge of the casting.
+cx=T-157
+left,right=cx-89,cx+89
+def bed(y):return (957+(y-120)*math.tan(.14))/1.26
+for l,r in [(T-303,left),(right,T+303)]:
+    prism(D,[(0,697),(273,697),(273,799.5),(8,799.5),(0,791)],l,r)
+# Front, bottom, sloping lining, rear stop and two inner cheeks.
+def across(tile,y,z,Y,Z):
+    add(tile,[(left,y,z),(right,y,z),(right,Y,Z),(left,Y,Z)],[(0,1,2,3)])
+across(D,0,697,0,bed(0))
+across(D,273,697,0,697)
+add(TAG,[(x,y,bed(y)) for x,y in [(left,0),(right,0),(right,232),(left,232)]],
+    [(0,1,2,3)],[(.537,.018),(.606,.018),(.606,.307),(.537,.307)])
+across(R,232,bed(232),232,799.5)
+across(D,232,799.5,273,799.5)
+across(D,273,799.5,273,697)
+for x in (left,right):
+    # Side blocks already supply the inside walls.
+    box(O,x+(-4 if x==left else 4),173,801.5,8,121,4)
+patch(LED,cx,-.5,723,149,32)
+# Face-mounted bezel and red cap, both forward of the vertical front datum.
+box(R,T+135,-4,747,116,8,54)
+box(O,T+135,-12,747,98,8,40)
+patch(TAG,T+135,-16.4,747,89,34)
+# Recessed inspection pane with exposed loading mouth at its front edge.
+part('U1_Smoke',(cx,120,798),paint('Smoked inspection glass',.16,(.12,.17,.16)))
+box(R,cx,174,797,177,112,4)
+# Aluminium binding marks the lip without covering the platter.
+part('U1_Deck')
+box(A,cx,116,797,177,4,4)
+box(R,cx,111,797,177,6,4)
+part('U1_Guides')
+for x in (left-4,right+4):
+    box(L,x,75,802,7,60,5)
+part('U1_Eject',(T-277,61,806))
+box(R,T-277,61,802,37,44,5)
+box(E,T-277,61,808,29,34,7)
+add(D,[(T-277+x,61+y,812) for x,y in [(-10,-4),(10,-4),(0,9)]],[(0,1,2)])
+box(D,T-277,53,812,20,3,.7)
+part('U1_Deck')
+box(R,T-38,133,811,42,210,10)
+part('U1_Meter')
+add(LED,[(T-38+x,133+y,817) for x,y in [(-18,-98),(18,-98),(18,98),(-18,98)]],
+    [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)])
+part('U1_Deck')
+box(D,T+137,134,798,315,250,18,9)
+add(TAG,[(T+x,y,807.5) for x,y in [(-17,110),(291,110),(291,259),(-17,259)]],
+    [(0,1,2,3)],[(0,.51),(1,.51),(1,1),(0,1)])
+for i in range(5):
+    x=T+20+i*57
+    part('U1_Deck')
+    add(KEYS,[(x+u,66+v,807.5) for u,v in [(-28,-28),(28,-28),(28,44),(-28,44)]],
+        [(0,1,2,3)],[((i+s)/5,.685+.315*t) for s,t in [(0,0),(1,0),(1,1),(0,1)]])
+    if i==2:part('U1_Play')
+    box(L if i==2 else E,x,66,814,46,32,12,4,3)
+    add(KEYS,[(x+u,66+v,820.4) for u,v in [(-23,-16),(23,-16),(23,16),(-23,16)]],
+        [(0,1,2,3)],[((i+.05+.90*s)/5,.688+.224*t) for s,t in [(0,0),(1,0),(1,1),(0,1)]])
+part('U1_Jog',(T+55,181,831))
+cyl(GRIP,T+55,181,827,60,37,2,64,4)
+cyl(A,T+55,181,847,55,8,2,64,3)
 
-# Exposed differential. A travelling index sweeps against the copper rotor.
-x,z=990,53
-lathe('Bone',x,z,[(.1,107),(480,107),(503,82),(511,25),(511,-212)],64)
-lathe('Gasket',x,z,[(.1,136),(443,136),(456,121),(456,106)],64)
-lathe('Register',x,z,[(304,156),(321,178),(400,178),(423,148),(423,134)],80)
-lathe('Rotor',x,z,[(.01,169),(275,169)],64,'Wheel_Rotor')
-lathe('Tab',x,z,[(279,161),(287,175),(297,175),(307,159)],64)
-lathe('Steel',x,z,[(.01,228),(63,228),(84,205),(84,170)],32,'Wheel_hub')
-lathe('Bone',x,z,[(.01,230),(49,230)],24,'Wheel_cap')
+ring=[(cos(i*pi/10),sin(i*pi/10)) for i in range(20)]
+add(TAG,[(T+55+54*u,181+54*v,851.4) for u,v in ring],[tuple(range(20))],
+    [((782+152*u)/1024,(163+152*v)/1024) for u,v in ring])
+cyl(R,T+55,215,852,11,2,2,24)
+part('U1_Deck')
+for i in range(4):
+    for j in range(3):
+        box(E if i<3 else O,T+153+37*i,136+38*j,815,31,29,14,3,2)
+        # Dedicated keycap artwork occupies the centre of the readout tile.
+        cap=[(T+153+37*i+u,136+38*j+v,822.4) for u,v in
+             [(-15,-14),(15,-14),(15,14),(-15,14)]]
+        add(LED,cap,[(0,1,2,3)],[((i+s)/4,1-(336+(2-j)*232+(1-2*t)*112)/1024)
+                    for s,t in [(0,0),(1,0),(1,1),(0,1)]])
+# Full-height archive rotor. Front is -Y. The split sectors share a centre
+# with the horizontal contacts but rotate independently about the depth axis.
+H=475
+Z0=1280
+def arc(tile,y,ri,ro,depth,start=0,end=360,n=32):
+    pts=[];faces=[]
+    for j in range(n+1):
+        a=(start+(end-start)*j/n)*pi/180
+        for r,d in [(ri,0),(ro,0),(ro,depth),(ri,depth)]:
+            pts.append((H+r*cos(a),y+d,Z0+r*sin(a)))
+        if j:
+            for k in range(4):
+                if k==2 or (k and depth<=15):continue
+                i=4*j+k;h=4*j+(k+1)%4
+                # The long dimension follows the arc. The scale reads
+                # clockwise with its baseline on the inner edge.
+                indexed=(tile in (E,O) or (tile==R and depth==13))
+                if k==0 and (indexed or (tile==C and depth==13)):
+                    low,high=(.513,.99) if indexed else (.01,.465)
+                    left,right=1-j/n,1-(j-1)/n
+                    add(tile,[pts[q] for q in (i-4,h-4,h,i)],[(0,1,2,3)],
+                        [(right,low),(right,high),(left,high),(left,low)])
+                else:faces.append((i-4,h-4,h,i))
+    if end-start<360 and depth>38:faces.extend([(0,1,2,3),(-1+len(pts),-2+len(pts),-3+len(pts),-4+len(pts))])
+    add(tile,pts,faces)
+part('U2_Frame')
+box(D,H,501,154,1790,844,304,38)
+box(A,H,87,144,1470,20,144,8)
+box(R,H,69,144,1410,22,107)
+patch(TAG,H-392,56,145,183,74)
+for s in (-1,1):
+    x=H+s*830
+    prism(D,[(50,20),(940,20),(865,1490),(283,1490)],x-113,x+113,0,26)
+    box(A,x,473,27,320,918,54,11)
+    box(E,x,169,386,201,182,548,22)
+    box(R,x,69,411,144,25,339,9)
+    dial(x,49,508,54)
+    patch(TAG,x,52,375,110,44)
+    for i in [-1,1]:lamp(x+i*31,50,297,i==1)
+    for i in range(3):
+        cord(R,[(H+s*(710-i*57),640,1900),(H+s*(1060-i*71),728,2420),(H+s*(327+i*84),785,2300),(H+s*(321+i*67),813,2960)],27)
+# Fixed laminated stator, recessed cobalt black throat
+arc(D,260,605,1070,598)
+arc(A,212,984,1065,75)
+arc(R,124,819,985,173)
+arc(C,114,947,961,21)
+arc(D,98,610,845,206)
+arc(A,87,606,627,50)
 for i in range(12):
-    a=i*pi/6
-    screw(x+440*cos(a),z+440*sin(a),136,10)
-slab('Bone',x,z+225,213,48,290,51,7,14).name='Index_Arm'
-slab('Tab',x,z+350,239,96,88,38,7,14).name='Index_Shoe'
-slab('Pilot',x,z+350,259,56,13,4).name='Index_Lamp'
-for x in [-1460,-94,495]:
-    for z in [-495,494]:screw(x,z,94,14)
-# Flexible braided return lines seated in the lower pair of ferrules.
-# Sweep along the centreline, with rings running across the hose.
-def umbilical(points,r):
-    verts,uv,faces=[],[],[]
-    length=0
-    for i,(x,z,d) in enumerate(points):
-        u,v,_=points[min(i+1,len(points)-1)]
-        p,q,_=points[max(i-1,0)]
-        dx,dz=u-p,v-q
-        size=(dx*dx+dz*dz)**.5
-        if i:length+=((x-p)**2+(z-q)**2)**.5
-        for j in range(10):
-            a=j*pi/5
-            verts.append(xyz(x+r*dz*cos(a)/size,z-r*dx*cos(a)/size,d+r*sin(a)))
-            uv.append((length/185,j/10))
-            if i:
-                k=i*10+j
-                h=i*10+(j+1)%10
-                faces.append((k-10,k,h,h-10))
-    mesh('Braid','Braid',verts,faces,uv=uv)
+    a=i*30
+    arc(E,58,843,1037,161,a+1,a+29,4)
+    arc(D,47,918,1039,16,a+6,a+24,3)
+    arc(C,37,967,1028,13,a+9,a+21,2)
+    arc(L,40,861,884,26,a+13,a+17,1)
+part('U2_Contacts')
+patch(P,H,519,Z0,1232,1232)
+arc(A,499,570,615,44)
+arc(C,489,546,564,42)
+for name,ri,ro,y,count in [('U2_Register',635,821,22,3),('U2_Index',497,598,159,6)]:
+    part(name,(H,y,Z0))
+    arc(D,y,ri,ro,105)
+    arc(C,y-14,ri,ri+19,20)
+    for i in range(count):
+        a=i*360/count
+        arc(A,y-18,ri+27,ro-8,25,a+3,a+360/count-3,36//count)
+        arc(R,y-26,ri+34,ro-16,13,a+5,a+360/count-5,36//count)
+        arc(O,y-36,ri+5,ro,38,a-5,a+5,2)
+        arc(L,y-42,ri+18,ro-15,9,a-1,a+1,1)
+        if count==3:
+            for j in range(1,15,4):
+                arc(L,y-32,ri+44,ri+(137 if j%5==0 else 86),9,a+j*8,a+j*8+1,1)
+for s in [-1,1]:
+    part("U2_Frame")
+    cyl(D,H+s*550,380,Z0,126,124,0,48,9)
+    cyl(A,H+s*444,380,Z0,50,217,0,48,4)
+    for i in range(3):
+        cyl(R,H+s*(526-20*i),380,Z0,98,7,0,16,2)
+    for j in range(2):
+        cord(R,[(H+s*(445+34*j),710,1660),(H+s*232,565,1490),(H+s*436,585,1370),(H+s*534,400,1332)],8)
+    part('U2_Jaw'+str(s),(H+s*387,380,801))
+    for x,r,h,tile in [(395,92,136,A),(368,122,91,D),(320,144,20,A),(303,116,21,D),(286,72,28,A)]:
+        cyl(tile,H+s*x,380,801,r,h,0,48,5)
+    for j in range(4):cyl(C if j%2 else L,H+s*(332+j*20),380,801,124,11,0,16)
+    for i in range(8):
+        a=i*pi/4
+        bolt(H+s*305,380+125*cos(a),801+125*sin(a),9,0)
+part('U2_Tray',(H,380,611))
+box(D,H,329,595,790,360,54,10,3)
+# Slotted phenolic bed and contoured saddles under the two steel collars.
+box(A,H,329,624,780,354,13,4)
+add(KEYS,[(H+x,329+y,631) for x,y in [(-383,-170),(383,-170),(383,170),(-383,170)]],
+    [(0,1,2,3)],[(0,.01),(1,.01),(1,.65),(0,.65)])
+for s in [-1,1]:
+    x=H+s*194
+    prism(E,[(246,631),(507,631),(507,728),(481,728),(436,680),(324,680),
+             (279,728),(246,728)],x-21,x+21)
+    box(D,H+s*357,329,646,31,326,32)
+    cyl(C,H+s*314,329,643,14,299,1,8)
+    box(L,H+s*281,147,596,112,7,11)
+tube(A,[(H-163,155,598),(H-163,91,598),(H-145,80,598),(H+145,80,598),(H+163,91,598),(H+163,155,598)],12,16)
+# One rigid pickup. Axis X, front face on negative X. Envelope 520 x 240.
+part('Key06',(H,380,801))
+def kc(t,x,r,l,n=20,b=2,chip=False):
+    cyl(t,H+x,380,801,r,l,0,n,b,chip)
+kc(D,7,59,506,20,3)
+kc(A,0,73,387)
+for x in [-103,-34,34,103]:kc(C,x,92,25,64,4)
+for s in [-1,1]:
+    kc(GRIP,s*151,83,38)
+    kc(A,s*190,120,45,20,5)
+    kc(D,s*166,92,7,20)
+    kc(GRIP,s*224,87,12,20)
+    kc(D,s*220,98,18)
 
-for n in range(2):
-    x=205+130*n
-    end=887+254*n
-    low=-478-53*n
-    path=[(x,-343,201),(x+2,-348,230),(x+8,-366,249),(x+28,-389,253)]
-    for i in range(17):
-        t=i/16
-        path.append((x+43+(end-x-68)*t,low+66*(2*t-1)**2,253-81*t))
-    path.extend([(end-7,low+88,142),(end,low+113,119)])
-    umbilical(path,15)
-    lathe('Steel',x,-343,[(12,233),(25,226),(25,201)],16)
-    lathe('Gasket',end,low+113,[(11,131),(32,119),(32,88)],16)
-group('Deck_')
+    for i in [-1,1]:box(A,H+s*181,380+i*99,801,57,41,49,4,2)
+kc(E,-240,88,37,20,3,True)
+kc(A,238,72,30)
+# Ceramic face points left, texture coordinates viewed from the coupling.
+def leftface(tile,x,r,chip=False):
+    points=[];uv=[]
+    for i in range(20):
+        a=i*pi/10; rr=r-(9 if chip and abs(a-pi)<.12 else 0)
+        points.append((H+x,380-rr*cos(a),801+rr*sin(a)))
+        uv.append((.5+.5*rr*cos(a)/r,.5+.5*rr*sin(a)/r))
+    add(tile,points,[tuple(range(20))],uv)
+leftface(STAMP,-259,84,True)
+for dy,dz in [(0,53),(44,-30),(-44,-30)]:
+    for tile,r in [(R,15),(C,10)]:cyl(tile,H-259.4,380+dy,801+dz,r,1 if tile==R else 1.2,0,16)
+# Coupled supply and flexible returns, tied into the trough centreline.
+part('Link')
+for i in range(2):
+    y=425+i*106
+    for x in [-799,-536]:cyl(D,x,y,840,39,42,0,28,6)
+    # Slack crosses the daylight gap between the two pedestals.
+    mid=(-524+60*i,-28-69*i,330+i*86)
+    cord(R,[(-535,y,840),(-531,y-164,842),(-523+80*i,-41-60*i,604),mid],23,16)
+    cord(R,[mid,(-525+57*i,-26-75*i,144),(-580,269,198),(-799,y,375)],23,16)
+    for x,z in [(-799,375),(-536,840)]:
+        for k in range(2):cyl(A if not k else R,x+(1 if x<-500 else -1)*k*17,y,z,33-k,16,0,16)
+for x in [-1100,-1020,470,550]:
+    y=154 if x<0 else 60
+    for j in range(2):cyl(A if not j else R,x,y-33*j,156,39-5*j,33,1,16,2)
+    cord(R,[(x,y-60,156),(x,-235,156),(x,-181,20),(x,-377,20)],21,14)
+    cord(R,[(x,-377,20),(x,-440,20),(x,-470,0),(x,-470,-92)],21,14,10)
+    box(A,x,-294,47,58,37,11,4)
+    for s in [-1,1]:
+        box(D,x+s*30,-294,25,7,38,50,2)
+        bolt(x+s*26,-294,54,5,2)
+def triangles(name):
+    return sum(len(f)-2 for f in groups[name][1])
+for name in groups:print(name,triangles(name))
+print('TOTAL',sum(map(triangles,groups)),[sum(triangles(n) for n in groups if n.startswith(prefix)) for prefix in ['U1','U2','Key','Link']])
 
-# Removable interlock, origin at the flange for later pickup and installation.
-lathe('Steel',0,0,[(1,-105),(151,-105),(161,-90),(161,-30),(217,-15),(223,0),(223,24),(213,34),(196,34)],48,'Key_Flange')
-lathe('Gasket',0,0,[(1,36),(194,36),(199,31)],48,'Key_Seal')
-lathe('Porcelain',0,0,[(.01,50),(188,50),(200,41),(200,36)],64,'Key_Face')
-lathe('Tab',0,0,[(204,37),(211,37),(213,34)],48,'Key_Rim')
-slab('Tab',133,171,2,76,98,70,7,10).name='Key_Lug'
-for o in bpy.context.scene.objects:
-    if o.name.startswith('Key_'):o.location=xyz(915,901,0)
+# Keep ivory, orange and metal in one draw per rigid body via the common atlas.
+rig={}
+for name,(points,faces,uv,mat) in groups.items():
+    if name.startswith('U1_'):
+        for v in points:
+            if name not in ("U1_Spindle","U1_Jog"):v.x*=1.26
+            v.z*=1.26
+        origins[name].x=origins[name].x*1.26-45
+        origins[name].z*=1.26
+        # Keep the drive clear of the sloping control bank. The centre
+        # of the exposed optical disc is 21 mm aft of the cartridge centre.
+        if name in ('U1_Deck','U1_Guides','U1_Play','U1_Jog','U1_Smoke','U1_Eject','U1_Meter'):
+            origins[name].y-=120
+        if name in ('U1_Fascia','U1_Toggle'):origins[name].y+=46
+    elif name.startswith('U2_Jaw') or name in ('Key06','U2_Tray'):
+        origins[name].z+=Z0-801
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(points,[],faces)
+    mesh.update()
+    layer=mesh.uv_layers.new(name='Finish')
+    for loop,coord in zip(layer.data,uv):loop.uv=coord
+    mesh.materials.append(mat)
+    mesh.use_auto_smooth=True
+    mesh.auto_smooth_angle=.69
+    for f in mesh.polygons:f.use_smooth=True
+    ob=rig[name]=bpy.data.objects.new(name,mesh)
+    scene.collection.objects.link(ob)
+    ob.location=origins[name]*.001
+# Rigid mechanisms. F-curves baked to one synchronized glTF clip.
+def motion(name,channel,k,steps):
+    ob=rig[name]
+    values=getattr(ob,channel)
+    rest=values[k]
+    for seconds,delta in steps:
+        values[k]=rest+delta
+        ob.keyframe_insert(data_path=channel,index=k,frame=round(24*seconds))
+    values[k]=rest
+def shift(name,k,*steps):
+    motion(name,'location',k,[(s,d*.001) for s,d in steps])
+def spin(name,k,*steps):motion(name,'rotation_euler',k,steps)
+spin('U1_Jog',2,(0,0),(1,0),(2.9,-pi),(7,-pi),(8,-2*pi))
+spin('U1_Toggle',0,(0,.45),(.82,.45),(.97,-.4),(19,-.4),(19.2,.45))
+shift('U1_Play',2,(0,0),(.52,0),(.68,-7),(.93,0))
+shift('U1_Eject',2,(0,0),(18,0),(18.3,-4),(18.55,0))
+for s in (-1,1):
+    shift('U2_Jaw'+str(s),0,(0,76*s),(8.25,76*s),(9.55,0),(14.65,0),(15.65,s*76))
+# Integrated trapezoidal velocity. Peak speed through ignition, then
+# linear braking over 3.5 seconds. The raster uses this same ramp.
+def winding(t):
+    if t<9:return (t-7)**2/4
+    if t<11:return 1+t-9
+    return 4.75-(14.5-t)**2/7
+for name,start,turns in [('U2_Register',-.68,6),('U2_Index',.33,-8)]:
+    spin(name,1,(0,start),*((t,start+(2*pi*turns-start)*winding(t)/4.75)
+                            for t in (7+j/12 for j in range(91))))
+for name in ['Key06','U2_Tray']:
+    shift(name,1,(0,0),(15.75,0),(16.1,-36),(18.15,-421),(18.45,-408))
+scene.frame_set(0)
 
-
-# Centre the cartridge in its slot for the standalone Blender view.
-for o in bpy.context.scene.objects:
-    if o.name.startswith('MO_'):o.location=xyz(210,0,170)
-# Open on a textured, slightly elevated view of the controls.
-from mathutils import Vector
-bpy.ops.object.select_all(action='DESELECT')
+scene.cursor.location=(0,.35,.7)
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         space=area.spaces.active
         space.shading.color_type='TEXTURE'
         space.overlay.show_overlays=False
-        space.clip_start=.001
-        region=space.region_3d
-        region.view_distance=3.35
-        region.view_rotation=Vector((.16,1,-.19)).to_track_quat('-Z','Y')
+        space.region_3d.view_location=(0,.3,.72)
+        space.region_3d.view_distance=3.1
+        space.region_3d.view_rotation=V((.28,1,-.18)).to_track_quat('-Z','Y')
+scene.render.engine='CYCLES'
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender/continuity.blend'))
-# Keep the packed surface prints and hard edge splits in the runtime asset.
-# This Blender installation uses the system Python without NumPy.
-import json, struct
-doc=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],
-         buffers=[],bufferViews=[],accessors=[],textures=[],images=[],materials=[])
-binary=bytearray()
-
-def view(raw):
-    doc['bufferViews'].append(dict(buffer=0,byteOffset=len(binary),byteLength=len(raw)))
-    binary.extend(raw)
-    binary.extend(bytes(-len(raw)%4))
-    return len(doc['bufferViews'])-1
-
-def accessor(rows,size,integer=False):
-    fmt='I' if integer else 'f'
-    raw=b''.join(struct.pack('<'+str(size)+fmt,*row) for row in rows)
-    a=dict(bufferView=view(raw),componentType=5125 if integer else 5126,
-           count=len(rows),type={1:'SCALAR',2:'VEC2',3:'VEC3'}[size])
-    if size==3:
-        a.update(min=list(map(min,zip(*rows))),max=list(map(max,zip(*rows))))
-    doc['accessors'].append(a)
-    return len(doc['accessors'])-1
-
-def axes(p):
-    return (p.x,p.z,-p.y)
-
-for i,(name,mat) in enumerate(mats.items()):
-    image=next(node.image for node in mat.node_tree.nodes if node.type=='TEX_IMAGE')
-    doc['images'].append(dict(bufferView=view(image.packed_file.data),mimeType='image/png'))
-    doc['textures'].append(dict(source=i))
-    doc['materials'].append(dict(name=name,pbrMetallicRoughness=dict(
-        baseColorTexture=dict(index=i),metallicFactor=0,roughnessFactor=.54)))
-for obj in bpy.context.scene.objects:
-    m=obj.data
-    m.calc_loop_triangles()
-    unique={}
-    indices=[]
-    for tri in m.loop_triangles:
-        for i in tri.loops:
-            u,v=m.uv_layers.active.data[i].uv
-            key=(axes(m.vertices[m.loops[i].vertex_index].co),axes(tri.normal),(u,1-v))
-            indices.append((unique.setdefault(key,len(unique)),))
-    positions,normals,coords=zip(*unique)
-    attr=dict(POSITION=accessor(positions,3),NORMAL=accessor(normals,3),TEXCOORD_0=accessor(coords,2))
-    prim=dict(attributes=attr,indices=accessor(indices,1,True),material=list(mats).index(m.materials[0].name))
-    doc['scenes'][0]['nodes'].append(len(doc['nodes']))
-    doc['nodes'].append(dict(name=obj.name,mesh=len(doc['meshes']),translation=axes(obj.location)))
-    doc['meshes'].append(dict(name=obj.name,primitives=[prim]))
-doc['buffers'].append(dict(byteLength=len(binary)))
-head=json.dumps(doc,separators=(',',':')).encode()
-head+=b' '*(-len(head)%4)
-with (root/'models/props/prop_continuity.glb').open('wb') as f:
-    f.write(struct.pack('<4sIII4s',b'glTF',2,28+len(head)+len(binary),len(head),b'JSON'))
-    f.write(head)
-    f.write(struct.pack('<I4s',len(binary),b'BIN\0'))
-    f.write(binary)
-print('Exported',len(doc['nodes']),'parts:',[n['name'] for n in doc['nodes']])
+master=root/'models/props/prop_continuity.glb'
+bpy.ops.export_scene.gltf(filepath=str(master),export_format='GLB',export_animation_mode='SCENE',export_anim_scene_split_object=False,
+    export_animations=True,export_frame_range=True,export_force_sampling=True,export_frame_step=2,
+    export_optimize_animation_size=True,export_yup=True)
+raw=master.read_bytes()
+n=struct.unpack_from('<I',raw,12)[0]
+doc=json.loads(raw[20:20+n])
+tris = sum(doc['accessors'][p['indices']]['count']//3 for mesh in doc['meshes'] for p in mesh['primitives'])
+print('Triangles with media', tris)
+if not 10000 <= tris <= 18000:
+    raise ValueError(f'Series 4 outside hero budget ({tris} triangles)')
+atlas_count = 0
+for image in doc['images']:
+    offset = 28 + n + doc['bufferViews'][image['bufferView']].get('byteOffset', 0)
+    if image['mimeType'] != 'image/png':
+        raise ValueError('Expected embedded PNG for texture budget check')
+    size = struct.unpack_from('>II', raw, offset + 16)
+    if size == (1024, 1024):
+        atlas_count += 1
+    elif max(size) > 512:
+        raise ValueError(f'Oversized Series 4 texture {size}')
+if atlas_count != 1:
+    raise ValueError('Expected one shared Series 4 atlas')
