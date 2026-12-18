@@ -10,3 +10,8 @@
 /history.git/
 /previews/
 /node_modules/
+
+# Local Instagram reel production
+/tools/encode-reels.sh
+/tools/reel-audio.cjs
+/tools/reels.cjs

@@ -312,8 +312,8 @@ async function continuityReader(g,root,mount,wall){
     memo.setEnabled(!owned||g.inspecting);
     if(g.discSlot){
       const t=ease((g.time-g.discSlot.loadedAt-.24)/.57);
-      grip.position.set(0,-.016*(1-t),-.226+.27*t);
-      grip.rotationQuaternion.copyFrom(B.Quaternion.FromEulerAngles(Math.PI/2-.38*(1-t),0,0));
+      grip.position.set(0,.01*(1-t),-.226+.293*t);
+      grip.rotationQuaternion.copyFrom(B.Quaternion.FromEulerAngles(Math.PI/2-.29*(1-ease(t/.32)),0,0));
     }else if(g.inspecting){
       const c=g.camera,rot=B.Quaternion.FromEulerAngles(c.rotation.x,c.rotation.y-Math.PI/2,0);
       const local=new V(-c.position.z-27,c.position.y+.34,c.position.x-15);

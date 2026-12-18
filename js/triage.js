@@ -589,25 +589,61 @@ async function buildTriage(g){
     .multiply(B.Quaternion.RotationAxis(B.Axis.Y,-Math.PI/2));
   batch(railKeys,keypad);
   // Both desks accept the same cartridge. Local +Z runs into the drive.
+  const drivePaint=finish("steel");
+  drivePaint.diffuseColor.set(.72,.77,.69);
+  drivePaint.emissiveColor.set(.23,.235,.18);
+  const driveStrip=print("MO transport legend",256,32,c=>{
+    c.fillStyle="#212425";c.fillRect(0,0,256,32);
+    c.fillStyle="#b34b20";c.fillRect(0,0,55,32);
+    c.fillStyle="#f0dfb4";c.font="bold 22px monospace";
+    c.fillText("MO",13,24);c.fillText("06",65,24);
+    for(let x=107;x<212;x+=8){
+      c.fillStyle="#596064";c.fillRect(x,7,5,19);
+      c.fillStyle="#090f12";c.fillRect(x,7,4,17);
+    }
+    c.fillStyle="#edb867";c.fill(new Path2D("M219 23L231 7L243 23Z"));
+  });
   function drive(x,y,z,yaw){
     const slot=new B.TransformNode("MO drive",scene);
     slot.position.set(x,y,z);slot.rotation.y=yaw;
-    const housing=(mat,u,v,w,a,b,d)=>{
-      const part=B.MeshBuilder.CreateBox("Drive",{width:a,height:b,depth:d},scene);
+    slot.lamp=glow("MO activity",.38,.13,.03);
+    function fitDrive(part,mat,u,v,w){
       part.position.set(x+u*Math.cos(yaw)+w*Math.sin(yaw),y+v,z+w*Math.cos(yaw)-u*Math.sin(yaw));
       part.rotation.y=yaw;batch(part,mat);
-    };
-    housing(steel,0,0,.097,.29,.114,.19);
-    housing(cable,0,0,0,.24,.069,.012);
-    housing(metal,0,0,-.008,.18,.025,.012);
-    housing(pilot,.104,0,-.007,.012,.012,.006);
+    }
+    function housing(mat,u,v,w,a,b,d){
+      fitDrive(B.MeshBuilder.CreateBox("Drive",{width:a,height:b,depth:d},scene),mat,u,v,w);
+    }
+    // Leave a clear 222 x 48 mm throat around the 204 mm cartridge.
+    housing(cable,0,0,.196,.298,.124,.018);
+    for(const side of [-1,1]){
+      housing(drivePaint,side*.137,0,.09,.036,.124,.202);
+      housing(cable,side*.115,0,.09,.008,.064,.182);
+      housing(metal,side*.137,0,-.014,.031,.089,.009);
+      housing(steel,side*.101,-.029,.066,.016,.01,.204);
+      housing(bronze,side*.101,-.029,-.041,.016,.01,.006);
+    }
+    housing(drivePaint,0,.046,.091,.238,.036,.192);
+    housing(metal,0,-.05,.091,.238,.032,.192);
+    housing(cable,0,.027,.09,.222,.006,.174);
+    housing(cable,0,-.03,.09,.18,.008,.174);
+    fitDrive(B.MeshBuilder.CreatePlane("MO legend",{width:.232,height:.029},scene),driveStrip,0,.046,-.007);
+    housing(slot.lamp,-.137,.019,-.022,.017,.029,.009);
+    housing(bronze,.137,-.009,-.023,.02,.047,.012);
+    housing(cable,0,.067,.109,.18,.006,.063);
+    for(let i=-4;i<=4;i++)housing(steel,i*.019,.071,.109,.008,.004,.058);
     return slot;
   }
-  const censusSlot=drive(.36,1.256,6.97,0);
+  const censusSlot=drive(.694,1.243,6.826,0);
+  box(metal,.694,1.168,6.932,.303,.018,.193);
   const lineSlot=drive(-3.91,11.44,18.81,-Math.PI/2);
-  box(metal,-4.04,11.267,18.81,.11,.32,.103);
+  box(metal,-4.04,11.263,18.81,.11,.31,.103);
   function updateMedia(){
     const slot=g.terminal?censusSlot:opened!==null&&transfer===null?lineSlot:null;
+    for(const drive of [censusSlot,lineSlot]){
+      const k=slot===drive?1.6:.27;
+      drive.lamp.emissiveColor.set(k,.52*k,.09*k);
+    }
     if(slot===g.discSlot)return;
     if(slot)slot.loadedAt=g.time;
     else if(g.discSlot)SOUND.play("catch");
@@ -1516,7 +1552,7 @@ async function buildTriage(g){
     ink.fillStyle="#282f2c";ink.fillText(rows[i][j],u+12,v+29);
     box(rim,x,1.22,z,.081,.024,.066);
     const key=B.MeshBuilder.CreateGround("Legend",{width:.081,height:.066},scene);
-    key.position.set(x,1.2325,z);
+    key.position.set(x,1.234,z);
     const uv=key.getVerticesData("uv");
     for(let n=0;n<uv.length;n+=2){
       uv[n]=(u+1+23*uv[n])/256;

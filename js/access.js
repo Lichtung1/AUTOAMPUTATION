@@ -181,9 +181,10 @@ function accessStep(g,dt){
     const c=g.camera,t=options.motion?ease((g.time-g.atRegister)/.45):1;
     const distance=Math.max(.48,.68/g.engine.getAspectRatio(c))/Math.tan(c.fov/2);
     const focus=1-ease((g.time-g.atRegister-.68)/.35);
-    c.position.copyFrom(V.Lerp(c.position,new V(.33*focus,1.574-.18*focus,7.087-distance),t));
+    const view=V.Lerp(new V(0,1.574,7.087-distance),new V(.665,1.49,6.237),focus);
+    c.position.copyFrom(V.Lerp(c.position,view,t));
     c.rotation.y+=t*Math.atan2(-Math.sin(c.rotation.y),Math.cos(c.rotation.y));
-    c.rotation.x*=1-t;
+    c.rotation.x+=t*(.416*focus-c.rotation.x);
   }
   const fade=g.transition;
   if(fade){

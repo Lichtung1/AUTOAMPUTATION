@@ -118,6 +118,16 @@ async function visit(browser,out,inspect,phone){
   const wait=t=>page.evaluate(t=>{
     for(let i=0;i<Math.round(t*60);i++){
       tick(game,1/60);
+      if(game.discSlot){
+        const inv=B.Matrix.Invert(game.discSlot.computeWorldMatrix(true));
+        const shell=game.scene.getMeshByName("MO_Resin");
+        shell.computeWorldMatrix(true);
+        for(const point of shell.getBoundingInfo().boundingBox.vectorsWorld){
+          const v=V.TransformCoordinates(point,inv);
+          if(v.z>=-.006&&(Math.abs(v.x)>.111||Math.abs(v.y)>.024||v.z>.187))
+            throw Error("MO drive clearance "+v);
+        }
+      }
       const age=game.time-game.syncTime;
       if(game.playback&&age>=1.09&&age<=19.11){
         const bounds=name=>{
@@ -461,6 +471,7 @@ async function visit(browser,out,inspect,phone){
   await key("e",.2);
   assert(await page.evaluate(()=>game.terminal));
   await wait(.24);await shot("register-insert");
+  await wait(.26);await shot("register-slot");
   await wait(.65);
   await shot("register-census");
   if(phone)await page.locator("#traceBed").tap();
@@ -531,6 +542,7 @@ async function visit(browser,out,inspect,phone){
     if(phone)await page.locator("#use").tap();else await key("e",.12);
     if(action==="readLine"){
       await wait(.33);await shot("exchange-insert");
+      await wait(.24);await shot("exchange-slot");
     }
     await wait(1);
     await shot("exchange-"+action);
@@ -561,6 +573,17 @@ async function visit(browser,out,inspect,phone){
   await go(-4.2,19);
   await check("addressA");await check("addressB");
   assert.notEqual(await page.evaluate(()=>interaction(game)),"isolate");
+  // The front and rear rows need independent placement buffers in every bay.
+  assert.deepEqual(await page.evaluate(()=>{
+    const staticRows=game.scene.meshes.filter(m=>/^(Continuity vessels|Rear storage rows) /.test(m.name));
+    return [new Set(staticRows.map(m=>m.geometry)).size,
+      staticRows.reduce((n,m)=>n+m.thinInstanceCount,0)];
+  }),[10,244]);
+  await go(-6.4,19);await face(-.92);
+  await page.evaluate(()=>aim(game,0,.24-game.targetPitch));await wait(.35);
+  await shot("storage-bank-020");
+  await face(-2.22);await shot("storage-bank-opposite");
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
   await go(-9,19);await shot("storage-aisle");
   await face(.6);await page.evaluate(()=>aim(game,0,-.31-game.targetPitch));
   await wait(.5);await shot("storage-piers");

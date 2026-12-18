@@ -195,17 +195,11 @@ async function buildStorage(g,bounds,datum,car){
   shell.diffuseTexture=paint.texture;shell.emissiveColor.set(.116,.145,.154);
   shell.specularColor.set(.14,.13,.11);
   const profile=[[.35,0],[.51,.2],[.59,.62],[.59,1.02],[.54,1.45],[.43,1.79],[.29,2.01],[.14,2.1],[0,2.1]];
-  const template=B.MeshBuilder.CreateLathe("Continuity vessels",{
-    shape:profile.map(([x,y])=>new V(x,y,0)),tessellation:12
-  },scene);
-  template.material=shell;template.layerMask=4;template.isPickable=false;
   const pod=buildFaultPod(g,datum,profile,shell,metal,steel,rubber,pair,mains,castings);
   // Only the two banks along the walk can be approached. Behind them
   // retain the shoulder and crown, with a shared eight-sided shell.
-  const distant=B.MeshBuilder.CreateLathe("Rear storage rows",{
-    shape:[0,2,4,6,8].map(i=>new V(...profile[i],0)),tessellation:8
-  },scene);
-  distant.material=shell;distant.layerMask=4;distant.isPickable=false;
+  const frontProfile=profile.map(([r,y])=>new V(r,y,0));
+  const rearProfile=frontProfile.filter((_,i)=>i%2===0);
   // Share the moving parts across the banks. Only 006 needs the full drive.
   const wave=[],parts=new Map();
   function moving(name,mat,make,x,y,z){
@@ -358,7 +352,7 @@ async function buildStorage(g,bounds,datum,car){
         plate.rotation.y=side<0?Math.PI:0;
         const uv=plate.getVerticesData("uv");
         for(let k=0;k<uv.length;k+=2){
-          uv[k]=(u+64*uv[k])/256;uv[k+1]=1-(v+32*(1-uv[k+1]))/256;
+          uv[k]=(u+1+62*uv[k])/256;uv[k+1]=1-(v+1+30*(1-uv[k+1]))/256;
         }
         plate.setVerticesData("uv",uv);
         // The vacant socket has no shell to carry its number.
@@ -531,9 +525,15 @@ async function buildStorage(g,bounds,datum,car){
   carPart(running,3.838,2.67,19,.03,.07,2.29);
   addresses.upload();
   for(const [index,bay] of bays.entries()){
-    for(const [source,transforms] of [[template,bay.front],[distant,bay.rear]]){
-      const mesh=index===0?source:source.clone(source.name+" "+index);
-      mesh.material=bay.mat;
+    // Babylon stores the thin-instance matrix attributes on the geometry.
+    // A clone shares those attributes and the last bay overwrites earlier rows.
+    for(const front of [true,false]){
+      const name=front?"Continuity vessels":"Rear storage rows";
+      const transforms=front?bay.front:bay.rear;
+      const mesh=B.MeshBuilder.CreateLathe(name+" "+index,{
+        shape:front?frontProfile:rearProfile,tessellation:front?12:8
+      },scene);
+      mesh.layerMask=4;mesh.isPickable=false;mesh.material=bay.mat;
       mesh.thinInstanceSetBuffer("matrix",new Float32Array(transforms),16,true);
     }
   }
