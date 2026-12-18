@@ -75,7 +75,7 @@ def add(tile,points,faces,uv=None,face_uv=None):
                 t=.5+.475*math.sin((pts[i].dot(v)-665)/680)
                 if tile<=R:t=.015+.45*t
             loops.append(((tile%4+.006+s*.988)/4,1-(tile//4+.994-t*.988)/4))
-def prism(tile,profile,a,b,axis=0,bevel=0,seg=3):
+def prism(tile,profile,a,b,axis=0,bevel=0,seg=3,trim=None):
     u,v,w=axes[axis]
     n=len(profile)
     pts=[u*x+v*y+w*d for d in (a,b) for x,y in profile]
@@ -88,10 +88,19 @@ def prism(tile,profile,a,b,axis=0,bevel=0,seg=3):
         for f in faces:bm.faces.new([vs[i] for i in f])
         bm.normal_update()
         bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bevel,segments=seg,affect='EDGES',clamp_overlap=True)
+        if trim:
+            # Split the skin at the paint line without adding a second shell.
+            plane,sign=trim
+            bmesh.ops.bisect_plane(bm,geom=[*bm.verts,*bm.edges,*bm.faces],
+                plane_co=(plane,0,0),plane_no=(sign,0,0),dist=.0001)
         bm.verts.index_update()
         pts=[v.co.copy() for v in bm.verts]
         faces=[tuple(v.index for v in f.verts) for f in bm.faces]
         bm.free()
+        if trim:
+            inside=[f for f in faces if all(sign*(pts[i].x-plane)<.001 for i in f)]
+            add(O,pts,inside)
+            faces=[f for f in faces if f not in inside]
     add(tile,pts,faces)
 def box(tile,x,y,z,w,d,h,b=0,seg=2):
     prism(tile,[(x-w/2,y-d/2),(x+w/2,y-d/2),(x+w/2,y+d/2),(x-w/2,y+d/2)],z-h/2,z+h/2,2,b,seg)
@@ -195,10 +204,9 @@ wing=[(168,0),(820,0),(820,1320),(740,1450),(275,1450),(208,931),(184,867),(170,
 # Set the centre casting behind the CRT backplate. Keep the side wings proud.
 prism(D,wing[:5]+[(250,931),wing[6]]+[(170,697)]+wing[9:],T-303,T+303,0,16,4)
 for s in [-1,1]:
-    a=T+s*306
-    prism(O,wing,a-10,a+10,0,7,4)
-    a=T+s*331
-    prism(E,wing,a-18,a+18,0,15,6)
+    a=T+s*326
+    rail=wing[:7]+[(171,803),(-120,803)]+wing[9:]
+    prism(E,rail,a-23,a+23,0,14,trim=(T+s*320,s))
     box(E,T+s*292,469,17,136,694,34,7,3)
     for y in [158,772]:bolt(T+s*313,y,37,14,2)
     for j in range(5):box(R,T+s*349,560,141+j*28,3,235,7)
@@ -219,38 +227,28 @@ for i in range(-13,14):box(R,T+15*i,191,76,7,24,47,2,1)
 for x in [-203,203]:
     for z in [155,490]:bolt(T+x,170,z,7)
 # Upper phosphor, 4:3 bowed face with a deep black rubber boot.
-box(E,T,345,1173,645,213,550,36,7)
-rim(E,T,248,1170,656,562,55,[(0,0),(1,47),(4,55),(10,62),(19,66),(27,66)],12)
-rim(O,T,248,1170,656,562,55,[(25,66),(32,69),(39,68),(45,63),(47,44)],12)
-rim(R,T,248,1170,656,562,55,[(46,50),(57,51),(65,43),(71,17),(75,8)],12)
+box(E,T,345,1147,606,213,602,36,7)
+rim(E,T,248,1144,656,614,55,[(0,0),(1,47),(4,55),(10,62),(19,66),(27,66)],12)
+rim(O,T,248,1144,656,614,55,[(25,66),(32,69),(39,68),(45,63),(47,44)],12)
+rim(R,T,248,1144,656,614,55,[(46,50),(57,51),(65,43),(71,17),(75,8)],12)
 # The slate chassis passes behind this glass.
 part('U1_CRT',(0,0,0),screen)
 pts=[];faces=[];uv=[]
 for j in range(9):
     for i in range(13):
         u=i/12;v=j/8
-        pts.append((T+(u-.5)*530,194-20*(1-(2*u-1)**2)*(1-(2*v-1)**2),1170+(v-.5)*401))
+        pts.append((T+(u-.5)*530,194-20*(1-(2*u-1)**2)*(1-(2*v-1)**2),1144+(v-.5)*453))
         uv.append((u,v))
         k=j*13+i
         if i*j:faces.append((k-14,k-13,k,k-1))
 add(CRT,pts,faces,uv)
 part('U1_Fascia')
-box(D,T,181,897,597,102,94,7)
-for j in range(2):
-    for k in range(4):knob(T-254+k*59,130,874+j*43)
-    for i in range(3):lamp(T+139+i*47,130,867+j*47,(i+j)%2)
-dial(T+19,121,897,41)
-for i in range(3):
-    x=T+93+i*48
-    cyl(A,x,118,887,8,26,1,16)
-    tube(A,[(x,103,887),(x,84,894)],3,8)
-    cyl(R,x,83,894,5,12,1,12)
-add(LED,[(T+x,129,z) for x,z in [(-289,850),(280,850),(280,936),(-289,936)]],
-    [(0,1,2,3)],[(0,0),(1,0),(1,.105),(0,.105)])
-part('U1_Toggle',(T+257,112,884))
-cyl(A,T+257,116,884,12,30)
-tube(A,[(T+257,103,884),(T+257,67,884)],5)
-cyl(O,T+257,69,884,8,16)
+# Slotted monitor speaker under the extended glass.
+box(D,T,181,835,597,102,55,6)
+for n in range(-15,16):
+    box(R,T+12*n,129,834,6,3,28)
+box(A,T-249,129,835,46,3,6)
+lamp(T+251,129,835,1)
 part('U1_Deck')
 # Open well. The sloped bed is continuous with the front edge of the casting.
 cx=T-157
@@ -298,34 +296,18 @@ add(LED,[(T-38+x,133+y,817) for x,y in [(-18,-98),(18,-98),(18,98),(-18,98)]],
     [(0,1,2,3)],[(0,0),(1,0),(1,1),(0,1)])
 part('U1_Deck')
 box(D,T+137,134,798,315,250,18,9)
-add(TAG,[(T+x,y,807.5) for x,y in [(-17,110),(291,110),(291,259),(-17,259)]],
-    [(0,1,2,3)],[(0,.51),(1,.51),(1,1),(0,1)])
-for i in range(5):
-    x=T+20+i*57
-    part('U1_Deck')
-    add(KEYS,[(x+u,66+v,807.5) for u,v in [(-28,-28),(28,-28),(28,44),(-28,44)]],
-        [(0,1,2,3)],[((i+s)/5,.685+.315*t) for s,t in [(0,0),(1,0),(1,1),(0,1)]])
-    if i==2:part('U1_Play')
-    box(L if i==2 else E,x,66,814,46,32,12,4,3)
-    add(KEYS,[(x+u,66+v,820.4) for u,v in [(-23,-16),(23,-16),(23,16),(-23,16)]],
-        [(0,1,2,3)],[((i+.05+.90*s)/5,.688+.224*t) for s,t in [(0,0),(1,0),(1,1),(0,1)]])
-part('U1_Jog',(T+55,181,831))
-cyl(GRIP,T+55,181,827,60,37,2,64,4)
-cyl(A,T+55,181,847,55,8,2,64,3)
-
-ring=[(cos(i*pi/10),sin(i*pi/10)) for i in range(20)]
-add(TAG,[(T+55+54*u,181+54*v,851.4) for u,v in ring],[tuple(range(20))],
-    [((782+152*u)/1024,(163+152*v)/1024) for u,v in ring])
-cyl(R,T+55,215,852,11,2,2,24)
-part('U1_Deck')
-for i in range(4):
-    for j in range(3):
-        box(E if i<3 else O,T+153+37*i,136+38*j,815,31,29,14,3,2)
-        # Dedicated keycap artwork occupies the centre of the readout tile.
-        cap=[(T+153+37*i+u,136+38*j+v,822.4) for u,v in
-             [(-15,-14),(15,-14),(15,14),(-15,14)]]
-        add(LED,cap,[(0,1,2,3)],[((i+s)/4,1-(336+(2-j)*232+(1-2*t)*112)/1024)
-                    for s,t in [(0,0),(1,0),(1,1),(0,1)]])
+# Staggered keybed. A single moving return key starts the reader cycle.
+def keycap(x,y,w,u,v,span):
+    box(D,T+x,y,812,w+1,41,9)
+    box(O if span>100 else E,T+x,y,819,w,38,8)
+    add(TAG,[(T+x+w*s/2,y+19*t,823.4) for s,t in [(-1,-1),(1,-1),(1,1),(-1,1)]],
+        [(0,1,2,3)],[((u+span*s/2)/1024,1-(v-44*t)/1024) for s,t in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+for row,count in enumerate([10,10,9,7]):
+    for j in range(count):
+        keycap(4+j*29+[0,0,8,20][row],228-48*row,26,76+95*j+[0,0,25,66][row],64+118*row,76)
+box(E,T+131,36,816,164,33,14,3)
+part('U1_Play')
+keycap(250,84,66,870,421,207)
 # Full-height archive rotor. Front is -Y. The split sectors share a centre
 # with the horizontal contacts but rotate independently about the depth axis.
 H=475
@@ -484,15 +466,15 @@ rig={}
 for name,(points,faces,uv,mat) in groups.items():
     if name.startswith('U1_'):
         for v in points:
-            if name not in ("U1_Spindle","U1_Jog"):v.x*=1.26
+            v.x*=1.26
             v.z*=1.26
         origins[name].x=origins[name].x*1.26-45
         origins[name].z*=1.26
         # Keep the drive clear of the sloping control bank. The centre
         # of the exposed optical disc is 21 mm aft of the cartridge centre.
-        if name in ('U1_Deck','U1_Guides','U1_Play','U1_Jog','U1_Smoke','U1_Eject','U1_Meter'):
+        if name in ('U1_Deck','U1_Guides','U1_Play','U1_Smoke','U1_Eject','U1_Meter'):
             origins[name].y-=120
-        if name in ('U1_Fascia','U1_Toggle'):origins[name].y+=46
+        if name=='U1_Fascia':origins[name].y+=46
     elif name.startswith('U2_Jaw') or name in ('Key06','U2_Tray'):
         origins[name].z+=Z0-801
     mesh=bpy.data.meshes.new(name)
@@ -519,8 +501,6 @@ def motion(name,channel,k,steps):
 def shift(name,k,*steps):
     motion(name,'location',k,[(s,d*.001) for s,d in steps])
 def spin(name,k,*steps):motion(name,'rotation_euler',k,steps)
-spin('U1_Jog',2,(0,0),(1,0),(2.9,-pi),(7,-pi),(8,-2*pi))
-spin('U1_Toggle',0,(0,.45),(.82,.45),(.97,-.4),(19,-.4),(19.2,.45))
 shift('U1_Play',2,(0,0),(.52,0),(.68,-7),(.93,0))
 shift('U1_Eject',2,(0,0),(18,0),(18.3,-4),(18.55,0))
 for s in (-1,1):

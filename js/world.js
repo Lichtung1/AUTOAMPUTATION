@@ -46,16 +46,18 @@ async function hospital(g){
     .replace(/void\s+main\s*\(/,`
       vec4 entryStone(sampler2D stone,vec2 uv,float dist){
         vec4 base=texture2D(stone,uv);
-        float footprint=length(fwidth(uv*460.));
+        vec2 dx=dFdx(uv),dy=dFdy(uv);
+        float footprint=length((abs(dx)+abs(dy))*460.);
         if(dist>=3.6)return base;
         vec2 size=vec2(textureSize(stone,0));
         vec2 cell=uv*size-.5;
         vec2 st=(floor(cell)+.5)/size;
-        vec2 f=fract(cell),stepUV=1./size;
+        vec2 f=smoothstep(.08,.92,fract(cell)),stepUV=1./size;
         vec4 board=mix(
-          mix(texture2D(stone,st),texture2D(stone,st+vec2(stepUV.x,0.)),f.x),
-          mix(texture2D(stone,st+vec2(0.,stepUV.y)),texture2D(stone,st+stepUV),f.x),f.y);
-        vec4 grit=texture2D(stone,mat2(5.6,2.3,-2.3,5.6)*uv);
+          mix(textureLod(stone,st,0.),textureLod(stone,st+vec2(stepUV.x,0.),0.),f.x),
+          mix(textureLod(stone,st+vec2(0.,stepUV.y),0.),textureLod(stone,st+stepUV,0.),f.x),f.y);
+        mat2 weave=mat2(5.6,2.3,-2.3,5.6);
+        vec4 grit=textureGrad(stone,weave*uv,weave*dx,weave*dy);
         // Sparse aggregate pores in material space. Suppress subpixel pits
         // on oblique surfaces instead of letting them shimmer in motion.
         vec2 cellUV=uv*460.;
@@ -65,14 +67,16 @@ async function hospital(g){
         vec2 p=fract(cellUV)-.5;
         float pore=(1.-smoothstep(.14,.4,length(p)))*step(.89,seed);
         float relief=.92+.16*seed-pore*(.42+p.y);
-        vec4 stoneColor=mix(board,grit,.34);
+        // Fade the magnification pass before the base map minifies.
+        vec4 stoneColor=mix(board,grit,.18);
         stoneColor.rgb*=mix(1.,relief,1.-smoothstep(.37,.95,footprint));
-        return mix(base,stoneColor,1.-smoothstep(1.2,3.6,dist));
+        return mix(base,stoneColor,(1.-smoothstep(1.2,3.6,dist))*(1.-smoothstep(.8,1.8,footprint)));
       }
       $&`)
     .replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
       "entryStone(diffuseSampler,vDiffuseUV+uvOffset,distance(vEyePosition.xyz,vPositionW))");
   shaders.entryStonePixelShader=withStone(shaders.spillPixelShader);
+  shaders.interiorStonePixelShader=withStone(shaders.defaultPixelShader);
   shaders.stonePixelShader=withStone(shaders.courtPixelShader);
   // Share one nearest sampler between broad drifts and rotated fine grain.
   shaders.windpackPixelShader=shaders.courtPixelShader.replace("texture2D(diffuseSampler,vDiffuseUV+uvOffset)",
@@ -93,8 +97,8 @@ async function hospital(g){
     const m=g.inks[key]=new B.StandardMaterial(key,scene);
     m.maxSimultaneousLights=6;
     function map(channel){
-      const tex=new B.Texture(ASSETS.textures[key+"_"+channel],scene,true,false,
-        B.Texture.NEAREST_SAMPLINGMODE,null,()=>BOOT.fail(Error(key+" "+channel)));
+      const tex=new B.Texture(ASSETS.textures[key+"_"+channel],scene,false,false,
+        B.Texture.NEAREST_NEAREST_MIPLINEAR,null,()=>BOOT.fail(Error(key+" "+channel)));
       tex.anisotropicFilteringLevel=1;
       tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
       tex.gammaSpace=channel==="albedo";
@@ -234,6 +238,12 @@ async function hospital(g){
     mesh.isPickable=false;
   }
   await buildDistrict(g);
+  // The district copies the street shader for painted equipment as well.
+  // Assign aggregate only after those props have inherited plain court fog.
+  for(const mesh of g.streetMeshes){
+    if(TEX.isStone(mesh.name.split("_").pop()))
+      mesh.material.customShaderNameResolve=()=>({vertex:"default",fragment:"stone"});
+  }
   for(const mesh of g.halo.includedOnlyMeshes){
     // The district shares the original shear material but receives no spill.
     const mat=mesh.material=mesh.material.clone(mesh.name+" spill");

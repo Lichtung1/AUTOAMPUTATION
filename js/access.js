@@ -1,8 +1,20 @@
 const lockPrompt=$("#use"),touchPrompt=matchMedia("(pointer: coarse)");
 const terminal=$("#terminal");
+const traceBed=$("#traceBed");
+let readingBulletin=false;
+function bedRegister(trace){
+  readingBulletin=trace==="bulletin";
+  $("#bulletin").textContent=trace==="bulletin"?"Bed register":"Service bulletin";
+  $("#registerText").textContent=game.triage.register(trace);
+  traceBed.hidden=game.triage.complete;
+  traceBed.textContent=trace===true?"Bed register":"Trace bed 06";
+}
+$("#bulletin").onclick=()=>bedRegister(readingBulletin?false:"bulletin");
+traceBed.onclick=()=>bedRegister(!game.triage.tracing);
 $("#disconnect").onclick=()=>terminal.close();
 terminal.onclose=()=>{
   game.terminal=false;
+  game.triage.register(null);
   release();
 };
 
@@ -10,8 +22,13 @@ function interaction(g){
   if(g.menu||g.transition||g.terminal||g.inspecting||BOOT.waiting)return;
   const {x,z}=g.player.position;
   if(g.id==="triage"){
+    if(g.triage.canIsolate())return "isolate";
+    const line=g.triage.exchangeAction();
+    if(line)return line;
+    if(g.triage.liftAction())return g.triage.liftAction();
     if(z<2.15&&Math.abs(x)<1.9&&Math.cos(g.yaw)<-.35)return "exit";
-    if(z<7&&Math.hypot(x,z-7.2)<2.15)return "terminal";
+    if(g.triage.online&&z<7&&Math.hypot(x,z-7.2)<2.15&&
+       Math.cos(Math.atan2(-x,7.2-z)-g.yaw)>.35)return "terminal";
   }else{
     if(g.slabGap<2.3&&Math.hypot(x-2.83,z+13.31)<2.4&&z<-13.3){
       if(g.fitTime!==undefined)return "fitting";
@@ -69,6 +86,10 @@ function useEntrance(key){
     SOUND.play("catch");
     return;
   }
+  if(["routing","connected","storageFault","liftHold"].includes(action))return;
+  if(action==="isolate")return game.triage.isolate();
+  if(action==="readLine"||action==="connectLine")return game.triage.operateExchange();
+  if(action==="ascend"||action==="descend"||action==="storage")return game.triage.ride();
   if(action==="manual")return operatorManual();
   if(action==="pickup"||action==="take")return game.inspectDisc(action==="take");
   if(action==="fit"){
@@ -98,6 +119,8 @@ function useEntrance(key){
   lockPrompt.hidden=true;
   if(action==="terminal"){
     game.terminal=true;
+    game.atRegister=game.time;
+    bedRegister(false);
     terminal.showModal();
   }else{
     game.transition={start:game.time,inside:action==="enter"};
@@ -136,13 +159,26 @@ function changeZone(g,inside){
 }
 
 const prompts={
+  isolate:"[E] ISOLATE",
+  readLine:"[E] READ MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",
+  routing:"TRANSFERRING PULSE…",connected:"BED 06 CONNECTED · 72 BPM",
+  liftHold:"LIFT HELD · EXCHANGE BUSY",storageFault:"ADDRESS 000 · CHECK BED LIFT",
+  storage:"[E] DESCEND TO B1 · PATIENT STORAGE",ascend:"[E] RIDE TO RECORDS",descend:"[E] RETURN TO ADMISSIONS",
   manual:"[E] SEARCH FILING CABINET",
   feed:"[E] ENGAGE HV BUS FEED",pickup:"[E] EXAMINE MO–06 CARTRIDGE",sync:"[E] LOAD MO–06 TO RESTORE KEY",
   take:"[E] TAKE MAIN DOOR KEY FROM TRAY",carry:"FIT KEY AT ENTRY · RIGHT WALL",
   fit:"[E] FIT KEY AT RIGHT WALL",fitting:"RELEASING MAIN DOORS…",
   syncing:"READING MO–06…",powered:"POWER ON  /  CHECK EAST BOOTH",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"MAIN ENTRY UNLOCKED  /  HEAD TO STEPS",
-  enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] ACCESS TERMINAL"};
-function accessStep(g){
+  enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] CHECK BED REGISTER"};
+function accessStep(g,dt){
+  if(g.terminal){
+    // Move only the view. The player's feet and return pose stay on the floor.
+    const c=g.camera,t=options.motion?ease((g.time-g.atRegister)/.45):1;
+    const distance=Math.max(.48,.68/g.engine.getAspectRatio(c))/Math.tan(c.fov/2);
+    c.position.copyFrom(V.Lerp(c.position,new V(0,1.574,7.087-distance),t));
+    c.rotation.y+=t*Math.atan2(-Math.sin(c.rotation.y),Math.cos(c.rotation.y));
+    c.rotation.x*=1-t;
+  }
   const fade=g.transition;
   if(fade){
     const t=(g.time-fade.start)/.32;
@@ -153,6 +189,11 @@ function accessStep(g){
     }
     if(t<2)return;
     g.transition=null;
+  }
+  if(g.id==="triage")g.triage.gallery();
+  if(g.id==="triage"&&g.triage.approach(dt)&&interaction(g)==="exit"){
+    useEntrance();
+    return;
   }
   const action=interaction(g);
   lockPrompt.hidden=!action;

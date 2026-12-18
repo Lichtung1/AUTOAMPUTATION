@@ -187,18 +187,17 @@ for i,(tint,_,_) in enumerate(palette):
             d.rounded_rectangle((k,k,1023-k,504-k),24,fill=col)
         for x in (42,982):
             for y in (43,458):screw(x,y,15)
-        for r,col in [(229,'#abb3a4'),(224,'#243033'),(189,'#121d20')]:circle(242,253,r,col)
-        for j in range(-12,13):
-            a=j*.21
-            trace([(242+r*np.sin(a),253-r*np.cos(a)) for r in (193,220 if j%3==0 else 206)],amber if not j else '#d0d3b9',8)
-        label(242,449,'JOG',34,'#e5d9aa')
-        for x in (482,858):band(x,33,6,436,'#1f3033')
-        for j in range(3):
-            for k in range(4):
-                x=565+121*k;y=148+125*j
-                d.rounded_rectangle((x-58,y-57,x+58,y+57),15,fill='#182427',outline='#87938b',width=4)
-        label(646,56,'REGISTER',42,'#e3dec4')
-        band(800,43,141,21,'#c76c38')
+        # The deck and key tops share this contact sheet.
+        for row,chars in enumerate(["1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"]):
+            for j,key in enumerate(chars):
+                x=76+j*95+[0,0,25,66][row]
+                y=64+row*118
+                d.rounded_rectangle((x-44,y-52,x+44,y+52),9,fill='#212728')
+                band(x-39,y-47,78,94,'#c6bea6')
+                band(x-38,y-46,76,6,'#ede3c6')
+                label(x,y-2,key,67,'#181e20')
+        band(766,376,210,90,'#d05a30')
+        label(870,421,'ENTER',53,'#241d19')
         # Longitudinal gasket and enamel strips for the recessed bezel.
         for y,col in [(514,'#899c97'),(605,'#344346')]:
             band(0,y,1024,82,col)

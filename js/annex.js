@@ -174,7 +174,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
       const mat=new B.StandardMaterial(root.name+" "+piece.name,scene);
       mat.customShaderNameResolve=wall.customShaderNameResolve;
       mat.diffuseTexture=source.albedoTexture;
-      mat.diffuseTexture.updateSamplingMode(B.Texture.NEAREST_SAMPLINGMODE);
+      mat.diffuseTexture.updateSamplingMode(B.Texture.NEAREST_NEAREST_MIPLINEAR);
       mat.maxSimultaneousLights=6;
       mat.diffuseColor.set(...(source.metadata?.gltf?.extras?.tint||source.albedoColor.toGammaSpace().asArray()));
       mat.emissiveColor.set(.013,.016,.022);
@@ -206,7 +206,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
       const source=part.material;
       const mat=new B.StandardMaterial(name+" "+source.name,scene);
       mat.diffuseTexture=source.albedoTexture;
-      mat.diffuseTexture.updateSamplingMode(B.Texture.NEAREST_SAMPLINGMODE);
+      mat.diffuseTexture.updateSamplingMode(B.Texture.NEAREST_NEAREST_MIPLINEAR);
       mat.diffuseColor.copyFrom(source.albedoColor.toGammaSpace());
       mat.specularColor.setAll(.08);
       mat.emissiveColor.set(.185,.19,.205);
@@ -528,9 +528,8 @@ function bayFinishes(scene,luminous,east){
     }
   }
   const metal=finish("Mill scale",128,128,"#45423d",r=>rust(r,128,128));
-  const routeSign=()=>finish("Bay route",512,64,"#202729",(r,t,b)=>{
-    r(0,0,73,64,"#cfac56");t(east?"02":"01",36,46,40,"#282821");
-    t(east?"TELEMETRY BOOTH":"TRANSFORMER BAY",290,45,41,"#e5d7ab");b(9,8,493,47);
+  const routeSign=()=>finish("Bay route",512,64,"#171d20",(_r,_t,_b,c)=>{
+    hospitalSign(c,512,east?"Telemetry booth":"Transformer bay");
   },true);
   return {metal,route:routeSign()};
 }
@@ -565,4 +564,56 @@ function roomShadows(light,casters,range,size){
   map.renderList=casters;
   map.refreshRate=0;
   return map;
+}
+
+// Router-cut alphabet on a six by ten jig. The broad corners and open
+// counters have to survive the last mip before the lettering turns to bars.
+const routeCuts={
+  A:"M0 10V2L2 0H4L6 2V10M0 6H6", B:"M0 10V0H5L6 1V4L5 5H0M5 5L6 6V9L5 10H0",
+  C:"M6 2V1L5 0H1L0 1V9L1 10H5L6 9V8",D:"M0 0H4L6 2V8L4 10H0Z",
+  E:"M6 0H0V10H6M0 5H5",F:"M6 0H0V10M0 5H5",
+  G:"M6 2V1L5 0H1L0 1V9L1 10H6V5H3",H:"M0 0V10M6 0V10M0 5H6",
+  I:"M1 0H5M3 0V10M1 10H5",J:"M6 0V8L4 10H1L0 9V7",
+  K:"M0 0V10M6 0L0 6M3 3L6 10",L:"M0 0V10H6",
+  M:"M0 10V0L3 5L6 0V10",N:"M0 10V0L6 10V0",
+  O:"M1 0H5L6 1V9L5 10H1L0 9V1Z",P:"M0 10V0H5L6 1V5L5 6H0",
+  R:"M0 10V0H5L6 1V4L5 5H0M3 5L6 10",S:"M6 2V1L5 0H1L0 1V4L1 5H5L6 6V9L5 10H1L0 9V8",
+  T:"M0 0H6M3 0V10",U:"M0 0V9L1 10H5L6 9V0",V:"M0 0V3L3 10L6 3V0",
+  W:"M0 0V10L3 5L6 10V0",X:"M0 0L6 10M6 0L0 10",Y:"M0 0V2L3 5L6 2V0M3 5V10",
+  0:"M1 0H5L6 1V9L5 10H1L0 9V1Z",1:"M0 2L3 0V10M0 10H6",
+  2:"M0 2V1L1 0H5L6 1V4L0 8V10H6",5:"M6 0H0V5H5L6 6V9L5 10H0",
+  4:"M3 0L0 6V7H6M5 3V10",6:"M6 0H2L0 2V9L1 10H5L6 9V6L5 5H0"
+};
+function routeType(c,title,x,y,w,h,ink="#c3c6b9",weight=1.55){
+  c.save();
+  c.translate(x,y);c.scale(w/(title.length*10-2),h/12);
+  c.translate(1,1);c.strokeStyle=ink;c.lineWidth=weight;c.lineCap="square";
+  for(const ch of title.toUpperCase()){
+    if(routeCuts[ch])c.stroke(new Path2D(routeCuts[ch]));
+    c.translate(10,0);
+  }
+  c.restore();
+}
+function hospitalSign(c,w,title,travel=0){
+  const steel=c.createLinearGradient(0,0,0,64);
+  steel.addColorStop(0,"#090d10");steel.addColorStop(.15,"#31383b");steel.addColorStop(1,"#101619");
+  c.fillStyle=steel;c.fillRect(0,0,w,64);
+  c.fillStyle="#617070";c.fillRect(0,3,w,2);
+  c.fillStyle="#05090a";c.fillRect(0,59,w,5);
+  const span=Math.min(w-(travel?78:38),title.length*30);
+  routeType(c,title,travel?18:(w-span)/2,13,span,38);
+  if(travel){
+    c.save();c.translate(w-35,32);c.scale(1,travel);
+    c.fillStyle="#f1a34b";
+    c.fill(new Path2D("M-18 2L0 -18L18 2V13L5 0V18H-5V0L-18 13Z"));c.restore();
+  }
+  for(const x of [6,w-10]){
+    c.fillStyle="#747369";c.fillRect(x,30,5,6);
+    c.fillStyle="#090d0f";c.fillRect(x,30,5,4);
+  }
+  const worn=TEX.rng(w+title.length);
+  for(let i=0;i<w*2;i++){
+    c.fillStyle=i%3?"#12141144":"#fff7cb24";
+    c.fillRect(worn()*w,worn()*64,1+worn()*4,1);
+  }
 }

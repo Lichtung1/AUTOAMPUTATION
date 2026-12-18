@@ -4,7 +4,7 @@
   const FILES = [
     "vendor/babylon.js", "vendor/babylon.glTF2FileLoader.min.js", "js/assets.js", ...(location.protocol==="file:"?["js/geometry.js"]:[]), "js/pixel.js",
     "js/cross.js", "js/textures.js", "js/ps1.js", "js/audio.js",
-    "js/camera.js", "js/continuity.js", "js/annex.js", "js/district.js", "js/world.js", "js/triage.js", "js/manual_plates.js", "js/manual.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
+    "js/camera.js", "js/continuity.js", "js/annex.js", "js/district.js", "js/world.js", "js/pod.js", "js/storage.js", "js/triage.js", "js/manual_plates.js", "js/manual.js", "js/access.js", "js/look.js", "js/player.js", "js/beats.js", "js/settings.js", "js/main.js",
   ];
   const SIZE = window.BETH_SIZES || {}, size = (f) => SIZE[f] || 50000, TOTAL = FILES.reduce((a, f) => a + size(f), 0);
   const bar = document.querySelector("#load i"), label = document.querySelector("#load span");
@@ -29,6 +29,10 @@
   let ready=false,requested=false;
   function reveal(){
     if(!ready||!requested||failed||!BOOT.waiting)return;
+    if(BOOT.triage){
+      document.querySelector("#intro").hidden=true;
+      BOOT.enterTriage();
+    }
     BOOT.waiting=false;
     card.inert=true;
     document.querySelector("#stage").inert=false;
@@ -39,6 +43,11 @@
   }
   function begin(e){
     if(failed||!BOOT.waiting||e.repeat||requested)return;
+    if(e.key==="Tab")return;
+    BOOT.basement=e.key==="3"||e.target?.id==="basementStart"&&
+      (e.type!=="keydown"||e.key==="Enter"||e.key===" ");
+    BOOT.triage=BOOT.basement||e.key==="2"||e.target?.id==="triageStart"&&
+      (e.type!=="keydown"||e.key==="Enter"||e.key===" ");
     if(e.type==="keydown"){
       e.preventDefault();
       e.stopImmediatePropagation();

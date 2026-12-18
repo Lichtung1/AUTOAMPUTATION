@@ -26,10 +26,16 @@ async function visit(browser,out,inspect,phone){
   const local=!!process.env.FILE;
   const expected=local?[]:["w_approach.glb","crt_monitor.glb","west_room.glb",
     "prop_battery_bank.glb","prop_lockout_cabinet.glb","east_room.glb",
-    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb"];
+    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb"];
   await page.goto(local?require("node:url").pathToFileURL(path.join(root,"index.html")).href:
     "http://127.0.0.1:"+server.address().port+"/");
-  await page.keyboard.press("Enter");
+  const descent=process.argv.includes("--basement");
+  const levels=process.argv.includes("--levels"),triageOnly=process.argv.includes("--triage");
+  if(descent){
+    if(phone)await page.locator("#basementStart").tap();
+    else await page.keyboard.press("3");
+  }else if((levels||triageOnly)&&phone)await page.locator("#triageStart").tap();
+  else await page.keyboard.press(triageOnly?"2":levels?"1":"Enter");
   try{
     await page.waitForFunction(()=>document.querySelector("#load.failed")||window.BOOT&&!BOOT.waiting,null,{timeout:120000});
   }catch(e){
@@ -39,7 +45,31 @@ async function visit(browser,out,inspect,phone){
   }
   assert.deepEqual(errors,[]);
   await page.locator("#load").waitFor({state:"hidden"});
-  await page.waitForFunction(()=>Math.abs(game.camera.rotation.x+.205)<.002,null,{timeout:5000});
+  if(descent&&process.argv.includes("--profile-lift")){
+    const stats=await page.evaluate(async()=>{
+      const frames=[],g=game;
+      let compiles=0;
+      g.engine.onBeforeShaderCompilationObservable.add(()=>compiles++);
+      while(g.triage.riding){
+        await new Promise(requestAnimationFrame);
+        frames.push({y:+g.player.position.y.toFixed(2),ms:Math.round(g.engine.getDeltaTime()),compiles});
+      }
+      const i=frames.findIndex(f=>f.y< -1.5);
+      return {switch:frames.slice(i-2,i+6),slow:frames.filter(f=>Math.abs(f.y)<6).sort((a,b)=>b.ms-a.ms).slice(0,3)};
+    });
+    console.log(stats);
+    assert.deepEqual(errors,[]);
+    return;
+  }
+  if(levels){
+    await page.waitForFunction(()=>game.time>.2);
+    assert.equal(await page.evaluate(()=>game.id),phone?"triage":"exterior");
+    if(phone)assert(await page.evaluate(()=>game.keyItems.has("MO-06")&&game.slabGap===2.4));
+    assert.deepEqual(errors,[]);
+    console.log(phone?"Triage shortcut passed":"Courtyard start passed");
+    return;
+  }
+  if(!descent&&!triageOnly)await page.waitForFunction(()=>Math.abs(game.camera.rotation.x+.205)<.002,null,{timeout:5000});
   await page.evaluate(()=>{
     game.engine.stopRenderLoop();
   });
@@ -105,6 +135,8 @@ async function visit(browser,out,inspect,phone){
     assert(Math.hypot(a-x,b-z)<.49,"missed "+[x,z]+" at "+[a,b]);
   }
   const check=phase=>inspect?.(phase,{page,shot,wait});
+  if(!descent&&!triageOnly)await courtyard();
+  async function courtyard(){
   await shot("00-default");
   assert(await page.evaluate(()=>game.prefs.strength===1));
   if(!phone){
@@ -356,7 +388,23 @@ async function visit(browser,out,inspect,phone){
   else await page.keyboard.press("e");
   await wait(.85);
   assert(await page.evaluate(()=>game.id==="triage"&&game.keyItems.has("MO-06")));
-  await shot("atrium-entry");
+  }
+  if(descent){
+    assert(await page.evaluate(()=>game.triage.rerouted&&game.triage.riding&&game.keyItems.has("MO-06")));
+    await shot("b1-descent");
+    await wait(7.7);
+    console.log("B1 geometry",await page.evaluate(()=>{
+      game.scene.render();
+      return game.scene.getActiveIndices()/3;
+    }));
+    await wait(2.45);
+  }else{
+  await shot("atrium-dark");
+  for(const [seconds,name] of [[1.36,"start"],[2.18,"surge"],[2.65,"branches"],[3.1,"relay"],[3.68,"risers"],[5.5,"entry"]]){
+    const age=await page.evaluate(()=>game.triage.arrivalAge);
+    await wait(Math.max(0,seconds-age));
+    await shot("atrium-"+name);
+  }
   await check("vault");
   if(phone)await page.locator("#inspectMO").tap();
   else await page.keyboard.press("i");
@@ -369,20 +417,175 @@ async function visit(browser,out,inspect,phone){
   assert(await page.evaluate(()=>!game.inspecting&&!interaction(game)));
   await go(0,5.95);
   assert.equal(await page.evaluate(()=>interaction(game)),"terminal");
+  await face(Math.PI);
+  assert.equal(await page.evaluate(()=>interaction(game)),undefined);
+  await face(0);
   await check("intake");
   await key("e",.2);
   assert(await page.evaluate(()=>game.terminal));
+  await wait(.35);
+  await shot("register-census");
+  if(phone)await page.locator("#traceBed").tap();
+  else await page.keyboard.press("Enter");
+  await wait(.25);
+  assert(await page.evaluate(()=>game.triage.tracing));
+  assert.match(await page.locator("#registerText").textContent(),/lift called/);
+  await shot("register-transfer");
+  await wait(1.6);
+  assert.match(await page.locator("#registerText").textContent(),/lift descending/);
+  await shot("register-descending");
+  await page.locator("#traceBed").click();
+  assert(await page.evaluate(()=>!game.triage.tracing));
+  await page.locator("#bulletin").click();
+  assert.match(await page.locator("#registerText").textContent(),/unallocated/);
+  await shot("service-bulletin");
   await page.locator("#disconnect").click();
   await page.waitForFunction(()=>!game.terminal);
-  await go(2.45,6);await go(2.45,15.5);
+  await wait(.55);
+  await shot("register-route");
+  await go(2.45,6);await face(0);await shot("lift-route");
+  await go(2.45,15.5);await shot("lift-arrival");
   await check("isolation");
+  await go(2.45,19);await face(Math.PI/2);await wait(5);
+  await shot("lift");
+  const liftPitch=await page.evaluate(()=>game.camera.rotation.x);
+  await page.evaluate(()=>game.camera.rotation.x=.39);
+  await shot("lift-threshold");
+  await go(5,19);
+  await page.evaluate(()=>game.camera.rotation.x=1.15);
+  await shot("lift-floor");
+  // Check the car surface is visible across the shaft opening.
+  const surfaces=await page.evaluate(()=>[18.15,19,19.85].map(z=>{
+    const hit=game.scene.pickWithRay(new B.Ray(new V(5,.2,z),new V(0,-1,0),.4),
+      m=>m.isEnabled()&&m.isVisible&&!!(m.layerMask&game.camera.layerMask));
+    return hit.pickedMesh?.material?.name;
+  }));
+  assert.deepEqual(surfaces,["Lift pan","Lift pan","Lift pan"]);
+  await page.evaluate(()=>game.camera.rotation.x=.06);
+  await shot("lift-wall");
+  await page.evaluate(()=>game.camera.rotation.x=-.31);
+  await shot("lift-permit");
+  await page.evaluate(v=>game.camera.rotation.x=v,liftPitch);
+  assert.equal(await page.evaluate(()=>interaction(game)),"ascend");
+  if(phone)await page.locator("#use").tap();else await key("e",.12);
+  // Sweep the passenger space, including both sides of the sign beam.
+  // The car is parented, while the fixed concrete is merged and unpickable.
+  const intrusions=await page.evaluate(()=>{
+    const car=game.scene.getTransformNodeByName("Bed lift"),hits=[];
+    for(const x of [3.9,4.3,4.95,5.7,6.05])for(const z of [17.8,19,20.2]){
+      const ray=new B.Ray(new V(x,-10.99,z),V.Up(),23.97);
+      const hit=game.scene.pickWithRay(ray,m=>m.isEnabled()&&m.isVisible&&
+        !!(m.layerMask&6)&&!m.isDescendantOf(car));
+      if(hit.hit)hits.push([hit.pickedMesh.name,...hit.pickedPoint.asArray()]);
+    }
+    return hits;
+  });
+  assert.deepEqual(intrusions,[],"Stationary geometry intersects bed lift: "+JSON.stringify(intrusions));
+  await wait(2.32);await shot("lift-header-up");
+  await face(-Math.PI/2);await shot("lift-rise");
+  await wait(4.1);await shot("bridge");
+  assert.equal(await page.evaluate(()=>interaction(game)),"descend");
+  await go(-3.6,19);await shot("exchange");
+  await wait(5);
+  assert.equal(await page.evaluate(()=>interaction(game)),"readLine");
+  for(const action of ["readLine","connectLine"]){
+    assert.equal(await page.evaluate(()=>interaction(game)),action);
+    if(phone)await page.locator("#use").tap();else await key("e",.12);
+    await wait(1);
+    await shot("exchange-"+action);
+  }
+  await wait(3);
+  assert(await page.evaluate(()=>game.triage.complete&&game.keyItems.has("MO-06")));
+  await shot("exchange-full");
+  await wait(2.9);
+  assert.equal(await page.evaluate(()=>interaction(game)),"storageFault");
+  await shot("address-zero");
+  const pitch=await page.evaluate(()=>game.camera.rotation.x);
+  await page.evaluate(()=>game.camera.rotation.x=.68);
+  await shot("rail-reader");
+  await page.evaluate(v=>game.camera.rotation.x=v,pitch);
+  await wait(1.65);await shot("address-spread");
+  await face(Math.PI/2);await wait(1.65);await shot("gallery-fault");
+  await wait(2.9);await shot("gallery-dark");
+  await go(5,19);
+  assert.equal(await page.evaluate(()=>interaction(game)),"storage");
+  await shot("storage-call");
+  if(phone)await page.locator("#use").tap();else await key("e",.1);
+  await wait(4.95);await shot("lift-header-down");
+  await face(-Math.PI/2);await wait(5.05);
+  }
+  assert.equal(await page.evaluate(()=>game.player.position.y),-11);
+  await shot("storage");
+  await go(.2,19);await face(Math.PI);await check("empty");
+  await go(-4.2,19);
+  await check("addressA");await check("addressB");
+  assert.notEqual(await page.evaluate(()=>interaction(game)),"isolate");
+  await go(-9,19);await shot("storage-aisle");
+  await go(-32.32,19);
+  assert.equal(await page.evaluate(()=>interaction(game)),"isolate");
+  await shot("storage-terminal");
+  await key("w",.45);await wait(.3);
+  assert.equal(await page.evaluate(()=>interaction(game)),"isolate");
+  await shot("storage-terminal-close");
+  if(phone)await page.locator("#use").tap();else await key("e",.1);
+  await wait(1.2);
+  assert.equal(await page.evaluate(()=>interaction(game)),undefined);
+  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),null);
+  await shot("storage-isolated");
+  // A slow reader must not miss the reveal.
+  await wait(10);
+  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),null);
+  await face(Math.PI/2);
+  await shot("storage-lookback");
+  await wait(1.55);await shot("storage-surge");
+  await wait(3.15);await shot("storage-fault");
+  const motion=await page.evaluate(()=>options.motion);
+  if(phone)await page.evaluate(()=>options.motion=false);
+  await go(-9.75,19);
+  await face(1.17);
+  await shot("pod-opening");
+  assert(await page.evaluate(()=>!game.playback&&game.camera.rotation.z===0));
+  await page.evaluate(()=>aim(game,0,-.31));
+  await wait(1.6);await shot("pod-branching");
+  await wait(3.4);await shot("pod-bypass");
+  assert(await page.evaluate(()=>{
+    const tree=game.scene.getMeshByName("006 collateral circuit");
+    return tree.isEnabled()&&tree.subMeshes[0].indexCount===tree.getTotalIndices()&&!game.playback;
+  }));
+  await go(-4.2,19);await face(0);
+  await page.evaluate(()=>aim(game,0,-.34));
+  await wait(.65);await shot("pod-circuit");
+  await page.evaluate(()=>aim(game,0,-.41));
+  await wait(.48);await shot("pod-mains");
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
+  await wait(5.7);
+  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),-11);
+  await page.evaluate(value=>options.motion=value,motion);
+  await go(-32.3,19);await shot("storage-complete");
+  await go(-12,19);
+  await go(2,19);
+  await shot("storage-empty");
+  await go(5,19);
+  assert.equal(await page.evaluate(()=>game.scene.getMeshByName("Car directory").material.name),"Return lift");
+  assert.equal(await page.evaluate(()=>interaction(game)),"descend");
+  if(phone)await page.locator("#use").tap();else await key("e",.12);
+  await wait(7.6);
+  assert.equal(await page.evaluate(()=>game.player.position.y),0);
+  await go(2.45,19);
   await go(0,23.9);
   await check("ward");
   await go(-2.45,15.5);
   await check("waiting");
-  await go(-4.31,11);await go(-4.31,5.8);await go(0,1.55);
+  await go(-4.31,11);await go(-4.31,5.8);
+  await go(0,5.95);await face(0);await key("e",.6);
+  assert.match(await page.locator("#registerText").textContent(),/monitor off/i);
+  await shot("register-connected");
+  await page.locator("#disconnect").click();
+  await page.waitForFunction(()=>!game.terminal);
+  await go(0,1.55);
+  await check("returnDoor");
   assert.equal(await page.evaluate(()=>interaction(game)),"exit");
-  await key("e",.9);
+  await face(Math.PI);await key("w",.33);await wait(1.2);
   assert(await page.evaluate(()=>game.id==="exterior"&&game.keyItems.has("MO-06")));
   assert.deepEqual(requests,expected);
   console.log("Triage reached with MO-06.",requests);

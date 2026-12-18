@@ -23,21 +23,11 @@
   <article aria-live="polite"></article>
   <nav><button id="prevPage">← PREV</button><span></span><button id="nextPage">NEXT →</button><button id="fileManual">PUT BACK</button></nav>
 </dialog>
-<dialog id="terminal" aria-labelledby="terminalTitle">
-<header id="terminalTitle">ANNEX  /  TRIAGE &nbsp; + &nbsp; NODE 01</header>
-<pre>INTAKE OS   v.1.04      LOCAL ONLY
-──────────────────────────────────
-&gt; bus --status
-CH_01   POWER      24.0 V   ONLINE
-CH_02   INTAKE     0000     EMPTY
-CH_03   VITALS     0072 BPM ACTIVE
-CH_04   ISOLATION  NO ACK   SEALED
-
-&gt; trace CH_03
-SOURCE   WARD 04  /  BED 06
-PATIENT  [NO ADMISSION RECORD]
-&gt; _</pre>
-<button id="disconnect">[ESC] DISCONNECT</button>
+<dialog id="terminal" aria-label="Admissions bed register" aria-describedby="registerText">
+<p id="registerText" aria-live="polite"></p>
+<button id="traceBed" autofocus>Trace bed 06</button>
+<button id="bulletin">Service bulletin</button>
+<button id="disconnect">Step back</button>
 </dialog>
 <button id="sound" aria-label="Toggle sound">Sound</button>
 <button id="configure" aria-controls="settings" aria-expanded="false">Settings</button>
@@ -72,7 +62,11 @@ PATIENT  [NO ADMISSION RECORD]
 
   <h1>MOYAMOYA</h1>
   <div class="track"><i></i></div>
-  <button id="begin">press any key to play</button>
+  <div id="begin" role="group" aria-label="Select starting location">
+    <button id="courtyardStart">1 · Courtyard</button>
+    <button id="triageStart">2 · Triage</button>
+    <button id="basementStart">3 · B1 Lift</button>
+  </div>
   <span role="status"></span>
 </section>
 <div id="rotate">Rotate your phone to landscape</div>

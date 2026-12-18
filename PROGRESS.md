@@ -2,7 +2,7 @@
 
 ## Triage atrium
 
-The hospital entrance opens onto a 24 × 34 m admissions hall with three overhead bridges. Approach the recessed monitor in the concrete records station to read the intake record. Suspended enamel lamps light the station, seating and isolation doors. The floor receives shadows directly from these lights. The sample on the monitor and the illuminated stack above Isolation 04 share the same 72 BPM timing. Both are steady with reduced motion enabled.
+The hospital entrance opens onto a 24 × 34 m admissions hall with three overhead bridges. At the admissions CRT, check the night census and select Trace bed 06. All six beds are vacant. The transfer record shows that the patient was discharged and the pulse was retained in Loop 06. Tracing the bed lights the matching locator above the isolation doors for the rest of the session. Suspended enamel lamps light the station, seating and isolation doors. The floor receives shadows directly from these lights. The locator and the illuminated stack above Isolation 04 share the same 72 BPM timing. Both are steady with reduced motion enabled.
 
 Both aisles lead to the sealed ward. The upper galleries are scenery. Return to the entrance and face the courtyard doors to leave. The hall is generated in `js/triage.js` and shares the exterior inventory. The walkthrough checks both aisles, terminal access and the return trip.
 
@@ -326,3 +326,16 @@ All four render presets produced the requested internal heights in the 1080 × 5
 ## Exterior cleanup
 
 Retired the hospital and archive routes. The exterior now loads only w_approach.glb. Verified the original model checksum, collision bounds, Blender facade, script paths, audio, shader and NullEngine checks. Desktop and landscape phone emulation reached the sealed airlock over HTTP. Inspected road, steps, opening slabs and return frames.
+
+### Admissions superstructure
+
+Edit the fixed gallery fronts, haunches, bridge and lift supports in `blender/registry.blend`. Keep the object materials named `shear` and `weep`. The game reuses the hospital textures at a four-metre repeat. The moving car, rails, signs, thresholds and collision stay in `js/triage.js`. Keep the deck at 10.14 m and the lift axis at (5, 19) in Blender plan coordinates.
+
+```sh
+blender -b blender/registry.blend -noaudio --python-exit-code 1 -P blender/export_registry.py
+python3 tools/embed_assets.py --keep-assets
+node tools/paths.cjs
+CHROME=/usr/bin/google-chrome node tools/shot.cjs --triage
+```
+
+Only run `blender/registry.py` to regenerate the original master. It overwrites hand edits.

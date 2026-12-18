@@ -16,6 +16,12 @@ Reserve the most detail for objects the player approaches, handles or studies. A
 - Route a continuous feature through the scene. For example, the jacket markings, ferrules and amber pulse should all follow the same cable bend. Decide how a part was installed and how a technician would service it before decorating it.
 - Review every proposed mechanism at three distances. From the entrance, what catches the eye? At the controls, what is possible? After stepping away, what evidence remains? Check this across rooms with sound muted.
 
+### Techno-brutalist wayfinding
+
+Treat each sign as part of the building. Set one destination in wide, clipped capitals inside a folded black steel channel. Use the same router-cut letters on the annexes, lift and exchange. Large ward numbers can span a joint in the steel and catch the pendant light. Keep amber for live information such as the lift direction or occupied circuits. Check that the destination reads on a phone before adding wear.
+
+Let deep reveals under gallery fronts and bridge beams do the work of separating floors. The exchange should be the brightest point across the bridge. Keep the ceiling dark enough that a moving lamp is easy to follow along the handrail.
+
 ### What the building knows
 
 In the fiction, a medical crisis outgrew the hospitals. People learned to administer **autoamputation** themselves. They replaced failing arterial tissue with copper, wire and semiconductors. Their consciousness passed into the distribution system. The facility is occupied in a way that requires no bodies. *Organ Without a Body.*

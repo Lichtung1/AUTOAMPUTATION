@@ -110,6 +110,60 @@
 
   // Use the same metre-based projection for imported and generated concrete.
   const formwork=4;
+  const isStone=key=>["shear","weep","recess","plinth","screed"].includes(key);
+  function interiorStone(mat){
+    mat.customShaderNameResolve=()=>({vertex:"default",fragment:"interiorStone"});
+    if(mat.bumpTexture)mat.bumpTexture.level=.24;
+    mat.specularColor.setAll(.018);
+    return mat;
+  }
+
+  // Smaller shuttering sheets for the car. Keep bolt recesses and seams
+  // in the colour map so the edges survive the low-resolution print pass.
+  function liftWall(scene){
+    const tile=raster(scene,"Lift shuttering",256,256,true);
+    const r=rng(618),cloud=fbm(256,r,3,6),grain=noise(256,109,5,r);
+    const frame=tile.ctx.createImageData(256,256);
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+      const i=y*256+x,pit=r();
+      const joint=x%128;
+      const v=119+43*(cloud[i]-.5)+16*(grain[i]-.5)+14*(pit-.5)
+        -(pit<.022?32:0)-(joint===0||y===0?42:0)+(joint===1||y===1?13:0);
+      frame.data.set([v-2,v,v+2,255],4*i);
+    }
+    tile.ctx.putImageData(frame,0,0);
+    for(const x of [22,106,150,234])for(const y of [42,214]){
+      for(const [dy,fill] of [[1,"#b5b4a9"],[0,"#403e36"]]){
+        tile.ctx.fillStyle=fill;tile.ctx.beginPath();
+        tile.ctx.arc(x,y+dy,2.6,0,Math.PI*2);tile.ctx.fill();
+      }
+    }
+    tile.upload();
+    tile.texture.wrapU=tile.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    tile.texture.uScale=tile.texture.vScale=formwork/1.6;
+    return tile.texture;
+  }
+
+  // One continuous cast lift pan. Paint the runner tracks along the travel
+  // axis in local metres so the wear stays registered as the car moves.
+  function liftPan(scene){
+    const tile=raster(scene,"Lift aggregate",256,256,true);
+    const r=rng(614),cloud=fbm(256,r,5,5),chips=noise(256,143,143,r);
+    const frame=tile.ctx.createImageData(256,256);
+    const band=(x,w)=>Math.exp(-x*x/(w*w));
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+      const i=y*256+x,u=(x+.5)/256,v=(y+.5)/256;
+      const side=Math.abs(v-.5)*2.6,edge=Math.min(u*2.3,(1-u)*2.3,1.3-side);
+      const track=band(side-.39+.008*Math.sin(17*u),.062);
+      const grit=r(),chip=chips[i];
+      const value=113+50*(cloud[i]-.5)+29*(chip-.5)+17*(grit-.5)
+        +(chip>.82?23:chip<.14?-20:0)+(grit<.028?-26:0)
+        +track*(14+7*Math.sin(y*5))-39*band(edge,.12)-24*band(edge-.125,.009);
+      frame.data.set([value+2,value,value-6,255],4*i);
+    }
+    tile.upload(frame);
+    return tile.texture;
+  }
   function faceAxes(n){
     const u=Math.abs(n.y)<.99 ? V.Cross(V.Up(),n).normalize()
       : new V(1,0,0).subtract(n.scale(n.x)).normalize();
@@ -183,5 +237,5 @@
     }
     return {ctx,texture,upload};
   }
-  window.TEX={raster,cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
+  window.TEX={isStone,interiorStone,liftPan,liftWall,raster,cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
 })();

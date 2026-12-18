@@ -42,7 +42,21 @@ async function build(g){
     for(const light of lights)light.setEnabled(active);
     g.courtShadow(active);
   };
-  g.triage=buildTriage(g);
+  g.triage=await buildTriage(g);
+  BOOT.set(.99,"preparing lift");
+  await g.triage.warmLift();
+  BOOT.enterTriage=()=>{
+    // Restore the post-entry checkpoint so the player can walk back outside.
+    g.keyItems.add("MO-06");
+    g.online=2;
+    g.feedTime=-cycle.end-12;
+    g.syncTime=-cycle.end-8;
+    g.fitTime=-6;
+    g.slabStart=-3;
+    accessStep(g,0);
+    changeZone(g,true);
+    if(BOOT.basement)g.triage.startDescent();
+  };
   outdoorControls(g);
   atmosphere(g);
 }
@@ -61,7 +75,7 @@ function tick(g,dt,present=true){
   if(!g.transition&&!g.terminal&&!g.inspecting&&!g.playback){
     turn(g,dt);
     follow(g,dt);
-    walk(g,dt);
+    if(g.id!=="triage"||!g.triage.riding)walk(g,dt);
   }
   follow(g,0);
   accessStep(g,dt);

@@ -5,7 +5,7 @@
 
 Somewhere in the snow, a person walks toward the last institution still lit. By the end, the building has learned to walk for them.
 
-**The moment I want you to remember is letting go of the key and hearing your footsteps carry on without you.**
+**The last bed monitor goes quiet. Upstairs, one of the lamps has a pulse.**
 
 ### Why they do it
 
@@ -54,6 +54,48 @@ An empty socket beside the seam in the concrete has the same offset notch. The i
 [Material Continuity](EAST_PUZZLE_CONCEPTS.md) covers the machine, handling sequence and later patient readout.
 
 ### 3:00–4:30 · Numbness
+
+#### Playable route through the galleries
+
+The first time the doors close behind you, Admissions is dark. After one second the windings above Isolation take power in sequence. A row of inspection lamps follows the piers back toward the entrance. The register wakes last. Beside it, a line printer has spent several metres of paper retrying the same patient.
+
+The optional service bulletin on the register revises patient storage capacity to 255. The exchange upstairs still counts 256 physical circuits. The discrepancy is deliberate.
+
+**The errand is to find out where Bed 06 went.** At Admissions the census reports six vacant beds and one live monitor. Tracing Bed 06 calls the bed lift. The CRT reports the car’s progress while two amber signs and a row of floor lights mark the right aisle to Records. The stack over Isolation answers. The lift jambs brighten as the black landing doors retract into the floor.
+
+Step into the car and select Records. Turn to look back through the open face as the glass doors slide shut. At 10.14 metres the sill meets the middle bridge. The return control stays with the car.
+
+The exchange holds 256 lamps. One socket is dark. Read MO-06 at the guard rail. Bed 06 has been discharged, but its monitor still holds a pulse. Connect that pulse to the free line. The last lamp takes up the same 72 beats per minute. After returning from B1 the record reads `BED 06   MONITOR OFF`.
+
+The bed lift is the only public route to the exchange. The closed records bays sit behind deep concrete gallery fronts. Ward 04 stays sealed. The patient readout and musical ending below remain proposals.
+
+#### Address 000 · B1 Patient Storage
+
+Autoamputation happens one function at a time. First the machine assists a failing function, then it performs that function independently. Finally the original connection is cut. Upstairs the player performs that last step on someone else's behalf. The monitor goes quiet and a circuit keeps time for the patient.
+
+For three seconds the exchange reads 256. Then the counter rolls over to 000. A pulse runs backwards through the transformer. The bridge lights go out in sequence toward the bed lift. Its destination changes to B1 Patient Storage.
+
+Below Admissions, the tapered ceramic profile of the transformer repeats across sixteen banks of sixteen sockets. The first cradle is empty. Further down the aisle, two vessels opposite each other are both marked 006. Their monitors agree on 72 beats per minute. Every seventh beat, one lamp misses its cue. Leave open whether anything has moved, been copied, or survived.
+
+#### Isolation procedure
+
+The seam of the primary 006 occasionally slips out of alignment with its shadow. Walk past it to the maintenance computer at the far end of the aisle. Its CRT shows two lines assigned to 006, both at 72 BPM. The prescribed remedy is to isolate the secondary occupant.
+
+Executing the command sends the unoccupied lift upstairs. The secondary contact goes dark. The primary accelerates to 144 BPM. Give the operator time to read the instruction to inspect the surviving line.
+
+As the player turns back, the ceiling lamps go dark in sequence. An amber line leads to the surviving 006. The player keeps control throughout.
+
+The ceramic leaves part as the player approaches. Gel stretches across the seam. Inside, a bellows starts pumping. Two copper lines climb out, split and split again, taking a long detour around an empty space. Twenty-four terminals seat against the three overhead mains. A pulse goes up one side and comes back down the other. The aisle lights settle to 72 BPM.
+
+This is a collateral circulation. The hospital restored the patient's blood flow using the building itself. Leave the question of who is experiencing it open. The empty lift returns. Back at the maintenance terminal the operator can read the result.
+
+    CIRCULATION RESTORED
+    006   72 BPM
+    RETURN VIA B1 MAINS
+
+The lift returns to Admissions. The player can revisit B1 from there. The computer retains the fault record.
+
+#### Earlier concept, superseded by the transfer record
 
 Inside, one low admissions hall opens onto one very tall room. Wood-grain laminate, brown terrazzo, the pale rectangle where a public clock used to hang. A galvanized cable tray punches straight through the old cashier’s window. Eighteen years of public service and one very efficient afternoon with a concrete saw.
 

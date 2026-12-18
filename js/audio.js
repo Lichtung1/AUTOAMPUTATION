@@ -189,6 +189,21 @@ window.SOUND=(()=>{
   function play(kind){
     if(c?.state!=="running"||muted)return;
     const t=c.currentTime;
+    if(kind==="monitor"){
+      strike(772,.038,t,.16,events);
+      strike(386,.026,t,.12,events);
+      return;
+    }
+    if(kind==="overload"){
+      // The machinery takes over the doubled monitor tempo.
+      for(let i=0;i<20;i++){
+        const at=t+i*60/144;
+        strike(i%4?82:41,i%4?.11:.29,at,.65,events);
+        strike(0,.08+i*.004,at,.24,events,i%2?410:145);
+      }
+      for(const frequency of [54.7,55.3,110,164.8])strike(frequency,.106,t,9,events);
+      return;
+    }
     if(kind==="unseal"){
       strike(58,.36,t,.91,events);
       strike(0,.32,t,.29,events,480);

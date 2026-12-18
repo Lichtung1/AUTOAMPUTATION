@@ -17,7 +17,9 @@ async function inspect(phase,{page,shot,wait}){
     return;
   }
   const views={
-    ward:[0,-.37],waiting:[-2.41,-.06],vault:[.36,-.62],intake:[0,.05],isolation:[-.22,-.22],
+    "pod-opening":[.9,.13],"pod-blackout":[0,.13],pod:[0,.13],"pod-peak":[0,.13],"pod-empty":[0,.24],
+    empty:[Math.PI,.59],addressA:[Math.PI,.41],addressB:[0,.41],
+    returnDoor:[Math.PI,0],counter:[-1.57,-.015],fins:[-.77,-.54],ward:[0,-.04],waiting:[-2.41,-.06],vault:[.36,-.62],intake:[0,.05],isolation:[-.22,-.22],
     walkA:[Math.PI/2,.32],walkB:[Math.PI/2,.32],
     off:[0,.77],
     reveal:[Math.PI/2,0],
@@ -42,6 +44,7 @@ async function inspect(phase,{page,shot,wait}){
     await wait(((peak-age)%4.8+4.8)%4.8);
   }
   await page.evaluate(([yaw,pitch,phase])=>{
+    if(phase==="counter")game.camera.position.set(-5.85,1.6,11.6);
     if(phase==="hero")game.camera.position.set(16.72,1.31,-25.74);
     game.camera.rotation.set(pitch,yaw,0);
   },[yaw,pitch,phase]);
@@ -69,10 +72,12 @@ async function inspect(phase,{page,shot,wait}){
     }
     await page.evaluate(()=>follow(game,0));
   }
+  if(phase==="waiting")await inspect("counter",{page,shot,wait});
+  if(phase==="isolation")await inspect("fins",{page,shot,wait});
   if(phase==="series4")await inspect("hero",{page,shot,wait});
   if(phase==="console")for(const detail of ["banks","desk"])await inspect(detail,{page,shot,wait});
 }
 const out=path.resolve(__dirname,"../previews/courtyard");
-run(out,inspect,false)
+(process.argv.includes("--phone") ? Promise.resolve() : run(out,inspect,false))
   .then(()=>run(path.join(out,"phone"),inspect,true))
   .catch(e=>{console.error(e);process.exitCode=1});
