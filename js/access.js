@@ -23,11 +23,13 @@ function interaction(g){
   const {x,z}=g.player.position;
   if(g.id==="triage"){
     if(g.triage.canIsolate())return "isolate";
+    const call=g.triage.recallAction();
+    if(call)return call;
     const line=g.triage.exchangeAction();
     if(line)return line;
     if(g.triage.liftAction())return g.triage.liftAction();
     if(z<2.15&&Math.abs(x)<1.9&&Math.cos(g.yaw)<-.35)return "exit";
-    if(g.triage.online&&z<7&&Math.hypot(x,z-7.2)<2.15&&
+    if(g.keyItems.has("MO-06")&&g.triage.online&&z<7&&Math.hypot(x,z-7.2)<2.15&&
        Math.cos(Math.atan2(-x,7.2-z)-g.yaw)>.35)return "terminal";
   }else{
     if(g.slabGap<2.3&&Math.hypot(x-2.83,z+13.31)<2.4&&z<-13.3){
@@ -87,9 +89,11 @@ function useEntrance(key){
     return;
   }
   if(["routing","connected","storageFault","liftHold"].includes(action))return;
+  if(action==="checkStation")return;
+  if(action==="callBedLift")return game.triage.callBedLift();
   if(action==="isolate")return game.triage.isolate();
   if(action==="readLine"||action==="connectLine")return game.triage.operateExchange();
-  if(action==="ascend"||action==="descend"||action==="storage")return game.triage.ride();
+  if(action==="surgery"||action==="ascend"||action==="descend"||action==="storage")return game.triage.ride();
   if(action==="manual")return operatorManual();
   if(action==="pickup"||action==="take")return game.inspectDisc(action==="take");
   if(action==="fit"){
@@ -120,6 +124,7 @@ function useEntrance(key){
   if(action==="terminal"){
     game.terminal=true;
     game.atRegister=game.time;
+    SOUND.play("latch");
     bedRegister(false);
     terminal.showModal();
   }else{
@@ -159,23 +164,24 @@ function changeZone(g,inside){
 }
 
 const prompts={
-  isolate:"[E] ISOLATE",
-  readLine:"[E] READ MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",
+  isolate:"[E] ISOLATE",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
+  readLine:"[E] INSERT MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",
   routing:"TRANSFERRING PULSE…",connected:"BED 06 CONNECTED · 72 BPM",
   liftHold:"LIFT HELD · EXCHANGE BUSY",storageFault:"ADDRESS 000 · CHECK BED LIFT",
-  storage:"[E] DESCEND TO B1 · PATIENT STORAGE",ascend:"[E] RIDE TO RECORDS",descend:"[E] RETURN TO ADMISSIONS",
+  surgery:"[E] DESCEND TO SURGICAL SERVICES",storage:"[E] DESCEND TO B1 · PATIENT STORAGE",ascend:"[E] RIDE TO RECORDS",descend:"[E] RETURN TO ADMISSIONS",
   manual:"[E] SEARCH FILING CABINET",
   feed:"[E] ENGAGE HV BUS FEED",pickup:"[E] EXAMINE MO–06 CARTRIDGE",sync:"[E] LOAD MO–06 TO RESTORE KEY",
   take:"[E] TAKE MAIN DOOR KEY FROM TRAY",carry:"FIT KEY AT ENTRY · RIGHT WALL",
   fit:"[E] FIT KEY AT RIGHT WALL",fitting:"RELEASING MAIN DOORS…",
   syncing:"READING MO–06…",powered:"POWER ON  /  CHECK EAST BOOTH",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"MAIN ENTRY UNLOCKED  /  HEAD TO STEPS",
-  enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] CHECK BED REGISTER"};
+  enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] INSERT MO-06 · BED REGISTER"};
 function accessStep(g,dt){
   if(g.terminal){
     // Move only the view. The player's feet and return pose stay on the floor.
     const c=g.camera,t=options.motion?ease((g.time-g.atRegister)/.45):1;
     const distance=Math.max(.48,.68/g.engine.getAspectRatio(c))/Math.tan(c.fov/2);
-    c.position.copyFrom(V.Lerp(c.position,new V(0,1.574,7.087-distance),t));
+    const focus=1-ease((g.time-g.atRegister-.68)/.35);
+    c.position.copyFrom(V.Lerp(c.position,new V(.33*focus,1.574-.18*focus,7.087-distance),t));
     c.rotation.y+=t*Math.atan2(-Math.sin(c.rotation.y),Math.cos(c.rotation.y));
     c.rotation.x*=1-t;
   }

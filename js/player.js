@@ -4,6 +4,7 @@
   function setJoy(x, y) {
     const d = Math.hypot(x,y), r = 46;
     const k = d <= 5 ? 0 : Math.min(1,(d-5)/(r-5))*r/d;
+    if(d>10)$("#moveTip").hidden=true;
     joy.extended=d>(joy.extended?60:76);
     joy.x = x * k / r; joy.y = y * k / r;
     stick.style.transform = `translate(${Math.round(x * k)}px, ${Math.round(y * k)}px)`;
@@ -41,6 +42,7 @@ right.onpointerdown=e=>{
 };
 right.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
+  if(e.pointerType==="touch")$("#turnTip").hidden=true;
   const gain=3.4/innerWidth;
   aim(game,(e.clientX-drag.x)*gain,(e.clientY-drag.y)*gain);
   drag.x=e.clientX;drag.y=e.clientY;

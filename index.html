@@ -2,6 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>MOYAMOYA // INTAKE</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="game.css">
@@ -33,6 +35,8 @@
 <button id="configure" aria-controls="settings" aria-expanded="false">Settings</button>
 <section id="settings" aria-label="Live settings" hidden>
 <header>MOYAMOYA / SETTINGS<button id="close">Close</button></header>
+<button id="fullscreen" hidden>Enter fullscreen</button>
+<small id="screenHelp" role="status" hidden></small>
 <details id="outdoor"><summary>Outdoor Lighting [L]</summary>
 <div id="lightSliders"></div>
 <div id="lightActions">
@@ -69,6 +73,10 @@
   </div>
   <span role="status"></span>
 </section>
+<div id="touchGuide">
+  <span id="moveTip">Drag here to move</span>
+  <span id="turnTip">Drag here to turn</span>
+</div>
 <div id="rotate">Rotate your phone to landscape</div>
 <script src="js/sizes.js"></script>
 <header id="intro">

@@ -23,18 +23,25 @@ async function visit(browser,out,inspect,phone){
   page.on("request",r=>{if(r.url().endsWith(".glb"))requests.push(r.url().split("/").pop())});
   page.on("pageerror",e=>errors.push(e.stack||e.message));
   page.on("console",msg=>{if(msg.type()==="error")errors.push(msg.text())});
+  if(process.argv.includes("--bench")){
+    await require("./b1-bench.cjs")(page,"http://127.0.0.1:"+server.address().port+"/",out);
+    assert.deepEqual(errors,[]);
+    return;
+  }
   const local=!!process.env.FILE;
   const expected=local?[]:["w_approach.glb","crt_monitor.glb","west_room.glb",
     "prop_battery_bank.glb","prop_lockout_cabinet.glb","east_room.glb",
-    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb"];
+    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb","prop_b1.glb"];
   await page.goto(local?require("node:url").pathToFileURL(path.join(root,"index.html")).href:
     "http://127.0.0.1:"+server.address().port+"/");
   const descent=process.argv.includes("--basement");
   const levels=process.argv.includes("--levels"),triageOnly=process.argv.includes("--triage");
-  if(descent){
-    if(phone)await page.locator("#basementStart").tap();
+  const touchGuide=phone&&process.argv.includes("--touch-guide");
+  if(touchGuide)await page.locator("#courtyardStart").tap({timeout:120000});
+  else if(descent){
+    if(phone)await page.locator("#basementStart").tap({timeout:120000});
     else await page.keyboard.press("3");
-  }else if((levels||triageOnly)&&phone)await page.locator("#triageStart").tap();
+  }else if((levels||triageOnly)&&phone)await page.locator("#triageStart").tap({timeout:120000});
   else await page.keyboard.press(triageOnly?"2":levels?"1":"Enter");
   try{
     await page.waitForFunction(()=>document.querySelector("#load.failed")||window.BOOT&&!BOOT.waiting,null,{timeout:120000});
@@ -45,6 +52,28 @@ async function visit(browser,out,inspect,phone){
   }
   assert.deepEqual(errors,[]);
   await page.locator("#load").waitFor({state:"hidden"});
+  if(touchGuide){
+    await page.waitForFunction(()=>document.fullscreenElement===document.documentElement,null,{timeout:5000});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector("#touchGuide")).opacity==="1");
+    fs.mkdirSync(out,{recursive:true});
+    await page.screenshot({path:path.join(out,"touch-guide.png")});
+    const session=await page.context().newCDPSession(page);
+    const touch=(type,x,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:x?[{x,y}]:[]});
+    for(const x of [200,620]){
+      await touch("touchStart",x,210);
+      await touch("touchMove",x+50,160);
+      await touch("touchEnd");
+    }
+    assert(await page.evaluate(()=>$("#moveTip").hidden&&$("#turnTip").hidden));
+    await page.locator("#configure").tap();
+    await page.locator("#fullscreen").tap();
+    await page.waitForFunction(()=>!document.fullscreenElement);
+    await page.locator("#fullscreen").tap();
+    await page.waitForFunction(()=>!!document.fullscreenElement);
+    assert.deepEqual(errors,[]);
+    console.log("Touch guide, fullscreen start, exit and re-entry passed");
+    return;
+  }
   if(descent&&process.argv.includes("--profile-lift")){
     const stats=await page.evaluate(async()=>{
       const frames=[],g=game;
@@ -54,7 +83,7 @@ async function visit(browser,out,inspect,phone){
         await new Promise(requestAnimationFrame);
         frames.push({y:+g.player.position.y.toFixed(2),ms:Math.round(g.engine.getDeltaTime()),compiles});
       }
-      const i=frames.findIndex(f=>f.y< -1.5);
+      const i=frames.findIndex(f=>f.y< -2.9);
       return {switch:frames.slice(i-2,i+6),slow:frames.filter(f=>Math.abs(f.y)<6).sort((a,b)=>b.ms-a.ms).slice(0,3)};
     });
     console.log(stats);
@@ -75,6 +104,7 @@ async function visit(browser,out,inspect,phone){
   });
   fs.mkdirSync(out,{recursive:true});
   async function shot(name){
+    if(process.argv.includes("--sequence")&&!/^(register|lift-floor|exchange|surgical|theatre|storage-bank|storage-complete|pod-circuit|shaft-return)/.test(name))return;
     await page.evaluate(async()=>{
       game.scene.render();
       await game.scene.whenReadyAsync();
@@ -392,7 +422,14 @@ async function visit(browser,out,inspect,phone){
   if(descent){
     assert(await page.evaluate(()=>game.triage.rerouted&&game.triage.riding&&game.keyItems.has("MO-06")));
     await shot("b1-descent");
-    await wait(7.7);
+    for(const [y,name] of [[-.95,"landing"],[-1.46,"lip"],[-1.65,"shaft"],[-2.94,"switch"],[-3.35,"soffit"],[-4.4,"reveal"]]){
+      await page.evaluate(y=>{
+        for(let i=0;i<600&&game.player.position.y>y;i++)tick(game,1/60);
+      },y);
+      await shot("lift-"+name);
+    }
+    if(process.argv.includes("--shaft"))return;
+    await wait(2.6);
     console.log("B1 geometry",await page.evaluate(()=>{
       game.scene.render();
       return game.scene.getActiveIndices()/3;
@@ -423,7 +460,8 @@ async function visit(browser,out,inspect,phone){
   await check("intake");
   await key("e",.2);
   assert(await page.evaluate(()=>game.terminal));
-  await wait(.35);
+  await wait(.24);await shot("register-insert");
+  await wait(.65);
   await shot("register-census");
   if(phone)await page.locator("#traceBed").tap();
   else await page.keyboard.press("Enter");
@@ -491,6 +529,9 @@ async function visit(browser,out,inspect,phone){
   for(const action of ["readLine","connectLine"]){
     assert.equal(await page.evaluate(()=>interaction(game)),action);
     if(phone)await page.locator("#use").tap();else await key("e",.12);
+    if(action==="readLine"){
+      await wait(.33);await shot("exchange-insert");
+    }
     await wait(1);
     await shot("exchange-"+action);
   }
@@ -521,6 +562,13 @@ async function visit(browser,out,inspect,phone){
   await check("addressA");await check("addressB");
   assert.notEqual(await page.evaluate(()=>interaction(game)),"isolate");
   await go(-9,19);await shot("storage-aisle");
+  await face(.6);await page.evaluate(()=>aim(game,0,-.31-game.targetPitch));
+  await wait(.5);await shot("storage-piers");
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
+  await go(-31.41,19);
+  await page.evaluate(()=>aim(game,0,.151-game.targetPitch));
+  await wait(.45);await shot("storage-station");
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
   await go(-32.32,19);
   assert.equal(await page.evaluate(()=>interaction(game)),"isolate");
   await shot("storage-terminal");
@@ -541,35 +589,115 @@ async function visit(browser,out,inspect,phone){
   await wait(3.15);await shot("storage-fault");
   const motion=await page.evaluate(()=>options.motion);
   if(phone)await page.evaluate(()=>options.motion=false);
-  await go(-9.75,19);
+  await go(-10.24,19);
   await face(1.17);
   await shot("pod-opening");
   assert(await page.evaluate(()=>!game.playback&&game.camera.rotation.z===0));
   await page.evaluate(()=>aim(game,0,-.31));
-  await wait(1.6);await shot("pod-branching");
-  await wait(3.4);await shot("pod-bypass");
+  await shot("pod-launch");
+  await page.evaluate(()=>{
+    const shoe=game.scene.getMeshByName("006 girder shoe");
+    for(let i=0;i<245;i++){
+      tick(game,1/60);
+      shoe.computeWorldMatrix(true);
+      if(shoe.isEnabled()&&shoe.getBoundingInfo().boundingBox.maximumWorld.y>=-11+6.235-.0001)break;
+    }
+  });
+  assert(await page.evaluate(()=>{
+    const top=game.scene.getMeshByName("006 girder shoe").getBoundingInfo().boundingBox.maximumWorld.y;
+    return Math.abs(top+11-6.235)<.0002&&!game.scene.getMeshByName("006 collateral circuit").isEnabled();
+  }));
+  await shot("pod-braced");
+  await wait(.35);await shot("pod-impact");
+  await wait(1.47);await shot("pod-pump");
+  await wait(2.1);await shot("pod-branching");
+  assert(await page.evaluate(()=>game.scene.meshes.some(m=>m.name==="006 coolant bead"&&m.isEnabled())));
+  await wait(2.5);await shot("pod-bypass");
   assert(await page.evaluate(()=>{
     const tree=game.scene.getMeshByName("006 collateral circuit");
     return tree.isEnabled()&&tree.subMeshes[0].indexCount===tree.getTotalIndices()&&!game.playback;
   }));
+  await go(-5.8,19);
+  await page.evaluate(()=>aim(game,.8-game.targetYaw,-.52-game.targetPitch));
+  await wait(.24);await shot("pod-column");
+  await face(.62);
+  await page.evaluate(()=>aim(game,0,.19-game.targetPitch));
+  await wait(.42);await shot("pod-capillaries");
   await go(-4.2,19);await face(0);
-  await page.evaluate(()=>aim(game,0,-.34));
+  await page.evaluate(()=>aim(game,0,-.65-game.targetPitch));
   await wait(.65);await shot("pod-circuit");
+  assert(await page.evaluate(()=>{
+    const mat=name=>game.scene.getMaterialByName(name);
+    const pulse=mat("Enamelled bypass").emissiveTexture;
+    return mat("006 return main").emissiveTexture===pulse&&pulse.wrapU===B.Texture.WRAP_ADDRESSMODE;
+  }));
   await page.evaluate(()=>aim(game,0,-.41));
   await wait(.48);await shot("pod-mains");
   await page.evaluate(()=>aim(game,0,-game.targetPitch));
-  await wait(5.7);
-  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),-11);
-  await page.evaluate(value=>options.motion=value,motion);
+  await page.evaluate(()=>aim(game,0,-.21));
+  await wait(.45);await shot("pod-seal");
+  const angle=()=>page.evaluate(()=>game.scene.getTransformNodeByName("006 roller spider").rotation.z);
+  const before=await angle();
+  await wait(.38);await shot("pod-stroke");
+  assert.equal((await angle())!==before,!phone&&motion);
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
+  await wait(5.25);
+  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),null);
+  assert.equal(await page.evaluate(()=>interaction(game)),"checkStation");
+  await face(-Math.PI/2);await shot("storage-bank-call");
   await go(-32.3,19);await shot("storage-complete");
-  await go(-12,19);
+  assert.equal(await page.evaluate(()=>interaction(game)),"callBedLift");
+  if(phone)await page.locator("#use").tap();else await key("e",.12);
+  await wait(9);
+  assert(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)===null&&
+    !game.scene.getTransformNodeByName("Bank head").isEnabled()));
+  await face(Math.PI/2);await wait(1.25);await shot("storage-bank-start");
+  await go(-27,19);await shot("storage-bank-wave");
+  await go(-17,19);await shot("storage-bank-mid");
+  await go(-6.4,19);await wait(1.4);
+  assert.equal(await page.evaluate(()=>ground(3.9,-11,19,game.bounds)),-11);
+  assert(await page.evaluate(()=>game.scene.meshes.filter(m=>m.name==="Bank graft"&&m.isEnabled()&&
+    m.subMeshes[0].indexCount===m.getTotalIndices()).length===20));
+  await page.evaluate(value=>options.motion=value,motion);
+  await face(-Math.PI/2);await shot("storage-bank");
+  assert(await page.evaluate(()=>game.scene.meshes.filter(m=>m.name==="Bank foot"&&Math.abs(m.position.y+4.835)<.001).length===10));
+  for(const [yaw,name] of [[0,"south"],[Math.PI,"north"]]){
+    await face(yaw);
+    await shot("storage-bank-"+name);
+  }
+  assert(await page.evaluate(()=>{
+    const nodes=game.scene.transformNodes;
+    return nodes.filter(n=>n.name==="Bank hinge"&&Math.abs(n.position.x)>.1).length===20&&
+      nodes.filter(n=>n.name==="Bank head"&&n.isEnabled()).length===10;
+  }));
+  await page.evaluate(()=>aim(game,0,-.6-game.targetPitch));
+  await wait(.45);await shot("storage-bank-mains");
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
   await go(2,19);
   await shot("storage-empty");
   await go(5,19);
-  assert.equal(await page.evaluate(()=>game.scene.getMeshByName("Car directory").material.name),"Return lift");
+  assert.equal(await page.evaluate(()=>game.scene.getMeshByName("Car directory").material.name),"Surgical lift");
+  assert.equal(await page.evaluate(()=>interaction(game)),"surgery");
+  if(phone)await page.locator("#use").tap();else await key("e",.12);
+  await face(-Math.PI/2);
+  await page.evaluate(()=>{
+    for(let i=0;i<450&&game.triage.riding;i++)tick(game,1/60);
+  });
+  assert.equal(await page.evaluate(()=>game.player.position.y),-21);
+  assert.equal(await page.evaluate(()=>interaction(game)),undefined);
+  await shot("surgical-arrival");await wait(2.5);await shot("surgical-services");
+  await go(-2.4,19);await shot("theatre-06");
+  await go(5,19);
   assert.equal(await page.evaluate(()=>interaction(game)),"descend");
   if(phone)await page.locator("#use").tap();else await key("e",.12);
-  await wait(7.6);
+  if(descent){
+    await face(-Math.PI/2);
+    await page.evaluate(()=>{
+      for(let i=0;i<660&&game.player.position.y< -3.05;i++)tick(game,1/60);
+    });
+    await shot("shaft-return");
+    await wait(3.8);
+  }else await wait(11.6);
   assert.equal(await page.evaluate(()=>game.player.position.y),0);
   await go(2.45,19);
   await go(0,23.9);
@@ -588,7 +716,7 @@ async function visit(browser,out,inspect,phone){
   await face(Math.PI);await key("w",.33);await wait(1.2);
   assert(await page.evaluate(()=>game.id==="exterior"&&game.keyItems.has("MO-06")));
   assert.deepEqual(requests,expected);
-  console.log("Triage reached with MO-06.",requests);
+  console.log("Theatre 06 reached and returned outside with MO-06.",requests);
 }
 async function run(out,inspect,phone=!!process.env.PHONE){
   if(!process.env.FILE)await new Promise((resolve,reject)=>server.once("error",reject).listen(0,"127.0.0.1",resolve));

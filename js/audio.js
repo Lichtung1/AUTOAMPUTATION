@@ -194,6 +194,32 @@ window.SOUND=(()=>{
       strike(386,.026,t,.12,events);
       return;
     }
+    if(kind==="006-vent"){
+      for(const offset of [0,.16,.41]){
+        strike(48,.28-offset*.36,t+offset,.62,events);
+        strike(0,.19-offset*.22,t+offset,.53,events,136);
+      }
+      // Two slipping motor harmonics pull apart as the pressure valve opens.
+      const voice=gain(0,events),v=voice.gain;
+      v.setValueAtTime(0,t);v.linearRampToValueAtTime(.21,t+.49);
+      v.linearRampToValueAtTime(.15,t+1.16);
+      v.exponentialRampToValueAtTime(.0001,t+1.79);
+      for(const [ratio,end] of [[1,111],[1.026,86],[2.93,224]]){
+        const motor=c.createOscillator(),f=motor.frequency;
+        motor.type="sawtooth";
+        f.setValueAtTime(79*ratio,t);
+        f.exponentialRampToValueAtTime(293*ratio,t+.53);
+        f.linearRampToValueAtTime(238*ratio,t+.83);
+        f.linearRampToValueAtTime(318*ratio,t+1.13);
+        f.exponentialRampToValueAtTime(end,t+1.73);
+        motor.connect(filter("bandpass",ratio>2?1780:840,2.6,voice));
+        motor.start(t);motor.stop(t+1.8);
+      }
+      strike(0,.12,t+.12,1.42,events,1280);
+      strike(0,.09,t+.54,.97,events,2670);
+      strike(78,.14,t+1.7,.31,events);
+      return;
+    }
     if(kind==="overload"){
       // The machinery takes over the doubled monitor tempo.
       for(let i=0;i<20;i++){

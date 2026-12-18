@@ -5,6 +5,14 @@ An unnamed civic hospital in an unspecified future. It is winter. Winnipeg is an
 
 Use this guide for architecture, models, materials, shaders, lighting, interface, movement and environmental storytelling. The music supplies the devotional weight. The institution keeps its paperwork in order.
 
+### PS2 and original Xbox target
+
+Aim for the weight, readable silhouettes and tactile close-ups of a PS2 or original Xbox industrial environment. Keep the existing low-resolution rendering and point-filtered surface language. A player kneeling beside a machine should see how it works. Spend geometry on the load-bearing profile, recesses, moving joints and smooth bends. Let textures carry the small manufacturing details. Compare the floor and wall scale at arm’s length and while moving past at a grazing angle.
+
+In B1, the flared piers carry the girders. The same enamel, recessed screen and keyboard connect the maintenance station to the East reader. Keep 006 still until approached. The ceiling strike throws dust, the drawbar lifts the rollers and the hose compresses under them. Uneven branches sag under their own weight before climbing to real headers. The mechanism is frightening because its purpose becomes legible as it moves.
+
+For later psychedelic sequences, change the building itself. A repeated room with one familiar imperfection can establish a physical impossibility while the camera, lighting and controls stay trustworthy. Keep a sightline to the place the player came from.
+
 ### Interaction and detail
 
 Take two lessons from the references. From *Myst*, let people infer a rule by looking carefully, testing it and seeing what changes. From *Half-Life 2*, give the equipment weight and let its operation visibly change the surrounding space. Keep the machines, rooms and story specific to this hospital.
@@ -60,7 +68,7 @@ Give the dark optical surface a narrow spectrum at grazing angles. Keep the rest
 
 ### Image and light
 
-- Preserve the PSX-Goldilocks balance. Model silhouette, mass and contact shadow first. Start with 128×128 to 256×256 textures, nearest filtering and consistent real-world texel density. Give a working faceplate its own UV space when the interaction needs it. Check at 300 render lines.
+- Model silhouette, mass and contact shadow first. Start with 128×128 to 256×256 textures, nearest filtering and consistent real-world texel density. Give a working faceplate its own UV space when the interaction needs it. Check at 300 render lines.
 - Keep crisp facets, matte zinc, worn enamel, softened rubber and visible fasteners. Avoid uniform black, high-resolution dirt overlays, indiscriminate gloss and exaggerated pixel breakup.
 - Give each pool of light a fixture. West has tungsten and weight. East has a cold cyan-white overhead and restrained rack spill. Leave enough separation between a black cable and its shadow to read the route before power arrives.
 - Let a slow change in a meter, shutter, lamp or paper trace mark a completed operation. Keep the final state readable after the player looks away and back.

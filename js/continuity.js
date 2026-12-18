@@ -127,7 +127,7 @@ async function continuityReader(g,root,mount,wall){
       if(name==="MO_Optical")optical=mat.diffuseTexture;
     }
     mount(piece,mat,loose?cartridge:deck);
-    if(loose)piece.layerMask=3;
+    if(loose)piece.layerMask=15;
   }
   // The desk task lamp also follows the held item in the inventory view.
   const task=new B.PointLight("MO inspection",g.cardTarget.clone(),scene);
@@ -167,7 +167,7 @@ async function continuityReader(g,root,mount,wall){
   }
   next.onclick=changeItem;
   function open(take=false){
-    if(g.inspecting||g.menu||g.transition||g.terminal)return;
+    if(g.inspecting||g.menu||g.transition||g.terminal||g.discSlot)return;
     inventory=hasDisc()&&!take;
     showKey=take||hasKey();
     if(!inventory&&interaction(g)!==(take?"take":"pickup"))return;
@@ -289,7 +289,7 @@ async function continuityReader(g,root,mount,wall){
       keyBody.rotationQuaternion.set(0,0,0,1);
     }
     for(const mesh of keyParts)mesh.renderingGroupId=examining?1:0;
-    inspect.hidden=!hasDisc()||g.inspecting||g.menu||g.transition||g.terminal||g.playback;
+    inspect.hidden=!!g.discSlot||!hasDisc()||g.inspecting||g.menu||g.transition||g.terminal||g.playback;
     const dt=Math.min(.1,g.time-last);
     last=g.time;
     const power=ease((age-7)/2)*ease((cycle.stop+1-age)/2);
@@ -306,10 +306,15 @@ async function continuityReader(g,root,mount,wall){
     raised=clamp(raised+dt*(holding?2.1:-2.65),0,1);
     const t=ease(raised);
     const owned=hasDisc();
-    grip.setEnabled(g.inspecting||loaded||(!owned&&g.id==="exterior"));
+    grip.parent=g.discSlot||anchor;
+    grip.setEnabled(!!g.discSlot||g.inspecting||loaded||(!owned&&g.id==="exterior"));
     cartridge.setEnabled(!examining);
     memo.setEnabled(!owned||g.inspecting);
-    if(g.inspecting){
+    if(g.discSlot){
+      const t=ease((g.time-g.discSlot.loadedAt-.24)/.57);
+      grip.position.set(0,-.016*(1-t),-.226+.27*t);
+      grip.rotationQuaternion.copyFrom(B.Quaternion.FromEulerAngles(Math.PI/2-.38*(1-t),0,0));
+    }else if(g.inspecting){
       const c=g.camera,rot=B.Quaternion.FromEulerAngles(c.rotation.x,c.rotation.y-Math.PI/2,0);
       const local=new V(-c.position.z-27,c.position.y+.34,c.position.x-15);
       const reach=(showKey ? .36 : .151)/Math.tan(c.fov/2);

@@ -232,3 +232,24 @@ body::after{
 #manual nav button:enabled:hover,#manual nav button:focus-visible{background:#e6dabb;color:#122b29}
 #manual #fileManual{margin-left:auto;border-left:1px solid #fceec955}
 @media(max-aspect-ratio: 6/5){#manual section{display:block}#manual figure{width:70%;margin:0 auto 1em}}
+
+#touchGuide{display:none;pointer-events:none}
+@media(pointer:coarse) and (orientation:landscape){
+  #load.done ~ #touchGuide{
+    position:fixed;inset:0 0 auto;top:56%;display:grid;grid-template-columns:48% 52%;
+    justify-items:center;animation:teachTouch 9s both;
+  }
+  #touchGuide span{
+    padding:8px 12px;background:#0a131bdb;color:#e5e9e5;
+    border-left:2px solid #edb569;font:14px Service,sans-serif;letter-spacing:.04em;
+  }
+  #stage:has(#settings:not([hidden]),#mediaView:not([hidden]),dialog[open]) ~ #touchGuide{visibility:hidden}
+}
+@keyframes teachTouch{
+  0%,10%,100%{opacity:0}
+  16%,89%{opacity:1}
+}
+#turnTip{grid-column:2}
+#settings #fullscreen,#screenHelp{grid-column:1/-1}
+#settings #fullscreen{padding:8px 0;text-align:left;color:#b0daca}
+#screenHelp{padding:8px 0;line-height:1.5}

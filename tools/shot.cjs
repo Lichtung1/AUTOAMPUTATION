@@ -79,5 +79,5 @@ async function inspect(phase,{page,shot,wait}){
 }
 const out=path.resolve(__dirname,"../previews/courtyard");
 (process.argv.includes("--phone") ? Promise.resolve() : run(out,inspect,false))
-  .then(()=>run(path.join(out,"phone"),inspect,true))
+  .then(()=>process.argv.includes("--bench")?undefined:run(path.join(out,"phone"),inspect,true))
   .catch(e=>{console.error(e);process.exitCode=1});

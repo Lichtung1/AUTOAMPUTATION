@@ -1,16 +1,60 @@
 # AUTOAMPUTATION · MOYAMOYA
 
-## Triage atrium
+## Start here · December 2026 handoff
 
-The hospital entrance opens onto a 24 × 34 m admissions hall with three overhead bridges. At the admissions CRT, check the night census and select Trace bed 06. All six beds are vacant. The transfer record shows that the patient was discharged and the pulse was retained in Loop 06. Tracing the bed lights the matching locator above the isolation doors for the rest of the session. Suspended enamel lamps light the station, seating and isolation doors. The floor receives shadows directly from these lights. The locator and the illuminated stack above Isolation 04 share the same 72 BPM timing. Both are steady with reduced motion enabled.
+Read [AGENTS.md](AGENTS.md) for repository rules, [ART_DIRECTION.md](ART_DIRECTION.md) for the look and [the pitch](MOYAMOYA_PITCH.md) for the story. This page tracks what actually runs. The older clinic and airlock notes below describe previous builds.
 
-Both aisles lead to the sealed ward. The upper galleries are scenery. Return to the entrance and face the courtyard doors to leave. The hall is generated in `js/triage.js` and shares the exterior inventory. The walkthrough checks both aisles, terminal access and the return trip.
+**Playable endpoint** — The bed lift opens onto B2 Surgical Services. The corridor ends at the closed doors of Theatre 06. The car returns to Admissions and the player keeps MO-06.
+
+### Walk the current build
+
+1. **West → East.** Throw the breaker, follow the powered feeder and examine MO-06. The cabinet holds the operator manual. Reinstate the chipped interlock and fit it to the wall beside the main doors. The key is consumed and the disc stays in inventory.
+2. **Admissions → Records.** Let the dark hall wake up. Insert MO-06 into the register and trace Bed 06. The drive releases the disc when you step back. Follow the right aisle lights to the bed lift and choose Records. The middle bridge is accessible. Isolation 04 remains sealed.
+3. **Records → B1.** Insert MO-06 at the exchange rail. Connect the retained 72 BPM pulse to the last free circuit. The count reaches 256 and rolls over to 000. Follow the power failure back to the lift and descend to Patient Storage.
+4. **B1 → Surgical Services.** Pass the two vessels marked 006. At the far terminal isolate the secondary occupant. Turn back and approach the surviving vessel. Watch the shell split, the ram brace against the girder and the pump assemble. The hoses grow across the aisle. Follow the amber aisle lights back to the terminal and call the bed lift. Turn down the aisle to see ten neighbouring vessels split, brace and connect to the mains in sequence. The lift takes you to B2.
+5. **Surgical Services → Admissions.** Walk to Theatre 06. Return to the lift to ride back to Admissions.
+
+### Where to work
+
+| Area | Source |
+|---|---|
+| Courtyard, rooms, access | `js/world.js`, `js/annex.js`, `js/access.js` |
+| Admissions, lift, exchange | `js/triage.js` |
+| B1 layout, terminal, isolation and return | `js/storage.js` |
+| 006 opening, coolant, moving pump and hose growth | `js/pod.js` and `js/audio.js` |
+| Editable B1 castings, export and preview | [B1 workflow](blender/B1.md), `blender/b1.blend`, `blender/b1.py` |
+
+### Next session
+
+- Decide what a second cartridge does before adding inventory logic. A useful test is whether a player can distinguish the entry record from an architectural record by handling them. Keep the current return trip playable.
+- Prototype one physical change first. The strongest candidate is a second doorway to an earlier Admissions hall. Establish a sightline back to the original hall, then test walking both ways. Save further generations for after that works.
+- Recheck the last hose interpolation change in the full B1 route. The isolated browser bench passed continuous motion and final joint positions. The desktop and emulated phone route passed before that last smoothing change. Audition the impact and pump with sound enabled separately. Real phone performance remains unverified.
+
+### Build and verify
+
+Work from the repository root. Check `git status --short` first. The handoff includes local edits and new Blender, GLB and test files. Preserve them. Leave `blender/world.blend`, the approach, West, East and CRT GLBs, and the separate Beth project untouched. No commit or Git bundle was requested.
+
+Use the [staged B1 workflow](blender/B1.md) for model changes. The generator overwrites hand edits. B1 uses its own GLB and needs no world export. After changing runtime scripts or assets, refresh the embedded data and sizes, then check disk and HTTP loading.
+
+```sh
+python3 tools/embed_assets.py
+node tools/paths.cjs
+git diff --check
+```
+
+Use the project runner for browser reviews. Extend it for new views. Review the muted desktop and emulated phone frames under `previews/courtyard/` and `previews/courtyard/phone/`. Check the road, steps and threshold when reviewing the approach.
+
+```sh
+CHROME=/usr/bin/google-chrome node tools/shot.cjs --bench
+CHROME=/usr/bin/google-chrome node tools/shot.cjs --basement
+CHROME=/usr/bin/google-chrome node tools/shot.cjs
+```
 
 ## Material Continuity
 
 Both pocket doors open on approach at 4.65 m and stay open during a visit. The East filing cabinet holds a six-page manual. Turn pages with the arrow keys or the on-screen buttons. After rebuilding the machine, refresh its illustrated plates with `blender -b blender/continuity.blend -noaudio --python-exit-code 1 -P blender/manual_plates.py` before regenerating the embedded assets and script sizes.
 
-The East booth restores the main door key from MO–06. The 20-second sequence follows the optical drive, amber CRT, counter-rotating rings and release cradle. The copper backplate repeats the three contacts on A-381. Its chipped ceramic face matches the recorded damage.
+The East booth restores the main door key from MO–06. The 20-second sequence follows the optical drive, CRT, counter-rotating rings and release cradle. The copper backplate repeats the three contacts on A-381. Its chipped ceramic face matches the recorded damage.
 
 Examine the key and keep it or leave it in the cradle. With both items in Key Items, use N or the item switch to alternate between them. Installation removes the key from inventory. It seats in the fixed socket on the right pier and turns as the slabs retract. The cartridge stays available in triage. The steel shutter overlay, remote release and security feed are gone.
 

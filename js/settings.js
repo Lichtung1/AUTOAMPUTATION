@@ -61,6 +61,30 @@ function settings(g){
   const prefs=g.prefs={walk:2.85,turn:1.98,dither:params.get("grit")!=="0",strength:PS1.dither,
     fast:false,bits:PS1.colorBits,scale:PS1.lines,brightness:exposure,bloom:.29,volume:80};
   const menu=$("#settings"),button=$("#configure");
+  const screenButton=$("#fullscreen"),screenHelp=$("#screenHelp");
+  function screenState(){
+    const active=document.fullscreenElement||document.webkitFullscreenElement;
+    const enabled=document.fullscreenEnabled||document.webkitFullscreenEnabled;
+    screenButton.hidden=!active&&!enabled;
+    screenButton.textContent=active?"Exit fullscreen":"Enter fullscreen";
+    screenHelp.hidden=true;
+    if(!enabled&&!active&&navigator.maxTouchPoints&&!matchMedia("(display-mode: standalone)").matches){
+      screenHelp.textContent="For a larger view, add the game to your Home Screen and open it as a web app.";
+      screenHelp.hidden=false;
+    }
+  }
+  screenButton.onclick=async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else if(document.webkitFullscreenElement)await document.webkitExitFullscreen();
+      else await BOOT.enterScreen();
+    }catch{
+      screenHelp.textContent="Fullscreen unavailable. Try opening the game in its own browser tab.";
+      screenHelp.hidden=false;
+    }
+  };
+  for(const event of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(event,screenState);
+  screenState();
   function toggle(){
     if(g.transition||g.terminal)return;
     release();

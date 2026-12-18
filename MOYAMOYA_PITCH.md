@@ -1,5 +1,31 @@
 # MOYAMOYA
-## The long way home
+## Current direction
+
+The disease and the treatment are the same process. Autoamputation accelerates it. The body grows new routes around an obstruction. People carry that growth beyond the body by building routes in copper and wire.
+
+Save an excerpt from Psalm 115 for a terminal. Choose the passage, translation and location later.
+
+## Earlier proposal · The phantom body
+
+**Story proposal beyond B1.** The playable route ends with circulation restored and a ride back to Admissions. See [the handoff](PROGRESS.md) for the current build. The music timings, alternate endings and production plans further down are earlier sketches.
+
+Autoamputation replaces one failing function at a time. The patient can finally disconnect from the whole biological body. What happens when they still feel it?
+
+Imagine phantom limb syndrome on the scale of an entire body. A ceramic Continuity Vessel sustains the patient. Material Continuity gives them physical things they remember touching. A drinking glass. A chair. The same chipped piece of ceramic. The East machine has already shown the player how precisely an object returns.
+
+One patient remembers the theatre where the procedure took place. The record includes a working Material Continuity machine, complete with the record it was reading. Reinstating that room gives the hospital another machine capable of reinstating the room. Each operation takes concrete, current, coolant and space. The extensions have to go somewhere.
+
+### One playable test of recursion
+
+After circulation resumes, the pump ejects a cartridge. The player still has MO-06. This new label identifies an architectural record. Upstairs, the reader reports a volume in cubic metres. It is far larger than the chamber.
+
+On confirmation, the lights dip. Dust shakes loose from a wall. A lift arrives behind it. The doors open onto Admissions as it looked decades earlier. Turn around and the worn hall is still there. Cross the threshold in either direction. A distinctive chip on the old machine identifies the same object in both rooms. Inside its drive sits the record the player just used.
+
+Keep the original hospital and the physical consequences of every action. Avoid a dream reveal. The machinery can recurse without settling what consciousness is or declaring that two matching pulses mean two people. Leave the identity of 006 open. The contradiction between a successful procedure and a vacancy that must remain unallocated belongs in the equipment and paperwork.
+
+The creative reference is Tom McCarthy’s *Remainder* and its compulsion to reconstruct lived experience in physical detail. The design question for MOYAMOYA is what happens when the equipment doing the reconstruction is itself remembered.
+
+## The long way home · original pitch
 
 *A playable music video in one continuous shot. About five minutes, at the pace of a slow walk.*
 
@@ -79,13 +105,15 @@ Below Admissions, the tapered ceramic profile of the transformer repeats across 
 
 #### Isolation procedure
 
-The seam of the primary 006 occasionally slips out of alignment with its shadow. Walk past it to the maintenance computer at the far end of the aisle. Its CRT shows two lines assigned to 006, both at 72 BPM. The prescribed remedy is to isolate the secondary occupant.
+The primary 006 remains perfectly still. Only its indicator misses a beat. Walk past it to the maintenance computer at the far end of the aisle. Its CRT shows two lines assigned to 006, both at 72 BPM. The prescribed remedy is to isolate the secondary occupant.
 
 Executing the command sends the unoccupied lift upstairs. The secondary contact goes dark. The primary accelerates to 144 BPM. Give the operator time to read the instruction to inspect the surviving line.
 
 As the player turns back, the ceiling lamps go dark in sequence. An amber line leads to the surviving 006. The player keeps control throughout.
 
-The ceramic leaves part as the player approaches. Gel stretches across the seam. Inside, a bellows starts pumping. Two copper lines climb out, split and split again, taking a long detour around an empty space. Twenty-four terminals seat against the three overhead mains. A pulse goes up one side and comes back down the other. The aisle lights settle to 72 BPM.
+The ceramic leaves burst apart. A telescoping ram drives the empty cradle against the concrete girder. Dust shakes loose. The pressure seal vents and coolant rains from the shoe.
+
+The casing slides up out of the vessel and locks into the cradle. Three rollers follow and begin squeezing the return hose at the missing patient's pulse. Lines grow from the outlets in uneven loops, sag across the aisle and tap the opposite mains. The aisle lights settle to 72 BPM.
 
 This is a collateral circulation. The hospital restored the patient's blood flow using the building itself. Leave the question of who is experiencing it open. The empty lift returns. Back at the maintenance terminal the operator can read the result.
 
@@ -126,7 +154,7 @@ The room stays still. You can look around. The entrance is still open. Outside, 
 
 Cut to black on the last word. Let the song play out. Leave a small replay control in the dark.
 
-## Next session — tune the courtyard first
+## Earlier courtyard review plan
 
 **Start with the walk from West to East.** The player has just pulled a lever. Give them a reason to stop in the snow, listen, and turn toward the booth. Try the first two steps before adding any geometry. These are proposed tests, pending a look at the running build.
 

@@ -1,4 +1,5 @@
-> Current direction is the interactive film in PLAN.md. The following clinic decisions are historical. See the final section for the pivot.
+> Historical design log. For the current route, workflow and outstanding work, start with [PROGRESS.md](PROGRESS.md). Earlier Git, browser and clinic instructions below belong to previous builds.
+
 
 # Build choices
 

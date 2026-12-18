@@ -26,6 +26,13 @@
   // A first gesture can arrive before Babylon or even the audio module.
   // Prime a single context synchronously and hand it to SOUND at reveal.
   const card=document.querySelector("#load");
+  // Fullscreen needs a live gesture. Touch activation arrives on release.
+  function enterScreen(){
+    const root=document.documentElement;
+    if(document.fullscreenElement||document.webkitFullscreenElement)return;
+    const request=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(request)return request.call(root);
+  }
   let ready=false,requested=false;
   function reveal(){
     if(!ready||!requested||failed||!BOOT.waiting)return;
@@ -43,7 +50,10 @@
   }
   function begin(e){
     if(failed||!BOOT.waiting||e.repeat||requested)return;
-    if(e.key==="Tab")return;
+    if(e.key==="Tab"||e.type==="pointerdown"&&e.pointerType==="touch")return;
+    if(e.type==="pointerup"&&e.pointerType==="touch"){
+      try{Promise.resolve(enterScreen()).catch(()=>{})}catch{}
+    }
     BOOT.basement=e.key==="3"||e.target?.id==="basementStart"&&
       (e.type!=="keydown"||e.key==="Enter"||e.key===" ");
     BOOT.triage=BOOT.basement||e.key==="2"||e.target?.id==="triageStart"&&
@@ -67,7 +77,7 @@
     }catch(err){console.warn("Opening audio deferred",err)}
   }
   window.BOOT = {
-    waiting:true,
+    waiting:true,enterScreen,
     set(p, text) {
       if (failed) return;
       shown = Math.max(shown, Math.min(1, p));

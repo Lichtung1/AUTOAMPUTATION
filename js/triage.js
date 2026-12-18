@@ -378,13 +378,69 @@ async function buildTriage(g){
   barrier.position.set(3.76,basement-.08,19);
   barrier.layerMask=4;barrier.material=steel;barrier.isPickable=false;
   const car=new B.TransformNode("Bed lift",scene);
-  const vault=buildStorage(g,bounds,basement,car);
+  const vault=await buildStorage(g,bounds,basement,car);
   function movable(mat,x,y,z,w,h,d,parent=car){
     const m=B.MeshBuilder.CreateBox("Lift",{width:w,height:h,depth:d},scene);
     if(!mat.metadata?.cabFinish)TEX.concreteUV(m);
     m.parent=parent;m.position.set(x,y,z);
     m.material=mat;m.layerMask=parent===car?6:2;m.isPickable=false;
     return m;
+  }
+  // A continuous shaft return hides the space above the B1 soffit. Keep
+  // the face behind the retracting landing doors and outside the car sweep.
+  const header=basement+6.235;
+  const liner=TEX.raster(scene,"Shaft shuttering",256,512,true);
+  const faceInk=liner.ctx,seed=TEX.rng(782);
+  const concrete=faceInk.createLinearGradient(0,0,256,0);
+  for(const [at,col] of [[0,"#101417"],[.18,"#454843"],[.62,"#565955"],[.89,"#373e3d"],[1,"#121518"]])
+    concrete.addColorStop(at,col);
+  faceInk.fillStyle=concrete;faceInk.fillRect(0,0,256,512);
+  for(let i=0;i<900;i++){
+    faceInk.fillStyle=i%3?"#0b110e09":"#e1e5d610";
+    faceInk.fillRect(seed()*256,seed()*512,1+seed()*3,seed()*130);
+  }
+  for(let i=0;i<18000;i++){
+    faceInk.fillStyle=i%3?"#12131135":"#c7c7bc32";
+    faceInk.fillRect(seed()*256,seed()*512,1,1+seed()*2);
+  }
+  for(let y=0;y<512;y+=128){
+    faceInk.fillStyle="#181c19";faceInk.fillRect(0,y,256,3);
+    faceInk.fillStyle="#858881";faceInk.fillRect(0,y+3,256,1);
+    for(const x of [44,111,145,212]){
+      faceInk.fillStyle="#929385";faceInk.fillRect(x,y+20,4,5);
+      faceInk.fillStyle="#161a1a";faceInk.fillRect(x,y+20,4,4);
+      faceInk.fillRect(x,y+104,4,4);
+    }
+  }
+  for(const x of [25,128,231]){
+    faceInk.fillStyle="#171d1c";faceInk.fillRect(x-2,0,4,512);
+    faceInk.fillStyle="#777c73";faceInk.fillRect(x+2,0,1,512);
+  }
+  for(const y of [0,128,256,384,508]){
+    const shade=faceInk.createLinearGradient(0,y,0,y+55);
+    shade.addColorStop(0,"#030605ba");shade.addColorStop(1,"#06090a00");
+    faceInk.fillStyle=shade;faceInk.fillRect(0,y,256,55);
+  }
+  liner.upload();
+  const shaftWall=glow("Shaft return",.62,.67,.65);
+  shaftWall.diffuseTexture=liner.texture;
+  const shaftPanel=B.MeshBuilder.CreatePlane("B1 lintel",{width:2.76,height:-header},scene);
+  shaftPanel.position.set(3.74,header/2,19);
+  shaftPanel.rotation.y=-Math.PI/2;
+  shaftPanel.layerMask=6;shaftPanel.material=shaftWall;shaftPanel.isPickable=false;
+  const guide=glow("Guide iron",.048,.057,.058),marks=glow("Shaft markers",.85,.59,.28);
+  const guides=[],studsB1=[];
+  for(const s of [-1,1]){
+    const z=19+s*1.065;
+    guides.push(movable(guide,3.743,header/2,z,.005,-header,.105,null));
+    for(const y of [-.28,-1.48,-2.68,-3.88]){
+      guides.push(movable(guide,3.747,y,z,.003,.19,.224,null));
+      studsB1.push(movable(marks,3.7495,y,z,.002,.018,.135,null));
+    }
+  }
+  for(const set of [guides,studsB1]){
+    const part=B.Mesh.MergeMeshes(set,true,true);
+    part.layerMask=6;part.isPickable=false;part.freezeWorldMatrix();
   }
   // Denser shuttering for the close quarters inside the lift.
   const cabWear=TEX.rng(1974);
@@ -485,8 +541,8 @@ async function buildTriage(g){
   const buttons=print("Ivory floor keys",64,256,c=>{
     c.fillStyle="#201f19";c.fillRect(0,0,64,256);
     c.font="bold 23px monospace";c.textAlign="center";
-    ["R","G","B1"].forEach((name,i)=>{
-      const y=16+i*81;
+    ["R","G","B1","B2"].forEach((name,i)=>{
+      const y=3+i*64;
       c.fillStyle="#080908";c.fillRect(7,y,50,55);
       c.fillStyle="#938567";c.fillRect(11,y+3,42,48);
       c.fillStyle="#dbcca8";c.fillRect(11,y+3,42,42);
@@ -532,6 +588,31 @@ async function buildTriage(g){
   railKeys.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.Z,tilt)
     .multiply(B.Quaternion.RotationAxis(B.Axis.Y,-Math.PI/2));
   batch(railKeys,keypad);
+  // Both desks accept the same cartridge. Local +Z runs into the drive.
+  function drive(x,y,z,yaw){
+    const slot=new B.TransformNode("MO drive",scene);
+    slot.position.set(x,y,z);slot.rotation.y=yaw;
+    const housing=(mat,u,v,w,a,b,d)=>{
+      const part=B.MeshBuilder.CreateBox("Drive",{width:a,height:b,depth:d},scene);
+      part.position.set(x+u*Math.cos(yaw)+w*Math.sin(yaw),y+v,z+w*Math.cos(yaw)-u*Math.sin(yaw));
+      part.rotation.y=yaw;batch(part,mat);
+    };
+    housing(steel,0,0,.097,.29,.114,.19);
+    housing(cable,0,0,0,.24,.069,.012);
+    housing(metal,0,0,-.008,.18,.025,.012);
+    housing(pilot,.104,0,-.007,.012,.012,.006);
+    return slot;
+  }
+  const censusSlot=drive(.36,1.256,6.97,0);
+  const lineSlot=drive(-3.91,11.44,18.81,-Math.PI/2);
+  box(metal,-4.04,11.267,18.81,.11,.32,.103);
+  function updateMedia(){
+    const slot=g.terminal?censusSlot:opened!==null&&transfer===null?lineSlot:null;
+    if(slot===g.discSlot)return;
+    if(slot)slot.loadedAt=g.time;
+    else if(g.discSlot)SOUND.play("catch");
+    g.discSlot=slot;
+  }
   // A short discharge from the relay banks reaches the reader before
   // the longer reverse pulse runs back through the transformer.
   const arc=TEX.raster(scene,"Exchange discharge",128,1);
@@ -644,7 +725,7 @@ async function buildTriage(g){
     if(complete)return faultStart===null?"connected":"storageFault";
     if(transfer!==null)return "routing";
     if(opened===null)return "readLine";
-    if(g.time-opened>.75)return "connectLine";
+    if(g.time-opened>1.13)return "connectLine";
   }
   function operateExchange(){
     if(opened===null){
@@ -726,8 +807,83 @@ async function buildTriage(g){
     }
     disturbance(g.time-faultStart);
   }
+  // Surgical Services, one stop below storage. Keep the landing on its own
+  // layer so the B1 hall and its lights can sleep while the player is here.
+  const surgery=-21;
+  const surgeryMaterials=new Set();
+  function buildLanding(){
+    function surface(m){surgeryMaterials.add(m);return m}
+    const tile=surface(finish("steel")),base=surface(finish("iron"));
+    const porcelain=surface(finish("steel")),linoleum=surface(finish("screed"));
+    tile.diffuseColor.set(.52,.85,.78);tile.emissiveColor.set(.195,.31,.27);
+    porcelain.emissiveColor.set(.33,.415,.38);
+    linoleum.emissiveColor.set(.155,.205,.2);
+    const tubes=surface(glow("Strip lighting",1.32,1.58,1.51));
+    const frosted=surface(print("Wired glass",128,128,c=>{
+      const random=TEX.rng(68),wash=c.createLinearGradient(0,0,0,128);
+      for(const [y,tint] of [[0,"#436768"],[.09,"#89b4a9"],[.45,"#c3dcd0"],[.92,"#789b94"],[1,"#416063"]])
+        wash.addColorStop(y,tint);
+      c.fillStyle=wash;c.fillRect(0,0,128,128);
+      for(let i=0;i<128;i++){
+        c.fillStyle="rgba(12,36,38,"+random()*.14+")";c.fillRect(i,0,1,128);
+      }
+      c.strokeStyle="#10232342";c.lineWidth=.7;c.beginPath();
+      for(let x=-128;x<256;x+=16){
+        c.moveTo(x,0);c.lineTo(x+128,128);c.moveTo(x,0);c.lineTo(x-128,128);
+      }
+      c.stroke();
+    }));
+    const amberLamp=surface(glow("Theatre pilot",1.45,.58,.11));
+    const slab=(mat,x,h,z,w,y,d)=>box(mat,x,surgery+h,19+z,w,y,d);
+    bounds.walk.push([-5.02,17.35,surgery,3.55,20.65,surgery],[3.5,18.06,surgery,5.74,19.94,surgery]);
+    slab(linoleum,-.8,-.1,0,9.34,.2,4.2);
+    slab(porcelain,-.8,3.29,0,9.34,.2,4.2);
+    slab(tile,-5.51,1.6,0,.2,3.2,4.2);
+    for(const s of [-1,1]){
+      slab(tile,3.78,1.6,s*1.68,.24,3.2,.86);
+      slab(tile,-.8,1.6,s*2.06,9.34,3.2,.14);
+      slab(base,-.8,.1,s*1.98,9.34,.2,.045);
+      slab(base,-.8,1,s*1.95,9.34,.17,.1);
+      slab(porcelain,-.8,1.07,s*1.89,9.34,.038,.055);
+      slab(base,-.8,.003,s*1.33,9.34,.006,.064);
+      for(let i=0;i<4;i++){
+        const x=2.6-i*2.32;
+        slab(base,x,1.88,s*1.975,1.98,1.12,.06);
+        face(frosted,x,surgery+1.88,19+s*1.932,1.86,.99,s<0?Math.PI:0);
+        slab(base,x,1.88,s*1.9,.034,1,.035);
+        slab(porcelain,x,1.31,s*1.89,2.04,.072,.18);
+        slab(base,x,3.15,s*.86,1.85,.09,.32);
+        slab(tubes,x,3.096,s*.86,1.7,.025,.19);
+      }
+      slab(base,-5.36,1.29,s*.64,.13,2.58,1.28);
+      slab(porcelain,-5.27,1.23,s*.606,.056,2.46,1.18);
+      slab(base,-5.21,1.65,s*.5,.07,.78,.5);
+      face(frosted,-5.17,surgery+1.65,19+s*.5,.38,.65,-Math.PI/2);
+      slab(base,-5.21,.39,s*.604,.071,.67,1.16);
+      slab(base,-5.17,1.06,s*.16,.09,.38,.043);
+    }
+    const theatre=surface(print("Operating theatre",256,64,c=>hospitalSign(c,256,"Theatre 06")));
+    face(theatre,-5.18,surgery+2.79,19,2.28,.57,-Math.PI/2);
+    slab(base,-5.32,2.3,1.5,.22,.17,.34);
+    slab(amberLamp,-5.19,2.3,1.5,.06,.083,.24);
+    slab(base,-5.32,2.79,0,.24,.61,2.32);
+    const sign=surface(print("Surgical entrance",256,64,c=>hospitalSign(c,256,"Surgical Services")));
+    slab(base,1.04,2.76,0,.17,.75,3.23);
+    face(sign,1.132,surgery+2.76,19,3.06,.69,-Math.PI/2);
+    const landingLights=[1,-3.6].map(x=>{
+      const light=new B.PointLight("Surgery",new V(x,surgery+2.87,19),scene);
+      light.range=5;light.diffuse.set(.78,.96,.92);
+      light.setEnabled(false);return light;
+    });
+    return landingLights;
+  }
+  const landingLights=buildLanding();
+  const surgicalSign=print("Surgical lift",256,64,c=>hospitalSign(c,256,"Surgery",-1));
+  const shutter=movable(bumper,3.895,1.33,19,.03,2.68,2.56);
+  shutter.setEnabled(false);
+  for(const part of car.getChildMeshes())part.layerMask|=8;
   let level=top,depart=null,target=top,riding=false;
-  let recall=false;
+  let recall=false,lightsOnAt=0;
   function canIsolate(){
     return level===basement&&depart===null&&vault.canIsolate();
   }
@@ -738,13 +894,15 @@ async function buildTriage(g){
     travel(0,false);
   }
   function destination(){
-    if(level===basement)return 0;
+    if(level===surgery)return 0;
+    if(level===basement)return surgery;
     if(rerouted)return basement;
     return level===top?0:top;
   }
   car.position.y=top;
   function travel(to,occupied){
     target=to;depart=g.time;riding=occupied;
+    if(to===surgery)lightsOnAt=g.time+6.75;
     gate[5]=3;
     lowerGate[5]=basement+2;
     if(occupied){release();g.velocity.setAll(0)}
@@ -753,19 +911,33 @@ async function buildTriage(g){
   function liftAction(){
     const p=g.player.position;
     if(depart!==null||Math.abs(p.z-19)>.94||p.x<4.26)return;
+    if(level===surgery&&Math.sin(g.yaw)<.2)return;
+    if(level===basement)return "surgery";
     if(transfer!==null&&!rerouted)return "liftHold";
     return destination()===basement?"storage":level===0?"ascend":"descend";
   }
   function gallery(){
     const p=g.player.position;
     if(located&&level===top&&p.y===0&&depart===null)travel(0,false);
+    // Walking away before connecting returns the disc.
+    if(opened!==null&&transfer===null&&p.x> -3.06){
+      opened=null;addressPad("---");exchange(false);
+    }
+    updateMedia();
+    if(g.discSlot===lineSlot&&options.motion){
+      const age=g.time-opened,c=g.camera;
+      const k=ease(age/.29)*(1-ease((age-.8)/.33));
+      c.position.copyFrom(V.Lerp(c.position,new V(-3.29,11.68,18.91),k));
+      c.rotation.x+=(.38-c.rotation.x)*k;
+      c.rotation.y+=Math.atan2(-Math.cos(c.rotation.y),-Math.sin(c.rotation.y))*k;
+    }
     advanceTransfer();advanceFault();
     if(recall&&vault.returning&&level===0&&depart===null){
       recall=false;
       travel(basement,false);
     }
     const to=depart===null?destination():target;
-    selected.position.y=1.90+(to===top?0:to===0?-.228:-.456);
+    selected.position.y=1.89-.18*(to===top?0:to===0?1:to===basement?2:3);
     let raised=level===basement?0:1;
     if(depart!==null){
       const t=g.time-depart;
@@ -774,6 +946,10 @@ async function buildTriage(g){
       const releaseAt=duration+.75;
       const closing=ease(t/.75),opening=ease((t-releaseAt)/.75);
       closeGlass(closing-opening);
+      if(target===surgery||level===surgery){
+        shutter.setEnabled(t<releaseAt+.75);
+        shutter.position.y=1.33+2.72*(1-closing+opening);
+      }
       raised=level===basement?closing:target===basement?1-opening:1;
       car.position.y=level+(target-level)*progress;
       if(riding)p.y=car.position.y;
@@ -785,19 +961,26 @@ async function buildTriage(g){
       }
     }
     const open=depart===null?(level===0?1:0):
-      (target===0?ease((g.time-depart-6.75)/.75):level===0?1-ease((g.time-depart)/.75):0);
+      (target===0?ease((g.time-depart-(level===surgery?10.75:6.75))/.75):level===0?1-ease((g.time-depart)/.75):0);
     for(const door of doors)door.position.y=1.51-open*3.05;
     cabin.setEnabled(located);
     liftLamp.setEnabled(located&&level===0&&depart===null);
     transportStep();
-    const atB1=p.y< -1.5;
+    // Switch only when the shared liner fills the glazed opening in both directions.
+    const atB1=p.y< -2.9;
     if(atB1)scene.fogEnd=82;
     else scene.fogEnd=52;
     barrier.position.y=basement-.08+raised*1.1;
-    notice.material=to===basement?storage:to===top?direction:
-      level===basement?upstairs:downstairs;
-    vault.update(atB1);
-    g.camera.layerMask=p.y< -1.5?4:2;
+    notice.material=to===surgery?surgicalSign:to===basement?storage:to===top?direction:
+      level===surgery?upstairs:downstairs;
+    const atSurgery=p.y< -16;
+    const brightness=ease((g.time-lightsOnAt)/2.45);
+    for(const l of landingLights){
+      l.setEnabled(atSurgery);
+      l.intensity=.24+1.48*brightness;
+    }
+    vault.update(atB1&&!atSurgery);
+    g.camera.layerMask=atSurgery?8:atB1?4:2;
   }
   // Ward 04. The continuity transformer supplies the basement patient racks.
   for(let j=-4;j<=4;j++){
@@ -1232,7 +1415,7 @@ async function buildTriage(g){
       text(label,21,167,21,paper);
     }
     const call=callState();
-    const title=page==="bulletin"?"SERVICE BULLETIN":tracing?"LINE TRACE":"NIGHT CENSUS";
+    const title=page==="bulletin"?"SERVICE BULLETIN":tracing?"LINE TRACE":g.terminal?"MO-06 / PATIENT 006":"NIGHT CENSUS";
     rect(0,0,384,192,paper);
     text(title,16,28,18,dim);
     text(page==="bulletin"?"04-17":"WARD 04",289,28,18,dim);
@@ -1258,7 +1441,8 @@ async function buildTriage(g){
       summary="Bed 06 discharged. Loop 06 retains a pulse of 72 beats per minute. Bed lift "+
         call.toLowerCase()+". Take MO-06 up to Records via the right aisle.";
     }else{
-      row(68,"BEDS VACANT","6 OF 6");
+      if(g.terminal)row(68,"BED 06","DISCHARGED");
+      else row(68,"BEDS VACANT","6 OF 6");
       row(98,"MONITORS ON","1 OF 6");
       rect(16,115,352,1,dim);
       reverse("BED 06       72 BPM");
@@ -1373,8 +1557,9 @@ async function buildTriage(g){
     const mesh=parts.length===1?parts[0]:B.Mesh.MergeMeshes(parts,true,true);
     mesh.name=mat.name;
     mesh.material=mat;
-    mesh.layerMask=2;
+    mesh.layerMask=surgeryMaterials.has(mat)?8:2;
     mesh.isPickable=false;
+    if(surgeryMaterials.has(mat)){mesh.freezeWorldMatrix();continue}
     if(!mat.disableLighting){
       mesh.receiveShadows=true;
       if(mat!==floor)casters.push(mesh);
@@ -1505,5 +1690,5 @@ async function buildTriage(g){
     depart-=1.5;
     gallery();follow(g,0);
   }
-  return {warmLift,startDescent,bounds,room,fog,pulse,get arrivalAge(){return g.time-entered},get online(){return g.time-entered>=4.6},approach,activate,register,gallery,canIsolate,isolate,exchangeAction,operateExchange,liftAction,ride:()=>travel(destination(),true),get rerouted(){return rerouted},get faultAge(){return faultStart===null?-1:g.time-faultStart},get riding(){return riding},get complete(){return complete},get tracing(){return tracing}};
+  return {warmLift,startDescent,bounds,room,fog,pulse,get arrivalAge(){return g.time-entered},get online(){return g.time-entered>=4.6},approach,activate,register,gallery,canIsolate,isolate,recallAction:vault.recallAction,callBedLift:vault.callBedLift,exchangeAction,operateExchange,liftAction,ride:()=>travel(destination(),true),get rerouted(){return rerouted},get faultAge(){return faultStart===null?-1:g.time-faultStart},get riding(){return riding},get complete(){return complete},get tracing(){return tracing}};
 }
