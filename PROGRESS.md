@@ -6,6 +6,10 @@ Read [AGENTS.md](AGENTS.md) for repository rules, [ART_DIRECTION.md](ART_DIRECTI
 
 **Playable endpoint** — Back at the main Admissions register. The fifth projection of patient 006 matches the ward circuit on the desk display.
 
+### Physical assets
+
+[Clinic prop library](blender/props/README.md) documents the seven editable Blender sources and the independent export workflow. The ward uses two settled wool variants. The bed cards, ECG, monitor text and changes to circulation remain live. The MO transport accepts one shared housing at all three readers. The new ceramic leaves follow the same pivots as the electrodes and capillaries.
+
 ### Walk the current build
 
 1. **West → East.** Throw the breaker, follow the powered feeder and examine MO-06. The cabinet holds the operator manual. Reinstate the chipped interlock and fit it to the wall beside the main doors. The key is consumed and the disc stays in inventory.

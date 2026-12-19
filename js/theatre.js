@@ -120,13 +120,7 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     block(iron,cx+s*.44,4.53,18.2,.29,.48,8.12);
     block(silver,cx+s*.44,4.28,18.2,.36,.075,8.12);
   }
-  block(green,cx,4.13,16.92,1.51,.32,1.81);
-  for(const [h,r,len,mat] of [[3.67,.38,.65,porcelain],[3.26,.31,.26,iron],[2.65,.235,1.09,silver],[2.14,.31,.17,copper]])
-    dial(mat,cx,h,16.92,r,len,root,"y");
-  block(green,cx,1.85,16.85,.84,.61,.61);
-  dial(iron,cx,1.77,16.89,.34,1.01);
-  dial(silver,cx+.54,1.77,16.89,.29,.1);
-  dial(copper,cx+.61,1.77,16.89,.17,.06);
+  g.props("surgical_c_arm/column",(m,mat)=>add(m,mat,cx,0,cz));
   const scale=print("Gantry bearing",128,128,c=>{
     c.fillStyle="#212928";c.fillRect(0,0,128,128);c.translate(64,64);
     for(let i=0;i<60;i++){
@@ -139,19 +133,8 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   const needle=node("Bearing index",cx+.66,1.77,16.89);
   block(copper,0,.153,0,.015,.091,.018,needle);
   const arm=node("Angiography arc",cx,1.62,cz);
-  for(const [x,r,t,mat] of [[0,1.27,.18,porcelain],[.14,1.28,.065,silver],[.176,1.28,.025,iron],[0,1.07,.032,copper]])
-    arc(mat,x,0,0,r,t,pi/2,pi*1.5,arm);
-  for(const s of [-1,1]){
-    block(green,0,s*1.28,0,.53,.35,.51,arm);
-    dial(iron,0,s*1.06,0,.255,.16,arm,"y");
-    dial(silver,0,s*.95,0,.232,.07,arm,"y");
-    dial(s>0?glowStrip:rubber,0,s*.904,0,.195,.038,arm,"y");
-    for(let i=-1;i<=1;i++)block(iron,.274,s*1.28,.08*i,.019,.21,.04,arm);
-  }
-  for(let i=0;i<19;i++){
-    const angle=pi*(.55+.05*i);
-    block(i%3?iron:copper,.176,1.27*Math.sin(angle),1.27*Math.cos(angle),.033,.023,.117,arm).rotation.x=-angle;
-  }
+  g.props("surgical_c_arm/arm",(m,mat)=>add(m,mat,0,0,0,arm));
+  for(const s of [-1,1])dial(s>0?glowStrip:rubber,0,s*.904,0,.195,.038,arm,"y");
   for(let i=0;i<3;i++)flex(i===1?copper:rubber,.048,
     [cx+.18*i,4.41,15],[cx+.19*i,3.15-.16*i,15.26],
     [cx+.16*i,2.86-.21*i,16.25],[cx+.09*i,3.2,16.92]);

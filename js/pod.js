@@ -19,6 +19,10 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
   jacket.specularColor.set(.28,.28,.24);
   jacket.specularPower=22;
   const glaze=shell.clone("006 ceramic");
+  // The two open surfaces must stay visible on both sides of the split.
+  glaze.backFaceCulling=false;
+  const liner=metal.clone("006 interior");
+  liner.backFaceCulling=false;
   // A single painted network conforms to the two moving porcelain skins.
   // Expose it from the seal outwards as the secondary line disconnects.
   const stainMap=TEX.raster(scene,"Subsurface circulation",128,256,true);
@@ -55,25 +59,7 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
     const skin=fit(B.MeshBuilder.CreateRibbon("Glaze traces",{pathArray:paths},scene),ink,hinge);
     skin.setEnabled(false);
     leaves.push({hinge,side,skin,ink});
-    // Return the inner skin to the rim so the open shell has a wall thickness.
-    const lip=profile.map(([r,y])=>new V(r,y,0));
-    const lining=profile.slice().reverse().map(([r,y])=>new V(Math.max(0,r-.043),y-.037,0));
-    for(const [curve,finish] of [[lip,glaze],[[lip.at(-1),...lining,lip[0]],metal]]){
-      const part=B.MeshBuilder.CreateLathe("006 clamshell",{
-        shape:curve,tessellation:24,arc:.5,closed:false,sideOrientation:B.Mesh.DOUBLESIDE
-      },scene);
-      fit(part,finish,hinge).rotation.y=side*Math.PI/2;
-    }
-    // The black cut edges are real gaskets; the front ones carry copper strips.
-    for(const face of [-1,1]){
-      const path=profile.map(([r,y])=>new V(side*.009,y,face*r));
-      fit(B.MeshBuilder.CreateTube("006 edge",{path,radius:.026,tessellation:7},scene),rubber,hinge);
-      if(face<0)fit(B.MeshBuilder.CreateTube("Seal contact",{
-        path:path.map(p=>new V(p.x-side*.016,p.y,p.z-.012)),radius:.011,tessellation:6
-      },scene),copper,hinge);
-    }
-    fit(B.MeshBuilder.CreateBox("006 indicator shoe",{width:.122,height:.107,depth:.107},scene),
-      metal,hinge,side*.068,1.7,-.455);
+    g.props("egg_006/"+(side<0?"left":"right"),(m,mat)=>fit(m,mat,hinge),{glaze,iron:liner});
     fit(B.MeshBuilder.CreateBox("006 indicator",{width:.096,height:.064,depth:.02},scene),
       lamp,hinge,side*.056,1.7,-.516);
     fit(B.MeshBuilder.CreateBox("006 crown",{width:.075,height:.084,depth:.14},scene),

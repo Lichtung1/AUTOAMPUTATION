@@ -31,7 +31,9 @@ async function visit(browser,out,inspect,phone){
   const local=!!process.env.FILE;
   const expected=local?[]:["w_approach.glb","crt_monitor.glb","west_room.glb",
     "prop_battery_bank.glb","prop_lockout_cabinet.glb","east_room.glb",
-    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb","prop_b1.glb"];
+    "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb","prop_b1.glb",
+    "prop_hospital_bed.glb","prop_bedside_monitor.glb","prop_washbasin.glb",
+    "prop_admission_terminal.glb","prop_mo_reader.glb","prop_egg_006.glb","prop_surgical_c_arm.glb"];
   await page.goto(local?require("node:url").pathToFileURL(path.join(root,"index.html")).href:
     "http://127.0.0.1:"+server.address().port+"/");
   const descent=process.argv.includes("--basement");
@@ -104,7 +106,7 @@ async function visit(browser,out,inspect,phone){
   });
   fs.mkdirSync(out,{recursive:true});
   async function shot(name){
-    if(process.argv.includes("--sequence")&&!/^(register|lift-floor|exchange|surgical|theatre|storage-bank|storage-complete|pod-circuit|shaft-return)/.test(name))return;
+    if(process.argv.includes("--sequence")&&!/^(register|lift-floor|exchange|surgical|theatre|feed-address|feed-pod|storage-bank|storage-complete|pod-circuit|shaft-return)/.test(name))return;
     await page.evaluate(async()=>{
       game.scene.render();
       await game.scene.whenReadyAsync();
@@ -213,7 +215,7 @@ async function visit(browser,out,inspect,phone){
     document.activeElement.blur();
   });
   await wait(.7);await shot("00-entry");
-  assert.deepEqual(requests,expected);
+  assert.deepEqual([...requests].sort(),[...expected].sort());
   await face(1.03);await shot("00-night");
   await face(2.98);await shot("00-rear");await face(0);
   await go(0,-27);await check("off");
@@ -642,6 +644,10 @@ async function visit(browser,out,inspect,phone){
   await go(.2,19);await face(Math.PI);await check("empty");
   await go(-4.2,19);
   await check("addressA");await check("addressB");
+  assert(await page.evaluate(()=>["left","right"].every(side=>{
+    const shell=game.scene.getMeshByName("egg_006/"+side+"/glaze");
+    return shell?.isEnabled()&&!shell.material.backFaceCulling&&shell.getTotalVertices()>100;
+  })),"Both leaves must cover the pump before the reveal");
   assert.notEqual(await page.evaluate(()=>interaction(game)),"isolate");
   // The front and rear rows need independent placement buffers in every bay.
   assert.deepEqual(await page.evaluate(()=>{
@@ -874,7 +880,7 @@ async function visit(browser,out,inspect,phone){
   assert.equal(await page.evaluate(()=>interaction(game)),"exit");
   await face(Math.PI);await key("w",.33);await wait(1.2);
   assert(await page.evaluate(()=>game.id==="exterior"&&game.keyItems.has("MO-06")));
-  assert.deepEqual(requests,expected);
+  assert.deepEqual([...requests].sort(),[...expected].sort());
   console.log("Theatre 06 reached and returned outside with MO-06.",requests);
 }
 async function run(out,inspect,phone=!!process.env.PHONE){

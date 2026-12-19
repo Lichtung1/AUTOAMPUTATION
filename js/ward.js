@@ -72,7 +72,7 @@ function buildWard(g,bounds,kit,room){
     c.font="bold 32px monospace";c.fillText("06",45,84);
     c.font="bold 13px monospace";c.fillText("LIGHTING",32,110);
   });
-  const lamp=glow("Exam diffuser",.13,.15,.14);
+  const idle=glow("Dormant tubes",.19,.22,.2),lamp=glow("Exam diffuser",.13,.15,.14);
   function waveform(c){
     c.fillStyle="#0d211c";c.fillRect(0,0,128,64);
     c.fillStyle="#ace9ae";c.font="bold 26px monospace";c.fillText("72",88,26);
@@ -144,114 +144,38 @@ function buildWard(g,bounds,kit,room){
     }
     part(paint,5.86,2.12,0,.49,.13,1.45);
     part(metal,5.83,2.049,0,.44,.032,1.41);
-    for(const x of [5.72,5.91])disc(last?lamp:linen,x,2.018,0,.043,1.32,"z");
+    for(const x of [5.72,5.91])disc(last?lamp:idle,x,2.018,0,.043,1.32,"z");
     for(const d of [-.68,.68])part(chrome,5.83,2.046,d,.45,.13,.06);
     for(let j=0;j<12;j++)part(cable,5.61,2.121,-.38+j*.068,.016,.046,.018);
-    part(metal,4.85,.54,0,2.13,.13,.96);
-    part(paint,4.85,.31,0,1.92,.085,.53);
-    for(const d of [-.48,.48]){
-      part(chrome,4.85,.61,d,2.17,.045,.041);
-      part(steel,4.85,.32,d*.54,1.9,.055,.056);
-      pipe(steel,.033,[[4,.31,d*.54],[4.72,.525,d*.54],[5.68,.32,d*.54]]);
-      for(const x of [3.82,5.87]){
-        disc(paint,x,.54,d,.036,.7,"y");
-        disc(chrome,x,.29,d,.047,.095,"y");
-        disc(cable,x,.117,d,.107,.068,"z");
-        disc(steel,x,.117,d,.074,.078,"z");
-        disc(bronze,x,.117,d,.029,.114,"z");
-        for(const off of [-.047,.047])part(paint,x,.193,d+off,.046,.16,.016);
-      }
-      if(!last||d>0){
-        pipe(chrome,.018,[[4.82,.61,d],[4.82,.89,d],[4.86,.93,d],[5.69,.93,d],[5.73,.89,d],[5.73,.61,d]]);
-        for(let j=1;j<=4;j++)part(steel,4.82+j*.18,.76,d,.018,.31,.025);
-      }
+    const place=(mesh,mat)=>{
+      mesh.position.set(s*4.85,0,z);
+      mesh.rotation.y=s>0?0:pi;
+      batch(mesh,mat);
+    };
+    for(const group of ["frame","guard","mattress",last?"iv":"removable",last?"loose":"made"]){
+      g.props("hospital_bed/"+group,place,{linen:group==="mattress"?linen:pillowcase,wool:last?looseWool:wool});
     }
-    for(const x of [3.82,5.87]){
-      pipe(chrome,.034,[[x,.81,-.48],[x,1,-.48],[x,1.054,-.459],[x,1.08,-.405],
-        [x,1.08,.405],[x,1.054,.459],[x,1,.48],[x,.81,.48]]);
-      for(let j=-3;j<=3;j++)disc(paint,x,.852,j*.115,.016,.41,"y");
-      for(const d of [-.48,.48])disc(bronze,x,.875,d,.041,.047,"y");
-    }
-    // Rounded stitched rings taper into the pillow crown and mattress piping.
-    function cushion(x,y,d,w,h,l,angle,soft){
-      const rings=[],power=soft?.43:.17;
-      const curve=t=>Math.sign(t)*Math.pow(Math.abs(t),power);
-      for(let j=-6;j<=6;j++){
-        const ring=[],v=j/6,rad=Math.pow(1-Math.abs(v)**(soft?2:5),soft?.54:.2);
-        for(let k=0;k<=40;k++){
-          const a=k*pi/20,u=curve(Math.cos(a)),q=curve(Math.sin(a));
-          const dx=w*u*rad,dz=l*q*rad;
-          const crease=soft?rad*(.012*Math.sin(11*q+2*u)*u*u+.016*u*q+.007*Math.cos(17*u)*q*q):0;
-          const point=new V(s*(x+dx*Math.cos(angle)-dz*Math.sin(angle)),y+h*v+crease,z+d+dx*Math.sin(angle)+dz*Math.cos(angle));
-          ring.push(k===40?ring[0].clone():point);
-        }
-        rings.push(ring);
-      }
-      const cushionMesh=B.MeshBuilder.CreateRibbon("Cotton ticking",{pathArray:rings},scene);
-      const uv=[];
-      // Project across the fabric, avoiding radial pinching at the crown.
-      for(const ring of rings)for(const p of ring){
-        const dx=p.x*s-x,dz=p.z-z-d;
-        uv.push(.5+(dx*Math.cos(angle)+dz*Math.sin(angle))/(2*w),
-          .5+(dz*Math.cos(angle)-dx*Math.sin(angle))/(2*l));
-      }
-      cushionMesh.setVerticesData("uv",uv);
-      batch(cushionMesh,soft?pillowcase:linen);
-      for(const j of soft?[6]:[2,10])tube(soft?linen:paint,.007,rings[j].map(p=>p.asArray()));
-    }
-    cushion(4.85,.704,0,1.005,.102,.459,0,false);
-    cushion(last?5.46:5.57,.88,last?.1:0,.242,.108,.39,last?.44:0,true);
-    const {nx,ny,xyz}=last?cloth.loose:cloth.made;
-    const rows=[],uv=[];
-    for(let j=0;j<=ny;j++){
-      const row=[];
-      for(let i=0;i<=nx;i++){
-        const k=(j*(nx+1)+i)*3;
-        row.push(new V(s*xyz[k]/1000,xyz[k+2]/1000,z+xyz[k+1]/1000));
-        uv.push(i/nx,j/ny);
-      }
-      rows.push(row);
-    }
-    const cover=B.MeshBuilder.CreateRibbon("Wool cover",{pathArray:rows},scene);
-    cover.setVerticesData("uv",uv);
-    batch(cover,last?looseWool:wool);
-    tube(paint,.007,rows.map(row=>row[nx].asArray()));
-    for(const row of [rows[0],rows[ny]])tube(paint,.006,row.map(p=>p.asArray()));
-    part(paint,5.82,1.57,.48,.36,.46,.65);
-    part(steel,5.625,1.57,.48,.04,.405,.584);
-    part(cable,5.598,1.59,.48,.043,.326,.535);
-    face(last?screen:others,s*5.574,1.59,z+.48,.48,.268,yaw);
-    for(let j=0;j<7;j++)part(metal,5.59,1.394,.298+j*.026,.033,.031,.013);
-    for(const d of [.57,.675]){
-      disc(metal,5.585,1.395,d,.042,.057);
-      disc(chrome,5.55,1.395,d,.03,.021);
-      part(cable,5.537,1.406,d,.01,.018,.006);
-    }
+    g.props("bedside_monitor/body",(mesh,mat)=>{
+      mesh.position.set(s*5.82,1.57,z+.48);
+      mesh.rotation.y=s>0?0:pi;
+      batch(mesh,mat);
+    });
+    face(last?screen:others,s*5.604,1.59,z+.48,.48,.268,yaw);
     pipe(cable,.014,[[5.88,1.47,.81],[5.76,1.19,.89],[5.77,1.11,.98],[5.86,1.15,1.06],[5.94,1.38,1.06]]);
     const id=print("Ward bed "+bed,128,64,c=>{
       c.fillStyle="#172223";c.fillRect(0,0,128,64);
       c.fillStyle="#f7d89e";c.font="bold 52px monospace";c.fillText("0"+bed,33,51);
     });
     face(id,s*5.931,1.39,z-.28,.36,.18,yaw);
-    part(metal,3.764,.868,0,.05,.408,.49);
     const slip=cards[bed-1];
     slip.x=center;slip.z=10.6+s*1.285;
-    part(paint,3.734,.863,0,.012,.373,.469);
     face(slip.mat,s*3.724,.86,z,.45,.338,yaw);
-    for(const d of [-.221,.221])disc(chrome,3.721,.683,d,.009,.02);
-    part(bronze,3.715,1.046,0,.046,.053,.18);
-    part(chrome,3.687,1.024,0,.017,.019,.196);
-    for(const d of [-.067,.067])disc(metal,3.684,1.049,d,.012,.021);
-    pipe(steel,.019,[[3.8,.52,0],[3.669,.52,0],[3.669,.392,0],[3.59,.392,0]]);
-    disc(cable,3.57,.392,0,.028,.12);
-    for(const d of [-.37,.37])part(bronze,3.779,.614,d,.04,.053,.109);
     if(last){
       const lead=[[5.59,1.4,.52],[5.31,1.16,.54],[5.1,.855,.28],[5.06,.832,-.21],
         [4.94,.858,-.338],[4.84,.931,-.21],[4.89,.954,.05],[5.01,.894,.19],[5.17,.834,.22]];
       const loop=B.Curve3.CreateCatmullRomSpline(lead.map(([x,y,d])=>new V(x,y,z+d)),6,false);
       tube(cable,.015,loop.getPoints().map(p=>p.asArray()));
       disc(steel,5.17,.834,.22,.037,.018,"y");
-      tube(steel,.02,[[5.63,.54,z+.51],[5.63,2.01,z+.51],[5.63,2.01,z+.78],[5.63,1.94,z+.78]]);
     }
   }
   box(cable,5.874,1.44,14.46,.13,.41,.28);
@@ -332,9 +256,8 @@ function buildWard(g,bounds,kit,room){
 // The west counter was removed to give the ward its own threshold.
 function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,cable,wall,floor,placard}){
   const {scene}=g,pi=Math.PI,axis=10.6;
-  const enamel=finish("steel"),ceramic=finish("screed"),rail=finish("steel");
+  const enamel=finish("steel"),rail=finish("steel");
   enamel.emissiveColor.set(.115,.18,.165);
-  ceramic.emissiveColor.set(.62,.64,.57);
   rail.emissiveColor.set(.27,.3,.29);
   const rand=TEX.rng(404);
   bounds.walk.push([-22.6,6.8,0,-11.96,14.4,0]);
@@ -473,58 +396,11 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
     for(let n=0;n<9;n++)box(rail,edge-n*length/8,2.619,z,.021,.12,.026);
     bounds.solid.push([edge-.06-length,z-.072,0,edge+.01,z+.072,2.55]);
   }
-  // Wall-hung washbasin with an exposed trap and swan-neck tap.
-  box(ceramic,-22.5,1.03,axis,.125,.61,1.34);
-  // A rolled lip, sloping bowl and underside share one continuous profile.
+  // The glass is a separate worn surface over the Blender frame.
   bounds.solid.push([-22.47,axis-.58,0,-21.8,axis+.58,.98]);
-  const bowl=[],rimCurve=n=>Math.sign(n)*Math.pow(Math.abs(n),.56);
-  for(const [w,d,y] of [[.04,.04,.69],[.21,.38,.73],[.31,.55,.844],[.328,.58,.934],
-      [.32,.57,.969],[.298,.55,.98],[.244,.444,.976],[.228,.42,.955],[.207,.375,.86],
-      [.16,.282,.815],[.04,.04,.782]]){
-    const ring=[];
-    for(let i=0;i<40;i++){
-      const a=i*pi/20;
-      ring.push(new V(-22.13+w*rimCurve(Math.cos(a)),y,axis+d*rimCurve(Math.sin(a))));
-    }
-    ring.push(ring[0].clone());bowl.push(ring);
-  }
-  const glaze=print("Glazed porcelain",128,128,c=>{
-    const ramp=c.createLinearGradient(0,0,0,128);
-    // Profile runs from the underside over the rolled lip to the drain.
-    ["#302e24","#4a493f","#737668","#918f7a","#b5b39e","#cdcdbd",
-      "#bdbda9","#828774","#51594f","#767966","#403e30"].forEach((color,i)=>ramp.addColorStop(i/10,color));
-    c.fillStyle=ramp;c.fillRect(0,0,128,128);
-    for(let i=0;i<1800;i++){
-      c.fillStyle=rand()<.5?"#211a1021":"#fffde916";c.fillRect(rand()*128,rand()*128,1,1);
-    }
+  g.props("washbasin/body",(mesh,mat)=>{
+    mesh.position.set(-22.13,0,axis);batch(mesh,mat);
   });
-  glaze.backFaceCulling=false;
-  const basin=B.MeshBuilder.CreateRibbon("Washbasin",{pathArray:bowl},scene),uv=[];
-  for(let j=0;j<bowl.length;j++)for(let k=0;k<bowl[j].length;k++)uv.push(k/40,1-j/10);
-  basin.setVerticesData("uv",uv);batch(basin,glaze);
-  function spindle(mat,x,y,z,r,h){
-    const m=B.MeshBuilder.CreateCylinder("Basin fitting",{height:h,diameter:2*r,tessellation:20},scene);
-    m.position.set(x,y,z);batch(m,mat);
-  }
-  spindle(rail,-22.13,.78,axis,.058,.013);
-  for(let j=0;j<6;j++)spindle(cable,-22.13+.03*Math.cos(j*pi/3),.787,axis+.03*Math.sin(j*pi/3),.007,.004);
-  box(ceramic,-22.409,.955,axis,.134,.055,.95);
-  for(const side of [-1,1]){
-    const z=axis+side*.29;
-    spindle(rail,-22.38,.995,z,.057,.032);
-    spindle(metal,-22.38,1.035,z,.029,.07);
-    spindle(rail,-22.38,1.078,z,.039,.035);
-    box(rail,-22.38,1.078,z,.039,.025,.169);
-    box(rail,-22.38,1.078,z,.169,.025,.039);
-    spindle(side<0?enamel:cable,-22.38,1.101,z,.021,.012);
-  }
-  function tap(r,points){
-    const path=B.Curve3.CreateCatmullRomSpline(points.map(([x,y])=>new V(x,y,axis)),5,false).getPoints();
-    batch(B.MeshBuilder.CreateTube("Basin",{path,radius:r,tessellation:10},scene),rail);
-  }
-  tap(.027,[[-22.39,.965],[-22.39,1.21],[-22.29,1.27],[-22.14,1.22],[-22.14,1.135]]);
-  tap(.052,[[-22.15,.75],[-22.15,.39],[-22.32,.34],[-22.43,.49],[-22.6,.49]]);
-  box(metal,-22.54,1.794,axis,.11,.88,1.08);
   const mirror=print("Silvered glass",192,160,c=>{
     const haze=c.createLinearGradient(0,0,62,160);
     for(const [stop,tint] of [[0,"#526463"],[.35,"#2c3939"],[.83,"#151f21"],[1,"#33403f"]])haze.addColorStop(stop,tint);
@@ -537,7 +413,6 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
     }
   });
   face(mirror,-22.476,1.794,axis,1,.8,-pi/2);
-  box(rail,-22.434,1.361,axis,.16,.026,1.087);
   placard("Ward 04",-22.47,2.49,axis,1.86,.46,-pi/2);
   const pools=[-14.4,-20].map(x=>{
     const light=new B.PointLight("Ward fluorescent",new V(x,2.62,axis),scene);

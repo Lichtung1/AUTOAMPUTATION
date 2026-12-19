@@ -198,8 +198,6 @@ async function buildStorage(g,bounds,datum,car){
   const pod=buildFaultPod(g,datum,profile,shell,metal,steel,rubber,pair,mains,castings);
   // Only the two banks along the walk can be approached. Behind them
   // retain the shoulder and crown, with a shared eight-sided shell.
-  const frontProfile=profile.map(([r,y])=>new V(r,y,0));
-  const rearProfile=frontProfile.filter((_,i)=>i%2===0);
   // Share the moving parts across the banks. Only 006 needs the full drive.
   const wave=[],parts=new Map();
   function moving(name,mat,make,x,y,z){
@@ -530,11 +528,11 @@ async function buildStorage(g,bounds,datum,car){
     for(const front of [true,false]){
       const name=front?"Continuity vessels":"Rear storage rows";
       const transforms=front?bay.front:bay.rear;
-      const mesh=B.MeshBuilder.CreateLathe(name+" "+index,{
-        shape:front?frontProfile:rearProfile,tessellation:front?12:8
-      },scene);
-      mesh.layerMask=4;mesh.isPickable=false;mesh.material=bay.mat;
-      mesh.thinInstanceSetBuffer("matrix",new Float32Array(transforms),16,true);
+      g.props("egg_006/"+(front?"front":"rear"),mesh=>{
+        mesh.makeGeometryUnique();
+        mesh.name=name+" "+index;mesh.layerMask=4;
+        mesh.thinInstanceSetBuffer("matrix",new Float32Array(transforms),16,true);
+      },{glaze:bay.mat});
     }
   }
   const callLight=lit("Lift call available",0,0,0);

@@ -18,3 +18,7 @@
 - Prioritize tactile surface work and readable hero objects. Use 128×128 to 256×256 textures and nearest-neighbor filtering as a baseline. Paint repeated shallow detail and reserve geometry for silhouette, depth and moving parts. Avoid muddy high-resolution grime and flat, unshaded programmer art.
 - Use Winnipeg only as an architectural reference. Keep the location fictional and unnamed. Ground the architecture in monolithic cold-grey concrete, battered buttresses, thick cantilevered overhangs, deep shadow reveals and wind-shaped winter snowdrifts.
 - Give industrial hardware physical levers, analog dials, glowing indicator lamps and volumetric cables that hang with natural weight and slack.
+
+## Physical props
+- Author substantial new physical props in Blender. Keep the editable source alongside the other independent assets in `blender/props/`. Use the shared palette, real bevels, metric UVs, and separate assemblies for moving parts. Preserve pivots, clearances, collision bounds and the existing printed display surfaces.
+- Keep interactive screens, card text, lighting, animation and growing biological effects in the game. Reuse the exported hardware through `js/props.js`. See [prop workflow](blender/props/README.md) for export and verification.

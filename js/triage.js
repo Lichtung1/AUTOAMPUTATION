@@ -1,5 +1,6 @@
 // Layer 2 shares the camera and print pass. Room coordinates run north from the exit.
 async function buildTriage(g){
+  g.props=await loadProps(g.scene);
   const scene=g.scene,bounds={walk:[[-12,0,-.3,12,34,0]],solid:[],ramp:[]};
   const room={step:data.rooms.exterior.step,acoustics:{hum:60,band:235,wet:.34}};
   const fog=new B.Color3(.084,.115,.116);
@@ -598,9 +599,6 @@ async function buildTriage(g){
     .multiply(B.Quaternion.RotationAxis(B.Axis.Y,-Math.PI/2));
   batch(railKeys,keypad);
   // All three desks accept the same cartridge. Local +Z runs into the drive.
-  const drivePaint=finish("steel");
-  drivePaint.diffuseColor.set(.72,.77,.69);
-  drivePaint.emissiveColor.set(.23,.235,.18);
   const driveStrip=print("MO transport legend",256,32,c=>{
     c.fillStyle="#212425";c.fillRect(0,0,256,32);
     c.fillStyle="#b34b20";c.fillRect(0,0,55,32);
@@ -623,24 +621,9 @@ async function buildTriage(g){
     function housing(mat,u,v,w,a,b,d){
       fitDrive(B.MeshBuilder.CreateBox("Drive",{width:a,height:b,depth:d},scene),mat,u,v,w);
     }
-    // Leave a clear 222 x 48 mm throat around the 204 mm cartridge.
-    housing(cable,0,0,.196,.298,.124,.018);
-    for(const side of [-1,1]){
-      housing(drivePaint,side*.137,0,.09,.036,.124,.202);
-      housing(cable,side*.115,0,.09,.008,.064,.182);
-      housing(metal,side*.137,0,-.014,.031,.089,.009);
-      housing(steel,side*.101,-.029,.066,.016,.01,.204);
-      housing(bronze,side*.101,-.029,-.041,.016,.01,.006);
-    }
-    housing(drivePaint,0,.046,.091,.238,.036,.192);
-    housing(metal,0,-.05,.091,.238,.032,.192);
-    housing(cable,0,.027,.09,.222,.006,.174);
-    housing(cable,0,-.03,.09,.18,.008,.174);
+    g.props("mo_reader/body",(part,mat)=>fitDrive(part,mat,0,0,0));
     fitDrive(B.MeshBuilder.CreatePlane("MO legend",{width:.232,height:.029},scene),driveStrip,0,.046,-.007);
     housing(slot.lamp,-.137,.019,-.022,.017,.029,.009);
-    housing(bronze,.137,-.009,-.023,.02,.047,.012);
-    housing(cable,0,.067,.109,.18,.006,.063);
-    for(let i=-4;i<=4;i++)housing(steel,i*.019,.071,.109,.008,.004,.058);
     return slot;
   }
   const censusSlot=drive(.694,1.243,6.826,0);
@@ -1549,12 +1532,10 @@ async function buildTriage(g){
     for(const x of [3,121])for(let y=2;y<127;y+=8)c.fillRect(x,y,4,4);
     c.fillStyle="#746e5d";c.fillRect(0,126,128,2);
   });
-  const printer=finish("iron");
-  printer.diffuseColor.set(.53,.58,.51);
-  box(metal,1.48,.49,7.42,.76,.98,.87,true);
-  box(printer,1.48,1.12,7.42,.84,.28,.96,true);
-  box(enamel,1.48,1.28,7.53,.8,.1,.67);
-  box(cable,1.48,1.266,7.16,.62,.018,.047);
+  g.props("admission_terminal/body",(m,mat)=>{
+    m.position.set(0,1.655,7.087);batch(m,mat);
+  });
+  bounds.solid.push([1.06,6.94,0,1.9,7.9,1.33]);
   box(opal,1.79,1.16,6.931,.052,.02,.02);
   const foldsOut=[[1.28,7.16],[1.29,6.96],[1.23,6.9],[.83,6.8],
     [.45,6.88],[.15,6.52],[.11,6.88],[.08,6.49],[.05,6.85],[.025,6.47]];
@@ -1573,8 +1554,6 @@ async function buildTriage(g){
   listing.emissiveTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;
   listing.emissiveTexture.level=.52;
   pageStrip.setVerticesData("uv",paperUV);batch(pageStrip,listing);
-  box(enamel,0,1.655,7.22,1.41,.83,.21);
-  box(cable,0,1.655,7.108,1.34,.72,.03);
   const plate=B.MeshBuilder.CreatePlane("Service hatch",{width:1.39,height:.52},scene);
   // Match the actual batter between the lower two pedestal sections.
   const slope=(7.24-6.965)/(.74-.18);
@@ -1584,7 +1563,6 @@ async function buildTriage(g){
   for(let i=1;i<hatchUV.length;i+=2)hatchUV[i]=.51+.48*hatchUV[i];
   plate.setVerticesData("uv",hatchUV);
   skin(plate,2,true);
-  box(enamel,0,1.185,6.997,1.02,.05,.31);
   // One worn legend sheet for the staggered porcelain caps.
   const legends=TEX.raster(scene,"Clerk keys",256,128,true);
   const keys=finish("steel"),ink=legends.ctx;
@@ -1600,7 +1578,6 @@ async function buildTriage(g){
     ink.fillRect(u,v,25,42);
     ink.fillStyle="#eee3c2";ink.fillRect(u,v,25,3);
     ink.fillStyle="#282f2c";ink.fillText(rows[i][j],u+12,v+29);
-    box(rim,x,1.22,z,.081,.024,.066);
     const key=B.MeshBuilder.CreateGround("Legend",{width:.081,height:.066},scene);
     key.position.set(x,1.234,z);
     const uv=key.getVerticesData("uv");
@@ -1641,6 +1618,7 @@ async function buildTriage(g){
   const casters=structure.slice();
   for(const [mat,parts] of batches){
     const mesh=parts.length===1?parts[0]:B.Mesh.MergeMeshes(parts,true,true);
+    if(!mesh)throw Error("Cannot merge Triage material "+mat.name);
     mesh.name=mat.name;
     mesh.material=mat;
     mesh.layerMask=surgeryMaterials.has(mat)?8:2;

@@ -15,3 +15,7 @@
 /tools/encode-reels.sh
 /tools/reel-audio.cjs
 /tools/reels.cjs
+
+# Blender prop autosaves and local exporter cache
+/blender/props/*.blend[0-9]*
+/blender/props/__pycache__/
