@@ -21,18 +21,23 @@ async function loadProps(scene){
     const painted=key==="enamel"||key==="putty"||key==="porcelain";
     const surface=TEX.raster(scene,"Worn "+key,128,128,true);
     const c=surface.ctx,image=c.createImageData(128,128),rand=TEX.rng(301+key.length);
+    // A brushed sheet has long variations along the rolling direction.
+    // Cast paint clouds at a larger scale. Both survive the distant mip levels.
+    const patina=TEX.noise(128,metal?3:6,metal?18:6,rand);
     for(let y=0;y<128;y++){
-      const grain=metal?.12*rand():.03*rand();
+      const grain=metal?.21*rand():.03*rand();
       for(let x=0;x<128;x++){
-        const v=.81+grain+.13*rand(),n=(128*y+x)*4;
+        const i=128*y+x,n=i*4;
+        const v=(metal?.65:.81)+grain+.13*rand()
+          +(metal?.37:painted?.19:.07)*(patina[i]-.5);
         image.data[n]=image.data[n+1]=image.data[n+2]=255*v;
         image.data[n+3]=255;
       }
     }
     c.putImageData(image,0,0);
     // Brushed stock, chipped paint and soft rubber have different wear.
-    if(metal)for(let i=0;i<96;i++){
-      c.fillStyle=i%2?"#fff6de17":"#0619211c";
+    if(metal)for(let i=0;i<136;i++){
+      c.fillStyle=i%2?"#fff6de42":"#06192133";
       c.fillRect(rand()*128,rand()*128,6+rand()*38,1);
     }
     for(let i=0;i<(painted?34:metal?54:14);i++){
@@ -45,8 +50,17 @@ async function loadProps(scene){
     mat.diffuseTexture=surface.texture;
     mat.diffuseColor.copyFrom(base);
     mat.emissiveColor.copyFrom(base).scaleInPlace(metal?.41:painted?.38:.43);
-    mat.specularColor.setAll(metal?.4:key==="rubber"?.035:painted?.21:.09);
-    mat.specularPower=metal?34:painted?28:14;
+    if(metal){
+      TEX.polish(mat,"brushed",.74,67);
+      if(key==="brass")mat.specularColor.set(.88,.53,.22);
+      mat.diffuseColor.scaleInPlace(1.22);
+      mat.emissiveColor.scaleInPlace(.87);
+    }else if(painted)TEX.polish(mat,"enamel",key==="porcelain"?.46:.29,48);
+    else{
+      mat.specularColor.setAll(key==="iron"?.16:key==="rubber"?.146:.019);
+      mat.specularPower=key==="rubber"?21:11;
+      if(key==="rubber")mat.diffuseColor.set(.051,.063,.069);
+    }
     mat.maxSimultaneousLights=6;
     if(key==="wool"){
       mat.backFaceCulling=false;mat.twoSidedLighting=true;

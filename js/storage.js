@@ -18,7 +18,7 @@ async function buildStorage(g,bounds,datum,car){
     const m=g.inks[key].clone("B1 "+key);
     m.emissiveColor.set(ambient*.81,ambient*.94,ambient);
     m.specularColor.setAll(.06);
-    return TEX.isStone(key)?TEX.interiorStone(m):m;
+    return TEX.interiorFinish(m,key);
   }
   function lit(name,r,g,b){
     const m=new B.StandardMaterial(name,scene);
@@ -583,52 +583,55 @@ async function buildStorage(g,bounds,datum,car){
     if(recallAction()!=="callBedLift")return;
     called=true;reading(3);SOUND.play("latch");
   }
-  // Each crossover swaps a pair of rails. The upper pair feeds the primary.
+  // B1 has sixteen rows of sixteen sockets. Address the duplicate on the
+  // secondary line before the transfer relay can join the two pulses.
   const panel=$("#isolation"),keys=[...panel.querySelectorAll("[data-relay]")];
-  const crossed=[false,false,false],pairs=[0,2,1];
-  let commitRoute=null;
+  const target=6,weights=keys.map((_,i)=>1<<(7-i));
+  let address=0,failures=0,commitRoute=null;
   function previewRoute(rejected=false){
     const c=screen.ctx;
+    const hint=[
+      ["SECONDARY LINE","SET 8 ADDRESS BITS"],
+      ["SERVICE / BIT WEIGHTS","FROM RIGHT: 1  2  4  8 ..."],
+      ["ADD THE LIT VALUES","EXAMPLE: 005 = 4 + 1"]
+    ][failures];
     c.save();
     c.fillStyle="#091716";c.fillRect(0,0,256,192);
-    c.font="bold 16px monospace";c.textAlign="center";
+    c.textAlign="center";c.font="bold 16px monospace";
     c.fillStyle="#b7d2b6";c.fillRect(5,5,246,23);
-    c.fillStyle="#10231e";c.fillText("006 / PULSE ROUTING",128,22);
-    let rails=[false,true,true,false];
-    const y=i=>63+21*i;
-    for(const [j,pair] of pairs.entries()){
-      const x=34+j*42;
-      keys[j].setAttribute("aria-pressed",String(crossed[j]));
-      c.fillStyle=crossed[j]?"#ffc47a":"#b7d2b6";
-      c.fillText("ABC"[j],x+21,47);
-      c.fillStyle="#23433b";c.fillRect(x+2,y(pair)-8,38,37);
-      for(const live of [false,true])rails.forEach((on,i)=>{
-        if(live!==on)return;
-        const dest=crossed[j]&&(i===pair||i===pair+1)?2*pair+1-i:i;
-        c.strokeStyle=on?"#ffc47a":"#678679";c.lineWidth=on?4:2;
-        c.beginPath();c.moveTo(x,y(i));c.lineTo(x+9,y(i));
-        c.lineTo(x+33,y(dest));c.lineTo(x+42,y(dest));c.stroke();
-        if(!j&&on){c.fillStyle="#ffc47a";c.fillText("72",20,y(i)+5)}
-      });
-      if(crossed[j])[rails[pair],rails[pair+1]]=[rails[pair+1],rails[pair]];
-    }
-    const primary=72*(Number(rails[0])+Number(rails[1]));
-    for(const i of [0,1]){
-      c.font="bold 15px monospace";c.fillStyle="#cce1cc";c.fillText(i?"SECONDARY":"PRIMARY",208,y(2*i)+4);
-      c.fillStyle="#ffc47a";c.fillText(String(i?144-primary:primary),208,y(2*i)+23);
-    }
-    c.fillStyle="#b7d2b6";c.fillText(rejected?"SECONDARY STILL LIVE":"BOTH TO PRIMARY",128,157);
-    c.fillStyle="#ffce86";c.fillText("ISOLATE SECONDARY",128,179);
+    c.fillStyle="#10231e";c.fillText("B1 / 256 ADDRESSES",128,22);
+    c.fillStyle="#ffcb83";c.font="bold 20px monospace";
+    c.fillText("ISOLATE 006",128,53);
+    c.font="bold 14px monospace";c.fillStyle="#bdd5bf";
+    c.fillText(rejected?"ADDRESS REJECTED":"SECONDARY / 0x06",128,74);
+    keys.forEach((key,i)=>{
+      const on=!!(address&weights[i]),x=25+i*29+(i>=4?3:0);
+      key.setAttribute("aria-pressed",String(on));
+      key.textContent=on?"1":"0";
+      key.dataset.label=failures?String(weights[i]):"D"+(7-i);
+      key.setAttribute("aria-label","Bit "+(7-i)+(failures?", value "+weights[i]:""));
+      c.fillStyle=on?"#ffca79":"#243e36";c.fillRect(x-12,82,24,28);
+      c.font="bold 21px monospace";c.fillStyle=on?"#132621":"#d0e3cd";
+      c.fillText(key.textContent,x,104);
+      c.font="bold 13px monospace";c.fillStyle=on?"#ffca79":"#a2bdae";
+      c.fillText(failures?weights[i]:"D"+(7-i),x,126);
+    });
+    c.fillStyle="#6d897b";c.fillRect(10,134,236,1);
+    c.font="bold 15px monospace";c.fillStyle="#b7d2b6";c.fillText(hint[0],128,155);
+    c.fillStyle="#ffce86";c.fillText(hint[1],128,177);
     c.restore();screen.upload();
-    $("#relayStatus").textContent="Route both pulses to primary. Primary "+primary+" BPM. Secondary "+(144-primary)+" BPM.";
-    return primary;
+    $("#relayStatus").textContent="Isolate secondary address 006. "+
+      (rejected?"Address rejected. ":"")+address.toString(2).padStart(8,"0")+". "+hint.join(". ");
   }
   keys.forEach((key,i)=>key.onclick=()=>{
-    crossed[i]=!crossed[i];SOUND.play("catch");previewRoute();
+    address^=weights[i];SOUND.play("catch");previewRoute();
   });
   $("#leaveRoute").onclick=()=>panel.close();
   $("#applyRoute").onclick=()=>{
-    if(previewRoute(true)!==144){SOUND.play("catch");return}
+    if(address!==target){
+      failures=Math.min(2,failures+1);
+      previewRoute(true);SOUND.play("catch");return;
+    }
     panel.close();
     start=g.time;reading(1);SOUND.play("latch");commitRoute();
   };
@@ -637,6 +640,7 @@ async function buildStorage(g,bounds,datum,car){
     g.terminal=false;release();
   };
   function isolate(done){
+    wearControls(panel);
     commitRoute=done;
     release();g.velocity.setAll(0);g.terminal=true;
     previewRoute();panel.showModal();
@@ -649,8 +653,11 @@ async function buildStorage(g,bounds,datum,car){
     if(!active){pod.update(false);return}
     if(panel.open){
       const cam=g.camera;
-      const dist=Math.max(1.21,1.4/g.engine.getAspectRatio(cam))/(2*Math.tan(cam.fov/2));
-      cam.position.set(-33.515+dist,datum+1.58,19);
+      // Frame the phosphor above the two touch banks, even on short screens.
+      const height=innerHeight,strip=touchPrompt.matches?Math.min(80,Math.max(62,height*.19)):0;
+      const scale=height/(height-strip);
+      const dist=Math.max(1.21*scale,1.4/g.engine.getAspectRatio(cam))/(2*Math.tan(cam.fov/2));
+      cam.position.set(-33.515+dist,datum+1.58-.605*(scale-1),19);
       cam.rotation.set(0,-Math.PI/2,0);
     }
     const elapsed=start===null?0:g.time-start;

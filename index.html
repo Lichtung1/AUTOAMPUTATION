@@ -25,7 +25,7 @@
   <article aria-live="polite"></article>
   <nav><button id="prevPage">← PREV</button><span></span><button id="nextPage">NEXT →</button><button id="fileManual">PUT BACK</button></nav>
 </dialog>
-<dialog id="chart" aria-label="Admission card"><canvas width="256" height="192" role="img"></canvas><button>Put back</button></dialog>
+<dialog id="chart" aria-label="Admission card"><canvas width="256" height="192" role="img"></canvas><button aria-keyshortcuts="Escape">PUT BACK</button></dialog>
 <dialog id="terminal" aria-label="Admissions bed register" aria-describedby="registerText">
 <p id="registerText" aria-live="polite"></p>
 <div id="patientEntry" hidden>
@@ -39,10 +39,10 @@
 <button id="bulletin">Service bulletin</button>
 <button id="disconnect">Step back</button>
 </dialog>
-<dialog id="isolation" aria-label="B1 circulation relays" aria-describedby="relayStatus">
+<dialog id="isolation" aria-label="B1 secondary address" aria-describedby="relayStatus">
   <output id="relayStatus" aria-live="polite"></output>
-  <button data-relay="0">A</button><button data-relay="1">B</button><button data-relay="2">C</button>
-  <button id="applyRoute">Exec</button><button id="leaveRoute">Step back</button>
+  <button data-relay="0">0</button><button data-relay="1">0</button><button data-relay="2">0</button><button data-relay="3">0</button><button data-relay="4">0</button><button data-relay="5">0</button><button data-relay="6">0</button><button data-relay="7">0</button>
+  <button id="applyRoute">Set</button><button id="leaveRoute">Step back</button>
 </dialog>
 <dialog id="films" aria-label="Angiography film transport">
   <output id="filmStatus" aria-live="polite"></output>
@@ -66,6 +66,8 @@
 </details>
 <label>Performance mode <span id="rate"></span><input id="fast" type="checkbox" aria-describedby="fastHelp"></label>
 <small id="fastHelp">Skip shadows, bloom and fine surface shading. Render lines stay unchanged.</small>
+<label>Record frame hitches<input type="checkbox" id="traceFrames" aria-controls="hitchReport"></label>
+<textarea id="hitchReport" readonly hidden rows="5" aria-label="Recent slow frames"></textarea>
 <label>PS1 dithering<input id="dither" type="checkbox"></label>
 <label>Dither strength<input id="strength" type="range" min="0" max="1.5" step="0.05"><output id="strengthValue" for="strength"></output></label>
 <label>Bits per channel<input id="bits" type="range" min="3" max="8" step="1"><output id="bitsValue" for="bits"></output></label>

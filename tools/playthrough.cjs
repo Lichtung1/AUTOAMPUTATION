@@ -57,15 +57,16 @@ async function visit(browser,out,inspect,phone){
   if(process.argv.includes("--profile-scenes")){
     await page.evaluate(()=>game.engine.stopRenderLoop());
     console.log(await page.evaluate(()=>[game.engine.getGlInfo().renderer,game.engine.getRenderWidth(),game.engine.getRenderHeight(),game.scene.meshes.length]));
-    for(const view of ["court","triage","ward","triage-fast","ward-fast","vault-fast","vault"]){
+    for(const view of ["court","triage","ward","theatre","triage-fast","ward-fast","vault-fast","vault"]){
       console.log(await page.evaluate(async view=>{
         const g=game,s=g.scene,e=g.engine;
         if(view==="triage")BOOT.enterTriage();
         if(view==="triage-fast"||view==="vault")$("#fast").click();
-        const position={triage:[0,0,4,0],ward:[-13.5,0,10.6,-Math.PI/2],vault:[1, -11,19,-Math.PI/2]}[view.split("-")[0]];
+        const position={triage:[0,0,4,0],theatre:[-7.04,-21,19,-1.86],ward:[-13.5,0,10.6,-Math.PI/2],vault:[1, -11,19,-Math.PI/2]}[view.split("-")[0]];
         if(position){
           const [x,y,z,yaw]=position;
           g.player.position.set(x,y,z);g.targetYaw=g.yaw=yaw;g.targetPitch=g.pitch=0;
+          if(view==="theatre")g.triage.theatre.operate("openTheatre");
           if(view==="ward")g.triage.ward.operate("wardDoors");
         }
         for(let i=0;i<360;i++)tick(g,1/60,false);
@@ -112,12 +113,21 @@ async function visit(browser,out,inspect,phone){
         }
         if(out||neg>pos)failures.push({part:m.name,pos,neg,out});
       }
-      return {meshes,failures};
+      // Shared gloss maps must retain alpha as data, never as transparency.
+      const maps=new Set();
+      for(const m of game.scene.materials){
+        if(!m.useGlossinessFromSpecularMapAlpha)continue;
+        const t=m.specularTexture;
+        if(!t||t.gammaSpace||t.hasAlpha||!t.isReady())failures.push({finish:m.name});
+        else maps.add(t);
+      }
+      return {meshes,glossMaps:maps.size,failures};
     });
     console.log(results);
     assert(results.meshes>=123);
+    assert.equal(results.glossMaps,4);
     assert.deepEqual(results.failures,[]);
-    if(!process.argv.includes("--sequence"))return;
+    if(!process.argv.includes("--sequence")&&!process.argv.includes("--theatre-check"))return;
   }
   if(touchGuide){
     await page.waitForFunction(()=>document.fullscreenElement===document.documentElement,null,{timeout:5000});
@@ -261,7 +271,7 @@ async function visit(browser,out,inspect,phone){
     for(const [label,x,z,yaw,pitch] of [
       ["console",-7.96,21.56,-Math.PI/2,0],["station",-7.23,20.2,-1.16,.09],
       ["lamp",-7.04,19,-2.47,-.39],["tray",-8.81,17.01,-3.02,.47],
-      ["record",-13.67,18.7,-Math.PI/2,.28],["wash",-6.87,19,-1.93,.78],
+      ["vinyl",-8.1,18.86,-1.98,.43],["record",-13.67,18.7,-Math.PI/2,.28],["wash",-6.87,19,-1.93,.78],
       ["vacuum",-12.08,16.61,-1.72,.39]
     ]){
       await page.evaluate(([x,z,yaw,pitch])=>{
@@ -612,9 +622,17 @@ async function visit(browser,out,inspect,phone){
   await shot("register-hoist");
   await page.evaluate(([p,r])=>{game.camera.position.fromArray(p);game.camera.rotation.fromArray(r)},rotation);
   await face(-Math.PI/2);await shot("register-ward-aisle");
+  await page.evaluate(()=>{
+    window.approachCompiles=0;
+    window.approachObserver=game.engine.onBeforeShaderCompilationObservable.add(()=>approachCompiles++);
+  });
   await go(-6.9,10.6);await shot("register-entrance");
   await go(-9.15,10.6);await shot("register-ward-plates");
   await go(-10.72,10.6);await shot("register-ward-doors");
+  console.log("Ward approach shader compiles",await page.evaluate(()=>{
+    game.engine.onBeforeShaderCompilationObservable.remove(approachObserver);
+    return approachCompiles;
+  }));
   assert.equal(await page.evaluate(()=>interaction(game)),"wardDoors");
   assert(await page.evaluate(()=>ground(-12.1,0,10.6,game.bounds)===null));
   if(phone)await page.locator("#use").tap();else await key("e",.1);
@@ -680,10 +698,19 @@ async function visit(browser,out,inspect,phone){
   const lastSlip=await page.locator("#chart canvas").getAttribute("aria-label");
   assert.match(lastSlip,/Bed 06. Patient 041706/);
   await shot("register-card");
+  const view=await page.evaluate(()=>[game.camera.position.asArray(),game.camera.rotation.asArray()]);
+
   const settled=await drape();
   assert(settled.every((v,i)=>Math.abs(v-rest[i])<.012),"Curtain failed to settle");
   await page.locator("#chart button").click();await page.waitForFunction(()=>!game.terminal);
   await page.evaluate(()=>aim(game,0,-game.targetPitch));
+  await page.evaluate(()=>{
+    const [x,y,z]=data.ward04.bed6;
+    game.camera.position.set(x+.68,y+1.6,z+.38);
+    game.camera.rotation.set(.06,-.48,0);
+  });
+  await shot("register-meter");
+  await page.evaluate(([p,r])=>{game.camera.position.fromArray(p);game.camera.rotation.fromArray(r)},view);
   const slips=new Set([lastSlip]);
   for(let row=2;row>=0;row--){
     if(row!==2)await go(-14.5-2.65*row,10.6);
@@ -704,6 +731,13 @@ async function visit(browser,out,inspect,phone){
   async function padKey(k){
     const button=page.locator("#patientEntry button").filter({hasText:new RegExp("^"+k+"$")});
     if(phone)await button.tap();else await button.click();
+  }
+  if(phone){
+    await padKey("0");await padKey("4");
+    assert(await page.locator('#patientEntry [data-key="Enter"]').isDisabled());
+    assert.equal(await page.locator("#patientNo").textContent(),"04____");
+    await shot("register-partial");
+    await padKey("DEL");await padKey("DEL");
   }
   for(const k of "000000")await padKey(k);
   await padKey("Enter");
@@ -870,14 +904,20 @@ async function visit(browser,out,inspect,phone){
   await use();await wait(.32);await shot("storage-bank-routing");
   await routeKey("#applyRoute");
   assert(await page.evaluate(()=>$("#isolation").open&&!game.discSlot));
-  await routeKey('[data-relay="0"]');await routeKey("#leaveRoute");
+  const status=()=>page.locator("#relayStatus").textContent();
+  assert.match(await status(),/FROM RIGHT/);
+  await shot("storage-bank-bit-weights");
+  await routeKey('[data-relay="7"]');await routeKey("#leaveRoute");
   await page.waitForFunction(()=>!game.terminal);await wait(.2);
   await use();await wait(.3);
-  await routeKey('[data-relay="1"]');
-  await routeKey('[data-relay="2"]');
-  assert.match(await page.locator("#relayStatus").textContent(),/Primary 72 BPM/);
-  await routeKey('[data-relay="1"]');
-  assert.match(await page.locator("#relayStatus").textContent(),/Primary 144 BPM/);
+  assert.match(await status(),/00000001/);
+  await routeKey("#applyRoute");
+  assert.match(await status(),/ADD THE LIT VALUES/);
+  await shot("storage-bank-bit-sum");
+  await routeKey('[data-relay="5"]');await routeKey("#applyRoute");
+  assert.match(await status(),/00000101.*ADD THE LIT VALUES/);
+  await routeKey('[data-relay="7"]');await routeKey('[data-relay="6"]');
+  assert.match(await status(),/00000110/);
   await shot("storage-bank-bypass");await routeKey("#applyRoute");
   await wait(1.2);
   assert.equal(await page.evaluate(()=>interaction(game)),undefined);

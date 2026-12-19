@@ -113,6 +113,45 @@ function tick(g,dt,present=true){
     atmosphere(g);
   }
 }
+// Attribute the interval between two frame starts to the preceding frame.
+// CPU timings include driver stalls, not asynchronous GPU execution.
+function hitchRecorder(g,debug){
+  const toggle=$("#traceFrames"),report=$("#hitchReport"),events=[];
+  let last=0,baseline=0,update=0,render=0,x,y,z,yaw,zone,meshes;
+  const show=()=>{
+    report.value=events.length?events.join("\n"):"Recording during play. Slow frames will appear here.";
+  };
+  toggle.checked=debug;
+  report.hidden=!debug;
+  show();
+  toggle.onchange=()=>{report.hidden=!toggle.checked;last=0;baseline=0;show()};
+  document.addEventListener("visibilitychange",()=>{last=0});
+  return {
+    begin(){
+      if(!toggle.checked||BOOT.waiting||g.menu||document.hidden||innerWidth<=innerHeight){
+        last=0;return 0;
+      }
+      const now=performance.now(),dt=now-last;
+      if(last&&baseline&&dt>Math.max(45,baseline*1.8)){
+        const line=Math.round(dt)+"ms "+zone+" ("+[x,y,z].map(n=>n.toFixed(1)).join(",")+
+          ") yaw "+yaw.toFixed(2)+"\n  update "+Math.round(update)+"ms · render "+Math.round(render)+
+          "ms · gap "+Math.max(0,Math.round(dt-render-update))+"ms · "+meshes+" meshes";
+        events.unshift(line);
+        if(events.length>40)events.pop();
+        show();
+        if(debug)console.info("[hitch]",line);
+      }
+      if(last)baseline=baseline?baseline*.94+Math.min(dt,baseline*1.5)*.06:dt;
+      last=now;
+      return now;
+    },
+    finish(start,draw){
+      update=draw-start;render=performance.now()-draw;
+      ({x,y,z}=g.player.position);yaw=g.yaw;zone=g.id;
+      meshes=g.scene.getActiveMeshes().length;
+    }
+  };
+}
 function start(g){
   drawSubtitle();
   controls();
@@ -137,10 +176,12 @@ function start(g){
   resize();
   g.ready=build(g);
   const debug=params.has("debug");
+  const recorder=hitchRecorder(g,debug);
   const frameTimes=[],rate=$("#rate");
   const software=/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.()?.renderer||"");
   let nextRate=0;
   engine.runRenderLoop(()=>{
+    const startFrame=recorder.begin();
     if(!BOOT.waiting&&innerWidth>innerHeight){
       // Keep collision steps small even on a missed frame.
       let dt=Math.min(.08,engine.getDeltaTime()/1000);
@@ -155,7 +196,9 @@ function start(g){
       rate.textContent=Math.round(fps)+" fps"+(software?" · software":"");
       nextRate=g.time+.5;
     }
+    const draw=startFrame?performance.now():0;
     g.scene.render();
+    if(startFrame)recorder.finish(startFrame,draw);
     if(debug&&!BOOT.waiting){
       frameTimes.push(engine.getDeltaTime());
       if(frameTimes.length===60){

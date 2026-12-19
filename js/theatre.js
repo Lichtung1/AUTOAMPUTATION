@@ -35,24 +35,25 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   }
   function coat(style,r,g,b){
     const m=finish(style);m.emissiveColor.set(r,g,b);
-    m.specularColor.setAll(.12);return m;
+    return m;
   }
   const iron=coat("iron",.075,.105,.11),silver=coat("steel",.26,.32,.31);
   const rubber=coat("rubber",.038,.049,.052),green=coat("steel",.095,.165,.15);
   green.diffuseColor.set(.33,.62,.55);
   const copper=coat("steel",.38,.156,.045);
-  copper.diffuseColor.set(1,.42,.14);
+  copper.diffuseColor.set(1,.42,.14);copper.specularColor.set(.7,.36,.14);
   const glowStrip=glow("Theatre strip",.8,1.17,1.14),live=glow("Transport lamp",1.45,.52,.106);
   const tile=coat("steel",.092,.14,.136);
   const glaze=TEX.raster(scene,"Celadon tiles",128,128,true),ink=glaze.ctx,random=TEX.rng(607);
   ink.fillStyle="#2d4144";ink.fillRect(0,0,128,128);
   for(let j=0;j<128;j+=16)for(let i=0;i<128;i+=16){
     ink.fillStyle=random()<.25?"#547571":"#63817c";ink.fillRect(i,j,15,15);
-    ink.fillStyle="#aac5b455";ink.fillRect(i,j,15,1);
-    ink.fillStyle="#14292566";ink.fillRect(i,j+14,15,1);ink.fillRect(i+14,j,1,14);
+    ink.fillStyle="#aed4c580";ink.fillRect(i+1,j,13,1);
+    ink.fillStyle="#c3e3d86b";ink.fillRect(i+1,j+1,4+Math.floor(random()*8),1);
+    ink.fillStyle="#14292596";ink.fillRect(i,j+14,15,1);ink.fillRect(i+14,j,1,14);
     ink.fillStyle="#defce71c";ink.fillRect(i+1,j+1,1,12);
   }
-  glaze.upload();tile.diffuseTexture=glaze.texture;tile.bumpTexture=null;
+  glaze.upload();tile.diffuseTexture=glaze.texture;TEX.polish(tile,"tile",.48,44);
   const stone=coat("screed",.105,.125,.12);
   const wall=coat("shear",.104,.133,.13);
   function solid(x,z,w,d){
@@ -202,13 +203,13 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   const grain=TEX.raster(scene,"Pressed vinyl",128,128,true),seed=TEX.rng(176);
   const pixels=grain.ctx.createImageData(128,128);
   for(let i=0;i<pixels.data.length;i+=4){
-    const q=.82+.18*seed();
+    const q=.72+.28*seed();
     pixels.data.set([47*q,78*q,76*q,255],i);
   }
   grain.upload(pixels);
   grain.texture.wrapU=grain.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
   vinyl.diffuseTexture=grain.texture;vinyl._dwNoWarp=true;
-  vinyl.specularColor.setAll(.115);vinyl.specularPower=26;
+  TEX.polish(vinyl,"vinyl",.34,20);
   vinyl.emissiveColor.set(.09,.13,.13);
   g.props("surgical_c_arm/pedestal",(m,mat)=>add(m,mat,cx,0,cz));
   g.props("surgical_c_arm/carriage",(m,mat)=>add(m,mat,cx,0,cz,carriage),{glaze:vinyl});

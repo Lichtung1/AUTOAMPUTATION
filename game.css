@@ -280,18 +280,28 @@ body::after{
 
 #isolation{position:fixed;inset:auto 0 max(2vh,env(safe-area-inset-bottom)) 0;margin:0 auto;
   padding:0;border:0;background:transparent}
-#isolation[open]{display:flex;gap:clamp(3px,1vw,9px)}
+#isolation[open]{display:flex;gap:clamp(2px,.6vw,8px)}
 #isolation::backdrop{background:transparent}
 #relayStatus{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#isolation button{position:static;min-width:42px;min-height:43px;padding:6px 10px;background:#172323;
+#isolation button{position:static;min-width:clamp(30px,7vw,48px);min-height:44px;padding:6px 4px;background:#172323;
   color:#e4dbc3;border:1px solid #ab9e82;border-bottom:4px solid #645942;font:18px "Service Narrow",sans-serif;text-transform:uppercase}
 #isolation button[aria-pressed=true]{background:#e9dbb9;color:#172323;text-shadow:none}
-#isolation #applyRoute{background:#913917}
+#isolation [data-relay="4"]{margin-left:1vw}
+#isolation #applyRoute{padding-inline:1.4vw}
+#isolation #leaveRoute{white-space:nowrap}
+@media(max-width:470px){
+  #isolation button{font-size:14px;min-width:7vw;padding-inline:2px}
+}
 #isolation button:focus-visible{outline:2px solid #ffc468;outline-offset:-3px}
-#chart{background:#393e36;border:5px solid #77715d;padding:10px;text-align:center}
+#chart{background:transparent;border:0;padding:0;overflow:visible}
 #chart::backdrop{background:#050908a6}
-#chart canvas{display:block;width:min(76vw,82vh,440px);height:auto;image-rendering:pixelated}
-#chart button{color:#f4e8c6;position:static;margin-top:9px;padding:9px 24px;background:#17221e;border:1px solid #ad9d78}
+#stage:has(#chart[open]) :is(#use,#inspectMO,#configure){visibility:hidden}
+#chart canvas{display:block;width:min(76vw,82vh,440px);height:auto;image-rendering:pixelated;box-shadow:0 6px 24px #0008}
+#chart button{color:#f4e8c6;bottom:max(3vh,env(safe-area-inset-bottom));min-width:92px;background:#081112db}
+#chart button:focus{outline:none}
+#chart button:focus-visible{box-shadow:inset 0 -2px #d4bd91}
+#hitchReport{grid-column:1/-1;width:100%;resize:vertical;background:#081112;color:#d1e4d4;
+  border:1px solid #526865;font:11px "Service Mono",monospace;white-space:pre;user-select:text;touch-action:pan-y pan-x}
 #terminal[open]{align-items:center;flex-wrap:wrap;justify-content:center}
 #terminal.keypad[open]{
   inset:0;margin:auto;width:min(74vh,330px);height:fit-content;max-height:100dvh;
@@ -313,5 +323,140 @@ body::after{
   color:#1d2524;border:2px solid #ede0bb;border-bottom:5px solid #7b725d;text-shadow:none;
   background:linear-gradient(#ded5ba,#b4ab91);font:bold clamp(18px,6vh,29px) "Service Mono",monospace}
 #terminal #patientEntry button[data-key]{font:clamp(14px,4.1vh,20px) "Service Narrow",sans-serif}
-#terminal #patientEntry button[data-key="Enter"]{background:#d88246;border-color:#efa865;border-bottom-color:#874523}
 #terminal.keypad #disconnect{margin-top:1vh;padding:0;width:100%;min-height:36px;height:10vh;max-height:46px}
+
+/* Keep the readout above the hands and the two ends of the register distinct. */
+#terminal #patientEntry button:disabled{filter:brightness(.63);cursor:default}
+#terminal #patientEntry button:enabled:active{filter:brightness(1.24);border-bottom-width:2px}
+#isolation button:active{transform:translateY(2px)}
+#stage:has(#terminal.keypad[open],#isolation[open]) :is(#inspectMO,#configure,#use){visibility:hidden}
+@media(pointer:coarse) and (orientation:landscape){
+  #terminal.keypad[open]{
+    --trim:clamp(9px,2.7vh,18px);
+    --gap:clamp(5px,1.7vh,10px);
+    --key:clamp(44px,16vh,76px);
+    --panel:40%;
+    width:min(92vw,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px),780px);
+    padding:var(--trim);
+  }
+  #patientEntry:not([hidden]){
+    grid-template-columns:var(--panel) repeat(3,minmax(0,1fr));
+    gap:var(--gap);
+  }
+  #patientEntry header{
+    grid-column:1;grid-row:1/5;margin-bottom:calc(var(--key) + var(--gap));
+    display:grid;align-content:center;gap:2vh;
+    border:4px inset #59615a;
+    font-size:clamp(11px,2vw,17px);
+  }
+  #patientNo{font-size:clamp(21px,5.2vw,46px);letter-spacing:.11em;padding-left:.11em}
+  #terminal #patientEntry button{height:var(--key);font-size:clamp(22px,7.5vh,34px)}
+  #terminal #patientEntry button[data-key="Backspace"]{grid-column:2;grid-row:4}
+  #terminal #patientEntry button[data-key]{font-size:clamp(16px,5vh,22px)}
+  #terminal.keypad #disconnect{
+    position:absolute;left:var(--trim);bottom:var(--trim);right:auto;
+    width:calc(.4 * (100% - 2 * var(--trim)));height:var(--key);max-height:none;
+    font-size:clamp(16px,4.6vh,21px);margin:0;
+  }
+  #isolation[open]{
+    --space:clamp(4px,1vw,10px);
+    --edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));
+    inset:0;width:100%;height:100%;max-width:none;max-height:none;
+    display:grid;align-content:end;grid-template-columns:repeat(4,1fr) minmax(4px,1.4fr) repeat(4,1fr);
+    gap:var(--space);padding:0 var(--edge) max(6px,env(safe-area-inset-bottom));
+  }
+  #isolation button{
+    touch-action:manipulation;min-width:0;padding:0;min-height:44px;
+    height:clamp(52px,16vh,70px);font:bold clamp(20px,6vh,30px)/1 "Service Mono",monospace;
+  }
+  #isolation [data-relay="4"]{grid-column:6;margin:0}
+  #isolation [data-relay]::before{
+    display:block;content:attr(data-label);font-size:clamp(12px,3.6vh,16px);
+    margin-bottom:3px;opacity:.84;
+  }
+  #isolation #leaveRoute,#isolation #applyRoute{
+    position:absolute;top:max(8px,env(safe-area-inset-top));width:clamp(74px,14vw,130px);
+    font:clamp(15px,4.6vh,20px) "Service Narrow",sans-serif;
+    height:clamp(44px,13vh,60px);padding:0;
+  }
+  #isolation #leaveRoute{left:var(--edge);right:auto}
+  #isolation #applyRoute{right:var(--edge)}
+}
+
+/* The two operators' panels share a cast frame, moulded keys and worn legends. */
+#terminal.keypad[open]{
+  background:var(--wear),linear-gradient(112deg,#314442,#142322 58%,#384541);
+  border:3px solid #101718;border-radius:6px;
+  box-shadow:inset 0 2px #91a09a,inset 0 0 0 3px #56625b,inset 0 -5px #080f11,
+    0 6px #10181a,0 12px 28px #000c;
+}
+#patientEntry header{
+  position:relative;border:3px solid #0a1110;border-radius:6px;
+  background:repeating-linear-gradient(#16090044 0 1px,transparent 1px 3px),
+    linear-gradient(110deg,#c6ba9730,transparent 23% 60%,#dda44e0c 60% 71%,transparent 71%),
+    radial-gradient(ellipse,#492610,#160f0c 80%);
+  box-shadow:inset 0 6px 15px #000d,0 2px #708079;
+  text-shadow:0 0 6px #fe812d88;
+}
+#padStatus{letter-spacing:.08em}
+#patientNo{
+  color:#ffcf83;text-shadow:0 0 4px #ff7f28aa,0 0 13px #f93a;
+  background:repeating-linear-gradient(90deg,transparent 0 .65em,#130c0938 .65em .71em);
+  width:fit-content;margin:auto;
+}
+#patientEntry.error #patientNo{color:inherit}
+#terminal #patientEntry button,#terminal.keypad #disconnect,#isolation button{
+  --cap:#374643;--lip:#697674;--heel:#1e2828;
+  border:1px solid #0c1010;border-bottom:4px solid var(--heel);border-radius:4px;
+  background:var(--wear) var(--offset,0px 0px),
+    linear-gradient(#fff2,transparent 15%,#0003 75%,#fff1),var(--cap);
+  box-shadow:inset 0 2px var(--lip),inset 2px 0 #fff1,inset -2px -2px #0005,
+    0 0 0 2px #0a100f,0 3px 0 #080b0b;
+  color:#ebdfc5;text-shadow:0 2px #101513;
+}
+#terminal #patientEntry button{
+  --cap:#cfbf98;--lip:#f4e6c5;--heel:#706750;
+  color:#1c2523;text-shadow:0 1px #fff6;
+}
+#terminal #patientEntry button:nth-of-type(3n+1),#isolation button:nth-of-type(3n+1){--offset:26px 79px}
+#terminal #patientEntry button:nth-of-type(3n+2),#isolation button:nth-of-type(3n+2){--offset:86px 43px}
+#terminal #patientEntry button[data-key="Backspace"]{--cap:#96a49a;--lip:#c8d3be;--heel:#4b554e}
+#terminal #patientEntry button[data-key="Enter"],#isolation #applyRoute{
+  --cap:#b45121;--lip:#f39954;--heel:#612d1a;color:#fff0cf;text-shadow:0 2px #7b351f;
+}
+#terminal #patientEntry button:nth-of-type(5){position:relative;right:auto}
+#terminal #patientEntry button:nth-of-type(5)::after{
+  content:"";position:absolute;bottom:10%;left:42%;width:16%;height:2px;
+  background:#756b53;box-shadow:0 1px #ede1bc;
+}
+#isolation [data-relay]{
+  position:relative;right:auto;--cap:#263532;--heel:#131d1c;--lip:#58645d;
+  background:var(--wear) var(--offset,0px 0px),
+    linear-gradient(#070e0ed9,transparent 46%,#fff1 53%,#1114),var(--cap);
+  color:#b4c3b7;
+}
+#isolation [data-relay][aria-pressed=true]{
+  --cap:#635636;--lip:#161915;--heel:#ae8551;
+  color:#ffdb88;text-shadow:0 0 6px #ff9f3b;
+  background:var(--wear) var(--offset,0px 0px),linear-gradient(#ffd97421,#16140e99),var(--cap);
+}
+#isolation [data-relay]::after{
+  content:"";position:absolute;top:12%;left:9%;height:65%;width:4px;
+  border:1px solid #101411;border-radius:2px;background:#101715;box-shadow:1px 1px #ffffff29;
+}
+#isolation [data-relay][aria-pressed=true]::after{
+  background:#ffdb88;box-shadow:0 0 6px #ff8a27,inset 0 0 2px #ff872f;
+}
+@media(pointer:coarse) and (orientation:landscape){
+  #patientEntry header::before,#patientEntry header::after{
+    position:absolute;left:7%;right:7%;font:clamp(10px,2.9vh,14px) "Service Mono",monospace;
+    opacity:.7;letter-spacing:.13em;
+  }
+  #patientEntry header::before{content:"ADMISSIONS";top:9%;border-bottom:1px solid #d990425e;padding-bottom:4px}
+  #patientEntry header::after{
+    content:"";bottom:10%;height:6px;
+    background:repeating-linear-gradient(90deg,#bb793b 0 2px,transparent 2px 6px, #bb793b 6px 7px,transparent 7px 9px);
+  }
+  #isolation[open]{background:linear-gradient(transparent calc(100% - clamp(52px,16vh,70px) - max(6px,env(safe-area-inset-bottom)) - 9px),#0f1717 0,#34413f)}
+  #isolation [data-relay]::before{letter-spacing:.05em;color:#dfd6bd}
+}

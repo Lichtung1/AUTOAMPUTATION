@@ -10,7 +10,7 @@ async function buildTriage(g){
     const mat=g.inks[key].clone("Triage "+key);
     mat.emissiveColor.set(.113,.124,.127);
     mat.maxSimultaneousLights=6;
-    return TEX.isStone(key)?TEX.interiorStone(mat):mat;
+    return TEX.interiorFinish(mat,key);
   }
   const wall=finish("shear"),floor=finish("screed"),metal=finish("iron"),steel=finish("steel");
   const cable=finish("rubber");
@@ -1942,6 +1942,7 @@ async function buildTriage(g){
   }
   function activate(inside){
     service.setEnabled(inside&&truck.isEnabled());fill.setEnabled(inside&&truck.isEnabled());
+    wardRoom.activate(inside);
     if(!inside)ward.light.setEnabled(false);
     if(inside)entered??=g.time;
     opening=0;

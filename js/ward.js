@@ -70,7 +70,8 @@ function buildWard(g,bounds,kit,room){
   }
   coat.upload();
   coat.texture.wrapU=coat.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  paint.diffuseTexture=coat.texture;paint.bumpTexture=null;paint.specularTexture=null;
+  paint.diffuseTexture=coat.texture;paint.bumpTexture=null;
+  TEX.polish(paint,"enamel",.28,44);
   paint._dwNoWarp=true;
   const fittings=print("Wall services",256,64,c=>{
     c.fillStyle="#283331";c.fillRect(0,0,256,64);
@@ -180,7 +181,9 @@ function buildWard(g,bounds,kit,room){
       disc(metal,5.886,1.751,d,.018,.02);
     }
     for(const offset of [.31,.467]){
-      face(flowScale,s*5.788,1.562,z-offset,.047,.264,yaw);
+      // The cast ticks project to .938 m from the bay centre. Seat the
+      // printed gauge 4 mm forward and between the two chrome collars.
+      face(flowScale,s*5.784,1.565,z-offset,.052,.236,yaw);
       for(const h of [1.435,1.696])disc(chrome,5.824,h,-offset,.04,.022,"y");
     }
     part(paint,5.86,2.12,0,.49,.13,1.45);
@@ -466,6 +469,8 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
     surface.specularPower=22;
     surface.twoSidedLighting=true;
   }
+  TEX.polish(lino,"vinyl",.17,21);
+  TEX.polish(leafcoat,"enamel",.25,46);
   curtains.backFaceCulling=false;
   const pilot=glow("Recorder contacts",1.36,.59,.15);
   let moveDrapes;
@@ -500,7 +505,12 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
       if(key==="recorder"&&/\/(enamel|steel)$/.test(name)){
         // Leave the patina in the shared prop texture. The recessed motor
         // housing needs a little reflected light under the overhanging tray.
-        const casing=mat.clone("Recorder "+mat.name);
+        const casing=new B.StandardMaterial("Recorder "+mat.name,scene);
+        casing.diffuseTexture=mat.diffuseTexture;
+        casing.specularTexture=mat.specularTexture;
+        casing.specularPower=mat.specularPower;
+        casing.useGlossinessFromSpecularMapAlpha=mat.useGlossinessFromSpecularMapAlpha;
+        casing.maxSimultaneousLights=mat.maxSimultaneousLights;
         casing.emissiveColor.set(.21,.27,.25);
         casing.diffuseColor.set(.34,.44,.41);
         casing.specularColor.setAll(.21);
@@ -555,7 +565,7 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
   ceramic.maxSimultaneousLights=6;
   ceramic.diffuseColor.set(.49,.53,.5);
   ceramic.emissiveColor.set(.15,.18,.17);
-  ceramic.specularColor.setAll(.15);ceramic.specularPower=42;
+  ceramic.specularColor.setAll(.52);ceramic.specularPower=64;
   g.props("washbasin/body",(mesh,mat)=>{
     mesh.position.set(sx,sy,sz);batch(mesh,mat);
   },{porcelain:ceramic});
@@ -592,7 +602,12 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
   task.includedOnlyMeshes=casters.filter(m=>m.name.startsWith("ward04/recorder/"));
   task.range=3.2;task.intensity=1.05;task.diffuse.set(.87,.98,1);task.specular.setAll(.28);
   task.renderPriority=4;task.setEnabled(false);
-  let opened=null,inside=false,lit=false;
+  let opened=null,inside=false;
+  // Keep the same shader variants throughout the approach. Only the
+  // brightness changes as the player moves through the public hall.
+  function activate(enabled){
+    for(const lamp of [...pools,bounce,task])lamp.setEnabled(enabled);
+  }
   function canOpen(){
     const p=g.player.position;
     return opened===null&&p.x< -9.92&&Math.abs(p.z-axis)<1.55&&Math.sin(g.yaw)<-.48;
@@ -603,13 +618,9 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
     moveDrapes(g.time,g.player.position);
     pilot.emissiveColor.set(1.36,.59,.15).scaleInPlace(age<0||complete?.04:options.motion?.74+.26*Math.cos(age*2*pi*1.2):1);
     const amount=opened!==null?1:ease((-g.player.position.x-3)/6);
-    const nearby=amount>0&&g.player.position.y===0;
+
     for(const light of pools)light.intensity=1.85*amount;
     bounce.intensity=.45*amount;task.intensity=1.05*amount;
-    if(nearby!==lit){
-      lit=nearby;bounce.setEnabled(lit);task.setEnabled(lit);
-      for(const light of pools)light.setEnabled(lit);
-    }
     if(opened===null)return;
     const t=ease((g.time-opened)/1.04);
     for(const {hinge,side} of doors)hinge.rotation.y=side*t*1.56;
@@ -627,6 +638,11 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
   }
   function shade(staticParts){
     const opaque=casters.concat(staticParts.filter(m=>m.getBoundingInfo().boundingBox.minimumWorld.x< -12));
+    // Limit the ward lights to nearby batches and keep them off the lift.
+    const receivers=scene.meshes.filter(m=>m.layerMask===2&&m.isEnabled()&&
+      (m.wardInterior||m.name.startsWith("ward04/")||m.name==="Ward door seal"||
+       m.getBoundingInfo().boundingBox.minimumWorld.x< -10));
+    for(const lamp of [...pools,bounce])lamp.includedOnlyMeshes=receivers;
     for(const lamp of pools)roomShadows(lamp,opaque,lamp.range,512);
   }
 
@@ -642,7 +658,7 @@ function buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,ca
       Math.abs(Math.cos(yaw))*g.engine.getAspectRatio(c)+Math.abs(Math.sin(yaw)*Math.sin(pitch)));
     return farthestX<0;
   }
-  return {open,canOpen,update,shade,visible,hallBehindCamera};
+  return {open,canOpen,update,shade,activate,visible,hallBehindCamera};
 }
 
 // The exported pleats ride on a coarse spring lattice. The top row stays

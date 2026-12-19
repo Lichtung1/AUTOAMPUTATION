@@ -3,10 +3,26 @@ const terminal=$("#terminal");
 const traceBed=$("#traceBed");
 const entry=$("#patientEntry"),readout=$("#patientNo"),padStatus=$("#padStatus");
 let digits="",readingBulletin=false;
+// A single transparent wear tile for the moulded keys and their steel surround.
+function wearControls(panel){
+  if(!wearControls.tile){
+    const canvas=TEX.canvas(128),c=canvas.getContext("2d"),rand=TEX.rng(419);
+    for(let i=0;i<5300;i++){
+      const chip=i<125;
+      c.fillStyle=rand()<.55?"#160f09":"#ffefd2";
+      c.globalAlpha=rand()*(chip?.36:.15);
+      c.fillRect(rand()*128|0,rand()*128|0,chip?2+rand()*6:1,1);
+    }
+    wearControls.tile="url("+canvas.toDataURL()+")";
+  }
+  panel.style.setProperty("--wear",wearControls.tile);
+}
 function showDigits(error=false){
   readout.textContent=digits.padEnd(6,"_");
   padStatus.textContent=error?"NO MATCH · TRY AGAIN":"PATIENT NO.";
   entry.classList.toggle("error",error);
+  entry.querySelector('[data-key="Enter"]').disabled=digits.length!==6;
+  entry.querySelector('[data-key="Backspace"]').disabled=!digits.length;
 }
 function bedRegister(trace){
   const ward=game.triage.ward;
@@ -16,6 +32,7 @@ function bedRegister(trace){
   const locked=!ward.verified&&!game.triage.complete;
   const pad=locked&&ward.lit&&!readingBulletin;
   terminal.classList.toggle("keypad",pad);
+  if(pad)wearControls(terminal);
   entry.hidden=!pad;
   $("#bulletin").hidden=pad;
   traceBed.hidden=locked||game.triage.complete;
@@ -27,7 +44,8 @@ traceBed.onclick=()=>bedRegister(!game.triage.tracing);
 function pressDigit(key){
   if(entry.hidden||!terminal.open)return;
   if(key==="Enter"){
-    if(digits.length!==6||!game.triage.ward.verify(digits)){
+    if(digits.length!==6)return;
+    if(!game.triage.ward.verify(digits)){
       digits="";showDigits(true);SOUND.play("catch");return;
     }
     SOUND.play("latch");
@@ -215,7 +233,7 @@ function changeZone(g,inside){
 const prompts={
   wardDoors:"[E] PUSH · WARD 04",unlitCard:"TOO DARK · FIND THE UNMADE BED",darkCard:"TOO DARK · READER BY HEADBOARD",examLamp:"[E] INSERT MO-06 · EXAM LIGHT",readCard:"[E] READ ADMISSION CARD",
   films:"[E] INSERT MO-06 · ANGIOGRAPHY",openTheatre:"[E] OPEN THEATRE 06",
-  isolate:"[E] ROUTE PULSE · 006",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
+  isolate:"[E] ISOLATE LINE · 006",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
   readLine:"[E] INSERT MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",
   routing:"TRANSFERRING PULSE…",connected:"BED 06 CONNECTED · 72 BPM",
   liftHold:"LIFT HELD · EXCHANGE BUSY",storageFault:"ADDRESS 000 · CHECK BED LIFT",

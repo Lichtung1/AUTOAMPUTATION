@@ -111,10 +111,61 @@
   // Use the same metre-based projection for imported and generated concrete.
   const formwork=4;
   const isStone=key=>["shear","weep","recess","plinth","screed"].includes(key);
+  // RGB controls highlight strength, alpha controls the specular exponent.
+  // One mipmapped sample for both, shared by all meshes of the same finish.
+  const finishMaps=new WeakMap();
+  function polish(mat,kind,strength,power){
+    const scene=mat.getScene();
+    let cache=finishMaps.get(scene);
+    if(!cache)finishMaps.set(scene,cache=new Map());
+    if(!cache.has(kind)){
+      const size=128,tile=kind==="tile",metal=kind==="brushed";
+      const rand=rng(254+kind.length);
+      const wear=fbm(size,rand,5,4),grain=noise(size,metal?6:48,metal?128:48,rand);
+      function map(label,paint){
+        const panel=raster(scene,kind+" "+label,size,size,true);
+        const pixels=panel.ctx.createImageData(size,size);
+        for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+          const i=y*size+x;
+          paint(pixels.data,i*4,x%16,y%16,wear[i],grain[i]);
+        }
+        panel.upload(pixels);
+        const t=panel.texture;
+        t.gammaSpace=false;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;
+        return t;
+      }
+      const gloss=map("gloss",(p,i,x,y,w,g)=>{
+        const grout=tile&&(x===15||y===15);
+        const shine=metal?.26+.46*g+.43*w:kind==="vinyl"?.16+.37*g+.62*w:.24+.19*g+.76*w;
+        p[i]=p[i+1]=p[i+2]=grout?7:255*shine;
+        p[i+3]=grout?48:255*(.18+.8*shine);
+      });
+      // The last texel of each 16px cell is the painted grout joint.
+      const normal=tile?map("bevel",(p,i,x,y,w)=>{
+        p[i]=128+(x===0?-32:x===14?32:0)+9*(w-.5);
+        p[i+1]=128+(y===0?32:y===14?-32:0)+8*(w-.5);
+        p[i+2]=252;p[i+3]=255;
+      }):null;
+      cache.set(kind,{gloss,normal});
+    }
+    const {gloss,normal}=cache.get(kind);
+    mat.specularTexture=gloss;mat.useGlossinessFromSpecularMapAlpha=true;
+    mat.specularColor.setAll(strength);mat.specularPower=power;
+    if(normal)mat.bumpTexture=normal;
+  }
+
+  function interiorFinish(mat,key){
+    if(isStone(key))return interiorStone(mat);
+    if(key==="steel"){mat.specularColor.set(.56,.61,.66);mat.specularPower=56}
+    if(key==="iron"){mat.specularColor.setAll(.24);mat.specularPower=20}
+    if(key==="rubber"){mat.specularColor.setAll(.39);mat.specularPower=15}
+    return mat;
+  }
+
   function interiorStone(mat){
     mat.customShaderNameResolve=()=>({vertex:"default",fragment:"interiorStone"});
-    if(mat.bumpTexture)mat.bumpTexture.level=.24;
-    mat.specularColor.setAll(.018);
+    if(mat.bumpTexture)mat.bumpTexture.level=.49;
+    mat.specularColor.setAll(.012);mat.specularPower=10;
     return mat;
   }
 
@@ -237,5 +288,5 @@
     }
     return {ctx,texture,upload};
   }
-  window.TEX={isStone,interiorStone,liftPan,liftWall,raster,cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
+  window.TEX={polish,interiorFinish,isStone,interiorStone,liftPan,liftWall,raster,cableJacket,faceAxes,concreteUV,rng,noise,fbm,canvas,cross,formwork,districtFinishes};
 })();
