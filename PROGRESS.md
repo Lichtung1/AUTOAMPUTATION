@@ -6,14 +6,18 @@ Read [AGENTS.md](AGENTS.md) for repository rules, [ART_DIRECTION.md](ART_DIRECTI
 
 **Playable endpoint** — Back at the main Admissions register. The fifth projection of patient 006 matches the ward circuit on the desk display.
 
+### Pinned concept · MO fabrication
+
+Explore the MO disc as a pattern for building physical things. Try a vertical reader when a horizontal tray would be too wide. After the merge, the printer might build a living creature. Keep the first prints practical so the last one breaks an expectation the player has learned. This is a future story idea.
+
 ### Physical assets
 
-[Clinic prop library](blender/props/README.md) documents the seven editable Blender sources and the independent export workflow. The ward uses two settled wool variants. The bed cards, ECG, monitor text and changes to circulation remain live. The MO transport accepts one shared housing at all three readers. The new ceramic leaves follow the same pivots as the electrodes and capillaries.
+[Clinic prop library](blender/props/README.md) documents the seven editable Blender sources and the independent export workflow. The ward uses two settled wool variants. The bed cards, ECG, monitor text and changes to circulation remain live. The MO transport accepts one shared housing at Admissions, Ward 04, Records and Theatre 06. The new ceramic leaves follow the same pivots as the electrodes and capillaries.
 
 ### Walk the current build
 
 1. **West → East.** Throw the breaker, follow the powered feeder and examine MO-06. The cabinet holds the operator manual. Reinstate the chipped interlock and fit it to the wall beside the main doors. The key is consumed and the disc stays in inventory.
-2. **Admissions → Records.** Let the dark hall wake up. Check the register and take the left aisle through the wired-glass doors into Ward 04. Each footboard has an inspectable patient record. Find the unmade bed at the back on the right. Walk between 05 and 06 to switch on the examination lamp. Read the card on the footboard and enter the six-digit patient number at Admissions with MO-06 inserted. The drive releases the disc when you step back. Follow the right aisle lights to the bed lift and choose Records. The middle bridge is accessible. Isolation 04 remains sealed.
+2. **Admissions → Records.** Let the dark hall wake up. Check the register and take the left aisle through the wired-glass doors into Ward 04. The footboard cards and bay numbers are dark. Find the unmade bed at the back on the right. Insert MO-06 in the amber-lit bedside reader. The exam lamp and roller pump start when the disc seats. The reader ejects it automatically. Read the card on the footboard and enter the six-digit patient number at Admissions with MO-06 inserted. The drive releases the disc when you step back. Follow the right aisle lights to the bed lift and choose Records. The middle bridge is accessible. Isolation 04 remains sealed.
 3. **Records → B1.** Insert MO-06 at the exchange rail. Connect the retained 72 BPM pulse to the last free circuit. The count reaches 256 and rolls over to 000. Follow the power failure back to the lift and descend to Patient Storage.
 4. **B1 → Surgical Services.** Pass the two vessels marked 006. At the far terminal use the three crossover relays to route both 72 BPM feeds to the primary. Press EXEC to isolate the secondary. Stepping away retains the switch positions. Turn back and approach the surviving vessel. Watch the shell split, the ram brace against the girder and the pump assemble. The hoses grow across the aisle. Follow the amber aisle lights back to the terminal and call the bed lift. Turn down the aisle to see ten neighbouring vessels split, brace and connect to the mains in sequence. The lift takes you to B2.
 5. **Surgical Services → Theatre 06.** Face the double doors and open them. Walk to the illuminated cabinet to the right of the C-arm. Insert MO-06. Compare the fixed intake film on the left to the advancing strip on the right. Use the arrow keys, Previous and Next buttons or a horizontal swipe. Wind back to compare the narrowing, collateral network and copper bypass.

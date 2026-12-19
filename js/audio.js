@@ -189,6 +189,25 @@ window.SOUND=(()=>{
   function play(kind){
     if(c?.state!=="running"||muted)return;
     const t=c.currentTime;
+    if(kind==="floorKey"){
+      strike(0,.068,t,.05,events,1620);
+      strike(207,.085,t+.074,.13,events);
+      strike(0,.045,t+.122,.055,events,731);
+      return;
+    }
+    if(kind==="liftBell"){
+      for(const f of [684,1022,1381])strike(f,.033,t,.85,events);
+      strike(519,.055,t+.29,1.13,events);
+      return;
+    }
+    if(kind==="trolley"){
+      for(let j=0;j<9;j++){
+        const v=.085-.012*Math.abs(4-j);
+        strike(0,v,t+j*.26,.23,events,426);
+        strike(113,v*.72,t+j*.26+.086,.22,events);
+      }
+      return;
+    }
     if(kind==="ballast"){
       strike(0,.055,t,.14,events,1180);
       strike(120,.05,t+.17,1.7,events);

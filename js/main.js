@@ -1,8 +1,34 @@
 const data=ASSETS.data,game={time:0};
+// Level meshes stay loaded for seamless lift transitions. Only submit the
+// current camera layer for animation, frustum checks and draw selection.
+function indexLevels(g){
+  const scene=g.scene,all=scene.getActiveMeshCandidates.bind(scene);
+  const lists=new Map();
+  const invalidate=()=>lists.clear();
+  scene.onNewMeshAddedObservable.add(invalidate);
+  scene.onMeshRemovedObservable.add(invalidate);
+  scene.getActiveMeshCandidates=()=>{
+    const camera=scene.activeCamera;
+    if(camera!==g.camera)return all();
+    const mask=camera.layerMask;
+    const skipWard=mask===2&&!g.triage.wardRoom.visible();
+    // The public hall ends at the ward threshold. Only skip it when the
+    // entire view points west, including the edges on ultrawide screens.
+    const skipHall=mask===2&&g.triage.wardRoom.hallBehindCamera();
+    const id=skipHall?-3:skipWard?-2:mask;
+    if(!lists.has(id)){
+      const data=scene.meshes.filter(m=>(m.layerMask&mask)&&!(skipWard&&m.wardInterior)&&!(skipHall&&m.publicHall));
+      lists.set(id,{data,length:data.length});
+    }
+    return lists.get(id);
+  };
+}
 async function build(g){
   g.scene=new B.Scene(g.engine);
   // Interactions use proximity. Pointer drags never need triangle picking.
   g.scene.skipPointerMovePicking=true;
+  g.scene.skipPointerDownPicking=true;
+  g.scene.skipPointerUpPicking=true;
   g.stairPitch=0;
   g.camera=new B.FreeCamera("eyes",V.Zero(),g.scene);
   g.camera.minZ=.034;g.camera.maxZ=145;
@@ -45,6 +71,7 @@ async function build(g){
   g.triage=await buildTriage(g);
   BOOT.set(.99,"preparing lift");
   await g.triage.warmLift();
+  indexLevels(g);
   BOOT.enterTriage=()=>{
     // Restore the post-entry checkpoint so the player can walk back outside.
     g.keyItems.add("MO-06");

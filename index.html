@@ -28,7 +28,13 @@
 <dialog id="chart" aria-label="Admission card"><canvas width="256" height="192" role="img"></canvas><button>Put back</button></dialog>
 <dialog id="terminal" aria-label="Admissions bed register" aria-describedby="registerText">
 <p id="registerText" aria-live="polite"></p>
-<label id="patientEntry" hidden>Patient no. <input id="patientNo" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="______"></label>
+<div id="patientEntry" hidden>
+<header><span id="padStatus">PATIENT NO.</span><output id="patientNo" aria-live="polite">______</output></header>
+<button>1</button><button>2</button><button>3</button>
+<button>4</button><button>5</button><button>6</button>
+<button>7</button><button>8</button><button>9</button>
+<button data-key="Backspace" aria-label="Delete last digit">DEL</button><button>0</button><button data-key="Enter">Enter</button>
+</div>
 <button id="traceBed" autofocus>Trace bed 06</button>
 <button id="bulletin">Service bulletin</button>
 <button id="disconnect">Step back</button>
@@ -59,7 +65,7 @@
 </div>
 </details>
 <label>Performance mode <span id="rate"></span><input id="fast" type="checkbox" aria-describedby="fastHelp"></label>
-<small id="fastHelp">Skip shadows and fine surface shading.</small>
+<small id="fastHelp">Skip shadows, bloom and fine surface shading. Render lines stay unchanged.</small>
 <label>PS1 dithering<input id="dither" type="checkbox"></label>
 <label>Dither strength<input id="strength" type="range" min="0" max="1.5" step="0.05"><output id="strengthValue" for="strength"></output></label>
 <label>Bits per channel<input id="bits" type="range" min="3" max="8" step="1"><output id="bitsValue" for="bits"></output></label>

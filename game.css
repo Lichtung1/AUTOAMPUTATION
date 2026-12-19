@@ -293,6 +293,25 @@ body::after{
 #chart canvas{display:block;width:min(76vw,82vh,440px);height:auto;image-rendering:pixelated}
 #chart button{color:#f4e8c6;position:static;margin-top:9px;padding:9px 24px;background:#17221e;border:1px solid #ad9d78}
 #terminal[open]{align-items:center;flex-wrap:wrap;justify-content:center}
-#patientEntry{background:#191f1e;color:#f8d594;font:18px "Service Narrow",sans-serif;padding:5px 10px}
-#patientNo{font:bold 19px monospace;color:#ffda9c;background:#0b1010;width:8ch;letter-spacing:2px;border:1px solid #978665;padding:3px;user-select:text}
-@media(max-width:640px){#terminal[open]{gap:4px}#terminal button{padding:8px}#patientEntry{font-size:14px}}
+#terminal.keypad[open]{
+  inset:0;margin:auto;width:min(74vh,330px);height:fit-content;max-height:100dvh;
+  display:block;background:#253232;border:3px solid #121918;padding:clamp(5px,1.8vh,13px);
+  box-shadow:inset 0 0 0 2px #61706a,0 8px 0 #0b1012,0 15px 45px #000c;
+}
+#terminal.keypad::backdrop{background:#060b0bd9}
+#terminal.keypad:not(.ready){visibility:hidden}
+#terminal.keypad:not(.ready)::backdrop{background:transparent}
+#terminal.keypad.ready{animation:padFocus .2s ease-out}
+@keyframes padFocus{from{transform:scale(.76) translateY(9%);opacity:.25}}
+@media(prefers-reduced-motion:reduce){#terminal.keypad.ready{animation:none}}
+#patientEntry:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(3px,1vh,7px)}
+#patientEntry header{grid-column:1/-1;text-align:center;background:#130f0a;color:#ffbd68;
+  border:3px inset #59615a;font:clamp(11px,3.4vh,16px) "Service Mono",monospace;padding:1vh 0}
+#patientEntry.error header{color:#ff8151}
+#patientNo{display:block;font-size:clamp(18px,7vh,34px);letter-spacing:.24em;padding-left:.24em}
+#terminal #patientEntry button{touch-action:manipulation;padding:0;min-height:0;height:clamp(35px,12.2vh,66px);
+  color:#1d2524;border:2px solid #ede0bb;border-bottom:5px solid #7b725d;text-shadow:none;
+  background:linear-gradient(#ded5ba,#b4ab91);font:bold clamp(18px,6vh,29px) "Service Mono",monospace}
+#terminal #patientEntry button[data-key]{font:clamp(14px,4.1vh,20px) "Service Narrow",sans-serif}
+#terminal #patientEntry button[data-key="Enter"]{background:#d88246;border-color:#efa865;border-bottom-color:#874523}
+#terminal.keypad #disconnect{margin-top:1vh;padding:0;width:100%;min-height:36px;height:10vh;max-height:46px}

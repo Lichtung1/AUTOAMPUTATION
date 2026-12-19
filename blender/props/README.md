@@ -10,7 +10,8 @@ Open the individual Blender file to edit. One Blender unit is one metre. Z is up
 | admission_terminal | The origin is the screen centre. The keyboard and printer share that datum. |
 | mo_reader | The origin is the centre of the cartridge mouth. Leave a 222 × 48 mm opening clear along +Y. |
 | egg_006 | The two leaves hinge independently. The closed front and rear versions are parked to the right in Blender. Each exports about its own base. |
-| surgical_c_arm | The column stays fixed while the arm turns around its local X axis at 1.62 m. |
+| surgical_c_arm | The column and table pedestal stay fixed. The arm rotates around local X at 1.62 m. The carriage carries the pads, rails and handle through the slide and lift settings. |
+| theatre_station | The cabinet faces +X. Its rotating feed wheel uses its own spindle pivot. Lamp, instrument trolley and aspirator are separate assemblies placed by js/theatre.js. |
 
 Save changes and export from the repository root. Substitute the source filename as needed.
 

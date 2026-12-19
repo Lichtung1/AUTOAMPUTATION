@@ -1,33 +1,56 @@
 const lockPrompt=$("#use"),touchPrompt=matchMedia("(pointer: coarse)");
 const terminal=$("#terminal");
 const traceBed=$("#traceBed");
-let readingBulletin=false;
+const entry=$("#patientEntry"),readout=$("#patientNo"),padStatus=$("#padStatus");
+let digits="",readingBulletin=false;
+function showDigits(error=false){
+  readout.textContent=digits.padEnd(6,"_");
+  padStatus.textContent=error?"NO MATCH · TRY AGAIN":"PATIENT NO.";
+  entry.classList.toggle("error",error);
+}
 function bedRegister(trace){
+  const ward=game.triage.ward;
   readingBulletin=trace==="bulletin";
-  $("#bulletin").textContent=trace==="bulletin"?"Bed register":"Service bulletin";
+  $("#bulletin").textContent=readingBulletin?"Bed register":"Service bulletin";
   $("#registerText").textContent=game.triage.register(trace);
-  traceBed.hidden=game.triage.complete;
-  const needsNumber=!game.triage.complete&&!game.triage.ward.verified&&trace!=="bulletin";
-  $("#patientEntry").hidden=!needsNumber;
-  traceBed.textContent=needsNumber?"Enter":trace===true?"Bed register":"Trace bed 06";
+  const locked=!ward.verified&&!game.triage.complete;
+  const pad=locked&&ward.lit&&!readingBulletin;
+  terminal.classList.toggle("keypad",pad);
+  entry.hidden=!pad;
+  $("#bulletin").hidden=pad;
+  traceBed.hidden=locked||game.triage.complete;
+  traceBed.textContent=trace===true?"Bed register":"Trace bed 06";
+  digits="";showDigits();
 }
 $("#bulletin").onclick=()=>bedRegister(readingBulletin?false:"bulletin");
-const patientNo=$("#patientNo");
-traceBed.onclick=()=>{
-  if(!$("#patientEntry").hidden){
-    if(!game.triage.ward.verify(patientNo.value)){
-      bedRegister("invalid");patientNo.select();SOUND.play("catch");return;
+traceBed.onclick=()=>bedRegister(!game.triage.tracing);
+function pressDigit(key){
+  if(entry.hidden||!terminal.open)return;
+  if(key==="Enter"){
+    if(digits.length!==6||!game.triage.ward.verify(digits)){
+      digits="";showDigits(true);SOUND.play("catch");return;
     }
-    patientNo.blur();SOUND.play("latch");
-  }else if(readingBulletin&&!game.triage.ward.verified)return bedRegister(false);
-  bedRegister(!game.triage.tracing);
-};
-patientNo.onkeydown=e=>{
-  if(e.key==="Enter"){e.preventDefault();traceBed.click()}
-  e.stopPropagation();
+    SOUND.play("latch");
+    bedRegister(true);traceBed.focus({preventScroll:true});return;
+  }
+  if(key==="Backspace")digits=digits.slice(0,-1);
+  else if(/^\d$/.test(key)&&digits.length<6)digits+=key;
+  else return;
+  SOUND.play("floorKey");showDigits();
+}
+for(const key of entry.querySelectorAll("button")){
+  key.onclick=()=>pressDigit(key.dataset.key||key.textContent);
+}
+terminal.onkeydown=e=>{
+  if(entry.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^\d$/.test(e.key)||e.key==="Backspace"||e.key==="Enter"){
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)pressDigit(e.key);
+  }
 };
 $("#disconnect").onclick=()=>terminal.close();
 terminal.onclose=()=>{
+  terminal.classList.remove("keypad","ready");
   game.terminal=false;
   game.triage.register(null);
   release();
@@ -37,6 +60,7 @@ function interaction(g){
   if(g.menu||g.transition||g.terminal||g.inspecting||g.discSlot?.ejectAt!=null||BOOT.waiting)return;
   const {x,z}=g.player.position;
   if(g.id==="triage"){
+    if(g.discSlot===g.triage.ward.slot||g.triage.ward.reading)return;
     const bedside=g.triage.ward.action();
     if(bedside)return bedside;
     const theatre=g.triage.theatre.action();
@@ -110,10 +134,10 @@ function useEntrance(key){
   if(["routing","connected","storageFault","liftHold"].includes(action))return;
   if(action==="checkStation")return;
   if(action==="callBedLift")return game.triage.callBedLift();
-  if(action==="darkCard")return;
+  if(action==="darkCard"||action==="unlitCard")return;
   if(action==="wardDoors"||action==="examLamp"||action==="readCard"){
     game.triage.ward.operate(action);
-    if(action==="examLamp")game.triage.register(null);
+
     return;
   }
   if(action==="films"||action==="openTheatre")return game.triage.theatre.operate(action);
@@ -189,7 +213,7 @@ function changeZone(g,inside){
 }
 
 const prompts={
-  wardDoors:"[E] PUSH · WARD 04",darkCard:"CARD TOO DARK · SWITCH BY HEADBOARD",examLamp:"[E] SWITCH ON EXAM LAMP",readCard:"[E] READ ADMISSION CARD",
+  wardDoors:"[E] PUSH · WARD 04",unlitCard:"TOO DARK · FIND THE UNMADE BED",darkCard:"TOO DARK · READER BY HEADBOARD",examLamp:"[E] INSERT MO-06 · EXAM LIGHT",readCard:"[E] READ ADMISSION CARD",
   films:"[E] INSERT MO-06 · ANGIOGRAPHY",openTheatre:"[E] OPEN THEATRE 06",
   isolate:"[E] ROUTE PULSE · 006",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
   readLine:"[E] INSERT MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",

@@ -17,7 +17,7 @@ for f in sorted(os.listdir(os.path.join(R, "textures"))) if os.path.isdir(os.pat
 props = ["models/props/prop_"+name+".glb" for name in (
     "battery_bank", "lockout_cabinet", "filing_cabinet", "operator_chair", "continuity", "registry", "b1",
     "hospital_bed", "bedside_monitor", "washbasin", "admission_terminal",
-    "mo_reader", "egg_006", "surgical_c_arm")]
+    "mo_reader", "egg_006", "surgical_c_arm","theatre_station","ward04","lift_keys","bed_hoist")]
 for path in [*parts, *props, "models/crt_monitor.glb", "models/crt_telemetry.glb", "models/west_room.glb", "models/east_room.glb"]:
     with open(os.path.join(R,path),"rb") as source:
         out["models"][path]=base64.b64encode(source.read()).decode()

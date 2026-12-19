@@ -8,8 +8,7 @@ async function buildStorage(g,bounds,datum,car){
   const castings={};
   for(const part of kit.meshes.slice(1)){
     const key=part.material.name;
-    part.parent=null;
-    part.bakeTransformIntoVertices(B.Matrix.Scaling(1,1,-1));
+    bakeInteriorMesh(part);
     part.layerMask=4;part.isPickable=false;
     castings[key]=part;
   }
@@ -111,6 +110,18 @@ async function buildStorage(g,bounds,datum,car){
     }
   }
   box(wall,6.38,5.5,19,.44,11,3.2);
+  // The car leaves a sightline beneath the landing. Continue the shaft
+  // down to B2 on the vault layer, outside the entire moving car envelope.
+  const lining=finish("iron",.064);
+  lining.name="Lower shaft lining";
+  lining.diffuseColor.set(.3,.34,.36);
+  box(lining,6.38,-5.25,19,.44,10.5,3.2);
+  box(lining,3.72,-5.49,19,.18,10.02,2.68);
+  for(const side of [-1,1]){
+    box(lining,5,-5.25,19+side*1.56,2.68,10.5,.44);
+    box(metal,5.7,-5.25,19+side*1.29,.18,10.5,.09);
+  }
+  box(lining,5,-10.6,19,2.74,.2,3.12);
   // The shaft is open to the aisle. Guide piers frame the car in motion.
   for(const side of [-1,1]){
     box(wall,3.56,5.5,19+side*1.61,.55,11,.52);
@@ -122,6 +133,12 @@ async function buildStorage(g,bounds,datum,car){
   box(soffit,-15.8,9.63,19,39.02,.85,38);
   box(soffit,-15.75,-2.08,19,39.12,.9,38);
   box(metal,-15.35,-.24,19,38.4,.48,2.77);
+  // Recessed joints between catwalk plates and continuous edge channels.
+  for(const s of [-1,1]){
+    box(steel,-15.35,.005,19+s*1.09,38.3,.01,.047);
+    box(rubber,-15.35,.004,19+s*1.16,38.3,.008,.076);
+  }
+  for(let i=0;i<17;i++)box(rubber,3.45-i*2.2,.003,19,.017,.006,2.12);
   box(wall,-34.53,.59,19,.23,1.18,2.8);
   const pierBases=[];
   const aisle=[],fixtures=[];
@@ -188,7 +205,14 @@ async function buildStorage(g,bounds,datum,car){
   }
   for(let x=0;x<256;x+=32){
     c.fillStyle="#353a3866";c.fillRect(x,0,1,256);
-    for(let j=0;j<5;j++)c.fillRect(x+j*5+3,34,3,11);
+    for(let j=0;j<5;j++){
+      c.fillStyle="#c8c6aa";c.fillRect(x+j*5+3,35,3,11);
+      c.fillStyle="#393d39";c.fillRect(x+j*5+3,34,3,11);
+    }
+    for(const y of [30,156,211]){
+      c.fillStyle="#aaa591";c.fillRect(x+5,y,4,3);
+      c.fillStyle="#161c1d";c.fillRect(x+6,y,2,2);
+    }
   }
   paint.upload();
   const shell=new B.StandardMaterial("Fired ceramic",scene);
@@ -693,5 +717,5 @@ async function buildStorage(g,bounds,datum,car){
       mat.emissiveTexture.level=ease((elapsedWave-i*1.25)/.55)*(.36+.73*beat);
     }
   }
-  return {update,canIsolate,isolate,recallAction,callBedLift,get returning(){return waveAt!==null}};
+  return {wardPump:pod.wardPump,update,canIsolate,isolate,recallAction,callBedLift,get returning(){return waveAt!==null}};
 }

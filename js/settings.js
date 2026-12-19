@@ -117,6 +117,15 @@ function settings(g){
     $("#scale").oninput();
   };
   selectPreset();
+  function syncBloom(){
+    const enabled=!prefs.fast&&prefs.bloom>0;
+    if(g.pipeline.bloomEnabled===enabled)return;
+    // Keep the final color quantization after the rebuilt pipeline.
+    g.camera.detachPostProcess(g.print);
+    g.pipeline.bloomEnabled=enabled;
+    g.pipeline.prepare();
+    g.camera.attachPostProcess(g.print);
+  }
   for(const key of Object.keys(prefs)){
     const item=$("#"+key);
     const checkbox=typeof prefs[key]==="boolean";
@@ -131,12 +140,16 @@ function settings(g){
         // Babylon shares these sampling switches across existing and streamed materials.
         const detail=!prefs.fast;
         g.scene.shadowsEnabled=detail;
+        syncBloom();
         B.MaterialFlags.BumpTextureEnabled=detail;
         B.MaterialFlags.SpecularTextureEnabled=detail;
         if(detail)g.shadowZone=null;
       }
       if(key==="brightness")g.scene.imageProcessingConfiguration.exposure=1.34*prefs.brightness;
-      if(key==="bloom")g.pipeline.bloomWeight=prefs.bloom;
+      if(key==="bloom"){
+        g.pipeline.bloomWeight=prefs.bloom;
+        syncBloom();
+      }
       if(key==="volume")SOUND.volume(prefs.volume/100);
     };
   }

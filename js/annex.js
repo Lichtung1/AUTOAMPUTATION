@@ -389,14 +389,14 @@ async function buildAnnex(g,side,wall,monitor,bay){
       light("Service strip",-.23,2.54,5.53,[.48,.82,.92],2.24,1.33,
         interior.filter(m=>m.material===concrete||m.name==="Link"));
       // The lamp sits just in front of the copper contacts.
-      spill=light("Contact lamp",.475,1.51,4.47,[1,.61,.29],1.32,.24,interior);
+      spill=light("Contact lamp",.475,1.51,4.47,[1,.61,.29],1.54,.36,interior);
     }else{
-      light("Cell inspection",-2.32,2.09,3.04,[1,.76,.49],2,.82,interior);
+      light("Cell inspection",-2.32,2.09,3.04,[1,.76,.49],2.35,1.06,interior);
       cone.innerAngle=.78;
       cone.diffuse.set(1,.937,.839);
       cone.specular.set(.17,.156,.135);
       cone.range=5.35;
-      cone.intensity=2.4;
+      cone.intensity=2.78;
       contactLight=light("Relay flash",1.18,1.8,4.69,[1,.51,.18],1.05,0,interior);
     }
   }
@@ -406,7 +406,7 @@ async function buildAnnex(g,side,wall,monitor,bay){
     bounce.groundColor.set(.689,.724,.78);
     bounce.diffuse.set(.867,.923,1);
   }
-  bounce.intensity=east ? .285 : .22;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
+  bounce.intensity=east ? .30 : .285;bounce.specular.setAll(0);bounce.includedOnlyMeshes=interior;
   const glow=east
     ? light("Raster spill",-1.24,1.47,4.39,[1,.66,.32],1.45,0,interior.filter(m=>m.material!==concrete))
     : light("Raster spill",-.87,1.66,4.5,[.48,.8,1],2.9,0,interior);

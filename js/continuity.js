@@ -496,7 +496,7 @@ function entrySocket(g){
   const scene=g.scene,mount=new B.TransformNode("Main entry socket",scene);
   mount.position.set(2.83,1.55,-13.31);
   function fit(mesh,mat){
-    mesh.material=mat;
+    mesh.material=mat;mesh.receiveShadows=true;
     mesh.parent=mount;
     mesh.layerMask=1;
     mesh.isPickable=false;
@@ -506,7 +506,7 @@ function entrySocket(g){
   function finish(name,tint){
     const m=new B.StandardMaterial(name,scene);
     m.diffuseColor=B.Color3.FromHexString(tint);
-    m.emissiveColor=m.diffuseColor.scale(.56);
+    m.emissiveColor=m.diffuseColor.scale(.15);
     m.specularColor.setAll(.16);
     return m;
   }
@@ -525,23 +525,24 @@ function entrySocket(g){
   bezel(steel,[[.191,.061],[.19,.113],[.18,.13],[.132,.13],[.123,.115],[.123,.018]]);
   function plate(name,radius,hole,depth,paint){
     const mat=finish(name,"#ffffff");
-    mat.emissiveColor.setAll(0);
+    mat.emissiveColor.setAll(.21);
     const map=new B.DynamicTexture(name,256,scene,false,B.Texture.NEAREST_SAMPLINGMODE);
     const c=map.getContext();
     c.translate(128,128);
     paint(c);
     map.update(false);
-    mat.emissiveTexture=map;
-    mat.disableLighting=true;
+    // These are engraved rings, lit by the same recessed lamp as the door.
+    mat.diffuseTexture=map;
+    mat.specularColor.setAll(.035);
     // Model both bores explicitly so a transparent texel cannot seal the socket.
     const face=fit(new B.Mesh(name,scene),mat);
     const v=new B.VertexData();
-    v.positions=[];v.uvs=[];v.indices=[];
+    v.positions=[];v.normals=[];v.uvs=[];v.indices=[];
     for(let i=0;i<=40;i++){
       const a=i*Math.PI/20;
       for(const r of [hole,radius]){
         const x=r*Math.cos(a),y=r*Math.sin(a);
-        v.positions.push(x,y,0);
+        v.positions.push(x,y,0);v.normals.push(0,0,-1);
         v.uvs.push(.5+.49*x/radius,.5-.49*y/radius);
       }
       const j=2*i;
@@ -602,7 +603,7 @@ function entrySocket(g){
     piston.position.z=stroke;
     clutch.position.z=-.132-.018*lock;
     clutch.rotation.z=turn*Math.PI/2;
-    copper.emissiveColor.set(.44+lock,.25+.54*lock,.1+.23*lock);
+    copper.emissiveColor.set(.11+.83*lock,.065+.43*lock,.033+.15*lock);
     dust(g.time-(g.slabStart??Infinity));
   }};
 }

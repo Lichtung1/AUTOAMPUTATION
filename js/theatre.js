@@ -33,13 +33,6 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   function flex(mat,r,...points){
     tube(mat,r,B.Curve3.CreateCatmullRomSpline(points.map(p=>new V(...p)),6,false).getPoints());
   }
-  function arc(mat,x,y,z,r,thickness,start,end,parent){
-    const path=Array.from({length:49},(_,i)=>{
-      const a=start+(end-start)*i/48;
-      return new V(x,y+r*Math.sin(a),z+r*Math.cos(a));
-    });
-    tube(mat,thickness,path,parent);
-  }
   function coat(style,r,g,b){
     const m=finish(style);m.emissiveColor.set(r,g,b);
     m.specularColor.setAll(.12);return m;
@@ -54,8 +47,10 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   const glaze=TEX.raster(scene,"Celadon tiles",128,128,true),ink=glaze.ctx,random=TEX.rng(607);
   ink.fillStyle="#2d4144";ink.fillRect(0,0,128,128);
   for(let j=0;j<128;j+=16)for(let i=0;i<128;i+=16){
-    ink.fillStyle=random()<.25?"#567673":"#62817c";ink.fillRect(i,j,15,15);
+    ink.fillStyle=random()<.25?"#547571":"#63817c";ink.fillRect(i,j,15,15);
     ink.fillStyle="#aac5b455";ink.fillRect(i,j,15,1);
+    ink.fillStyle="#14292566";ink.fillRect(i,j+14,15,1);ink.fillRect(i+14,j,1,14);
+    ink.fillStyle="#defce71c";ink.fillRect(i+1,j+1,1,12);
   }
   glaze.upload();tile.diffuseTexture=glaze.texture;tile.bumpTexture=null;
   const stone=coat("screed",.105,.125,.12);
@@ -105,6 +100,68 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     c.fillStyle="#18282b";c.fillRect(0,0,128,128);routeType(c,"06",12,12,104,99);
   });
   face(number,-15.29,2.95,18.7,1.68,1.68);
+  // A continuous recording left in the wall recorder. The trace becomes
+  // the same six-way circuit as the final exposure, printed in one ink.
+  const record=TEX.raster(scene,"Recovery strip",128,256,true);
+  const paper=record.ctx;
+  paper.fillStyle="#e8dbb9";paper.fillRect(0,0,128,256);
+  for(let i=0;i<256;i+=5){
+    paper.fillStyle=i%25?"#ab53312a":"#ab53316b";
+    paper.fillRect(6,i,116,1);paper.fillRect(i,0,1,256);
+    if(i%10===0)for(const x of [2,122]){
+      paper.fillStyle="#383731";paper.fillRect(x,i,4,5);
+    }
+  }
+  paper.fillStyle="#413b31";paper.font="bold 13px monospace";
+  paper.fillText("006 / POST OP",13,17);
+  paper.strokeStyle="#422320";paper.lineWidth=2.4;
+  const trace=new Path2D("M64 23V29");
+  for(let y=29;y<115;y+=32){
+    trace.lineTo(67,y+4);trace.lineTo(61,y+7);trace.lineTo(94,y+10);
+    trace.lineTo(48,y+13);trace.lineTo(64,y+16);trace.quadraticCurveTo(78,y+22,64,y+27);
+    trace.lineTo(64,y+32);
+  }
+  trace.lineTo(64,144);trace.lineTo(46,144);trace.lineTo(46,215);
+  trace.lineTo(82,215);trace.lineTo(82,144);trace.lineTo(64,144);
+  trace.moveTo(64,215);trace.lineTo(64,242);
+  for(const y of [159,179,199])for(const s of [-1,1]){
+    trace.moveTo(64+s*18,y);trace.lineTo(64+s*33,y);
+    trace.rect(64+s*33,y-4,s*14,8);
+  }
+  paper.stroke(trace);record.upload();
+  const chart=new B.StandardMaterial("Recorder paper",scene);
+  chart.diffuseTexture=record.texture;chart.specularColor.setAll(.015);
+  chart.maxSimultaneousLights=6;
+  chart.emissiveColor.setAll(.49);
+  block(iron,-15.18,1.7,18.7,.16,.39,.78);
+  block(green,-15.083,1.72,18.7,.05,.29,.718);
+  block(rubber,-15.05,1.65,18.7,.04,.064,.603);
+  face(chart,-15.022,1.134,18.7,.516,1.032);
+  block(silver,-15.014,1.67,18.7,.045,.022,.62);
+  // The wash missed the edge of the grate. Break the tide line with
+  // parallel mop strokes and a few isolated drops under the table.
+  const wash=TEX.raster(scene,"Theatre wash",256,256,true),rag=wash.ctx,rng=TEX.rng(610);
+  function spot(x,y,w,h,colour){
+    rag.fillStyle=colour;rag.beginPath();rag.ellipse(x,y,w,h,-.48,0,2*pi);rag.fill();
+  }
+  for(let i=0;i<380;i++){
+    const t=rng(),x=42+136*t,y=158-58*t+11*Math.sin(t*6);
+    spot(x+(rng()-.5)*26,y+(rng()+rng()-1)*42,3+rng()*16,1+rng()*7,"#58241114");
+  }
+  for(let i=0;i<92;i++)spot(38+rng()*160,82+rng()*112,1+rng()*2,1+rng(),"#44190686");
+  rag.globalCompositeOperation="destination-out";
+  for(let i=0;i<37;i++){
+    rag.strokeStyle="rgba(0,0,0,"+rng()*.83+")";
+    rag.beginPath();rag.arc(36,32,88+i,-.11,1.14+rng()*.35);rag.stroke();
+  }
+  wash.upload();wash.texture.hasAlpha=true;
+  const stain=new B.StandardMaterial("Dried rinse",scene);
+  stain.diffuseTexture=wash.texture;stain.useAlphaFromDiffuseTexture=true;
+  stain.specularColor.setAll(0);stain.emissiveColor.set(.071,.018,.006);
+  add(B.MeshBuilder.CreateGround("Rinse",{width:2.56,height:2.56},scene),stain,-8.36,.009,18.3);
+  block(iron,-7.86,.006,18.58,.34,.014,.34);
+  block(rubber,-7.86,.014,18.58,.29,.004,.29);
+  for(let i=-3;i<=3;i++)block(silver,-7.86,.017,18.58+i*.04,.292,.006,.016);
   // Pool the contact shadows beneath the heavy fixed equipment.
   const shade=TEX.raster(scene,"Table contact",128,128,true);
   const shadeInk=shade.ctx,falloff=shadeInk.createRadialGradient(64,64,6,64,64,64);
@@ -140,20 +197,21 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     [cx+.16*i,2.86-.21*i,16.25],[cx+.09*i,3.2,16.92]);
   // Empty segmented table with a narrow cantilever through the detector gap.
   solid(-10.34,18.14,3.94,1.25);solid(cx,16.89,1.2,1.12);
-  block(iron,-9.44,.09,cz,1.34,.18,1.16);
-  block(green,-9.44,.5,cz,.84,.74,.79);
-  block(silver,-9.44,.85,cz,.61,.39,.66);
   const carriage=node("Table rails",0,0,0);
-  block(silver,-9.44,.98,cz,.51,.27,.54,carriage);
-  block(iron,-10.28,1.067,cz,3.74,.13,.83,carriage);
-  for(const s of [-1,1]){
-    block(silver,-10.28,1.16,cz+s*.445,3.87,.07,.04,carriage);
-    for(let j=0;j<6;j++)block(green,-8.63-j*.65,1.11,cz+s*.443,.14,.14,.08,carriage);
+  const vinyl=new B.StandardMaterial("Theatre upholstery",scene);
+  const grain=TEX.raster(scene,"Pressed vinyl",128,128,true),seed=TEX.rng(176);
+  const pixels=grain.ctx.createImageData(128,128);
+  for(let i=0;i<pixels.data.length;i+=4){
+    const q=.82+.18*seed();
+    pixels.data.set([47*q,78*q,76*q,255],i);
   }
-  for(let j=0;j<5;j++){
-    block(porcelain,-8.78-j*.75,1.158,cz,.738,.085,.814,carriage);
-    block(rubber,-8.78-j*.75,1.222,cz,.715,.05,.74,carriage);
-  }
+  grain.upload(pixels);
+  grain.texture.wrapU=grain.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  vinyl.diffuseTexture=grain.texture;vinyl._dwNoWarp=true;
+  vinyl.specularColor.setAll(.115);vinyl.specularPower=26;
+  vinyl.emissiveColor.set(.09,.13,.13);
+  g.props("surgical_c_arm/pedestal",(m,mat)=>add(m,mat,cx,0,cz));
+  g.props("surgical_c_arm/carriage",(m,mat)=>add(m,mat,cx,0,cz,carriage),{glaze:vinyl});
   // Fixed engraved strips and moving brass indices on the table pedestal.
   const slideIndex=node("Slide index",0,0,0),liftIndex=node("Lift index",0,0,0);
   block(silver,-9.44,.58,cz+.404,.62,.38,.026);
@@ -165,31 +223,45 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   block(copper,-9.22,.58,cz+.432,.09,.014,.015,liftIndex);
   // Twin viewing boxes. Keep the intake exposure fixed while the right strip advances.
   const z=21.56;
-  solid(-10.28,z,1.12,3.14);
-  block(iron,-10.36,.105,z,.87,.21,3.05);
-  block(green,-10.36,1.25,z,.75,2.3,2.98);
-  block(iron,-9.966,1.64,z,.074,1.49,2.9);
-  block(silver,-9.92,.96,z,.15,.083,3.02);
-  block(green,-9.92,2.42,z,.25,.15,3.1);
-  block(glowStrip,-9.8,2.37,z,.036,.025,2.78);
+  solid(-10.28,z,1.12,3.25);
+  const hoodGlass=glow("Viewer hood",.78,.95,.98);
+  const lampGlass=glow("Reflector glass",.78,.944,.925);
+  function equipment(key,x,d,footprint){
+    g.props("theatre_station/"+key,(m,mat)=>add(m,mat,x,0,d),{light:key==="lamp"?lampGlass:hoodGlass});
+    if(footprint){
+      const [w,h]=footprint;
+      solid(x,d,w,h);
+      add(B.MeshBuilder.CreateGround("Caster shade",{width:w*1.68,height:h*1.76}),shadow,x,.007,d);
+    }
+  }
+  equipment("console",-10.36,z);
+  equipment("lamp",-8.28,15.17);
+  equipment("instruments",-8.93,15.74,[1.18,.68]);
+  equipment("aspirator",-13.5,16.4,[.73,1.21]);
+  // Match the small vacuum gauges to the film transport scale.
+  const gauge=print("Vacuum dial",128,128,c=>{
+    c.translate(64,64);c.fillStyle="#182123";c.fillRect(-64,-64,128,128);
+    c.fillStyle="#bab59a";c.beginPath();c.arc(0,0,60,0,pi*2);c.fill();
+    for(let i=-12;i<=12;i++){
+      c.save();c.rotate(i*.185);c.fillStyle=i>8?"#9c301a":"#162428";
+      c.fillRect(-1,-55,3,i%3?6:12);c.restore();
+    }
+    c.rotate(-.93);c.fillStyle="#121b1e";c.fillRect(-2,-44,4,54);
+  });
+  gauge.emissiveTexture.level=.64;
+  for(const side of [-1,1])face(gauge,-13.395,1.493,16.4+side*.216,.124,.124);
   // Channels A/B/C on the archival strip feed the lift, bearing and slide.
   const axes=["Angle","Slide","Lift"],channels=[2,0,1],target=[2,-2,1];
   const viewer=filmStrip(scene,axes,channels,target);
   for(const [offset,m,size] of [[-.927,viewer.reference,.85],[.206,viewer.current,1.27]]){
-    block(silver,-9.913,1.66,z+offset,.065,size+.072,size+.072);
     face(m,-9.874,1.66,z+offset,size,size);
-    for(const s of [-1,1])block(iron,-9.849,1.66+s*(size/2+.008),z+offset,.07,.038,size+.048);
-  }
-  for(const s of [-1,1]){
-    dial(silver,-9.828,1.66+s*.648,z+.206,.042,1.31,root,"z");
-    for(const end of [-1,1])dial(copper,-9.828,1.66+s*.648,z+.206+end*.63,.056,.043,root,"z");
   }
   const legend=print("Film controls",256,32,c=>{
     c.fillStyle="#141d1e";c.fillRect(0,0,256,32);
     c.fillStyle="#efc784";c.font="bold 21px monospace";c.fillText("MO-06   /   SERIES",12,24);
   });
   face(legend,-9.911,2.225,z-.93,.83,.104);
-  for(let j=0;j<10;j++)block(iron,-9.965,.35+.046*j,z-.67,.058,.022,1.13);
+
   for(const s of [-1,1]){
     block(iron,-10.48,3.56,z+s*.82,.11,2.48,.18);
     flex(s<0?rubber:copper,.039,[-10.36,2.32,z+s*1.22],[-10.55,3.18,z+s*1.47],
@@ -199,8 +271,8 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   const slot=drive(-9.716,floor+1.11,z-.93,-pi/2,(part,mat)=>{
     add(part,mat,part.position.x,part.position.y-floor,part.position.z);
   });
-  block(silver,-9.86,1.024,z-.93,.32,.042,.41);
-  block(live,-9.94,1.128,z-1.24,.043,.046,.083);
+
+  block(live,-9.9,1.128,z-1.24,.043,.046,.083);
   const dialPrint=print("Feed scale",128,128,c=>{
     c.translate(64,64);c.fillStyle="#111818";c.fillRect(-64,-64,128,128);
     for(let i=0;i<48;i++){
@@ -208,40 +280,35 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
       c.rotate(pi/24);
     }
   });
-  face(dialPrint,-9.758,1.625,z+1.158,.544,.544);
+  face(dialPrint,-9.75,1.625,z+1.158,.388,.388);
   const wheel=node("Film handwheel",-9.694,1.625,z+1.158);
-  dial(silver,-9.88,1.625,z+1.158,.247,.12);
-  dial(iron,-9.802,1.625,z+1.158,.22,.078);
-  dial(copper,0,0,0,.076,.19,wheel);
-  arc(silver,0,0,0,.213,.027,0,2*pi,wheel);
-  for(let i=0;i<3;i++){
-    const a=i*pi*2/3;
-    block(green,0,.117*Math.cos(a),.117*Math.sin(a),.048,.188,.041,wheel).rotation.x=a;
-  }
-  dial(rubber,.068,.21,0,.034,.162,wheel);
-  dial(copper,.16,.21,0,.038,.027,wheel);
+  g.props("theatre_station/wheel",(m,mat)=>add(m,mat,0,0,0,wheel));
   const caption=print("Transport",128,32,c=>{
     c.fillStyle="#d6c9a8";c.fillRect(0,0,128,32);
     c.fillStyle="#242218";c.font="bold 22px monospace";c.fillText("FEED",35,24);
     c.fill(new Path2D("M7 16L20 7V25ZM121 16L108 7V25Z"));
   });
-  face(caption,-9.891,1.23,z+1.158,.44,.11);
+  face(caption,-9.791,1.23,z+1.158,.44,.11);
   const indicators=[];
   for(let i=0;i<viewer.count;i++){
-    block(iron,-9.91,2.174,z+.924+.117*i,.07,.11,.096);
     const relay=glow("Exposure "+(i+1),.095,.105,.09);
     indicators.push(relay);
-    block(relay,-9.87,2.174,z+.924+.117*i,.02,.063,.065);
+    block(relay,-9.778,2.174,z+.924+.117*i,.02,.063,.065);
   }
   // Merge within each moving part, keeping all of Theatre 06 off other layers.
   for(const [parent,materials] of groups)for(const [mat,parts] of materials){
     const mesh=B.Mesh.MergeMeshes(parts,true,true);
+    if(!mesh)throw Error("Theatre mesh merge failed for "+mat.name);
     mesh.parent=parent;mesh.layerMask=8;mesh.isPickable=false;mesh.material=mat;
   }
-  const lights=[[-9.23,3.42,18.44,2.65],[-8.16,2.95,z,1.48],[-13.12,3.1,17,1.48]].map(([x,h,d,power])=>{
+  const lights=[[-9.23,3.42,18.44,2.65],[-8.16,2.95,z,1.48],[-13.12,3.1,17,1.48],
+    [-9.45,2.709,16.3,1.14,2.72]].map(([x,h,d,power,range=6])=>{
     const lamp=new B.PointLight("Theatre 06",new V(x,floor+h,d),scene);
-    lamp.includeOnlyWithLayerMask=8;lamp.diffuse.set(.76,.93,1);
-    lamp.range=6;lamp.intensity=power;lamp.setEnabled(false);
+    // Shared lift meshes also carry the upper floor masks and sit beyond lamp range.
+    lamp.includeOnlyWithLayerMask=8;lamp.excludeWithLayerMask=2|4;
+    if(x< -12)lamp.diffuse.set(1,.79,.54);
+    else lamp.diffuse.set(.76,.93,1);
+    lamp.range=range;lamp.intensity=power;lamp.setEnabled(false);
     return lamp;
   });
   let opened=null,active=false,index=0,previous=0,turned=-Infinity,exposed=false;

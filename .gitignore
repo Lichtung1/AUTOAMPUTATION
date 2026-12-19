@@ -19,3 +19,5 @@
 # Blender prop autosaves and local exporter cache
 /blender/props/*.blend[0-9]*
 /blender/props/__pycache__/
+/blender/__pycache__/
+/blender/ward04.blend[0-9]*

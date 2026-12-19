@@ -752,5 +752,24 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
     brace(age);
     drain(age);
   }
-  return {update,bankMechanism,sheathing,flow:flow.texture,connectedAt:7.1};
+  // Share the cassette with Ward 04, but keep its motion and power independent.
+  function wardPump(x,y,z){
+    const head=new B.TransformNode("Ward pump",scene);
+    head.position.set(x,y,z);head.rotation.y=-Math.PI/2;head.scaling.setAll(.56);
+    const wheel=new B.TransformNode("Ward rollers",scene);
+    wheel.parent=head;
+    for(const [source,parent] of [[drive,head],[rotor,wheel]]){
+      for(const mesh of source.getChildMeshes(true)){
+        if(mesh===slide||mesh===pin)continue;
+        const part=mesh.clone("Ward "+mesh.name,parent,true);
+        part.layerMask=2;part.wardInterior=true;part.receiveShadows=true;
+        if(mesh===loop)part.makeGeometryUnique();
+      }
+    }
+    return age=>{
+      const phase=Math.max(0,age)*1.2,t=phase%1;
+      wheel.rotation.z=options.motion?-(Math.floor(phase)+.23*t+.77*ease((t-.42)/.58))*Math.PI*2/3:0;
+    };
+  }
+  return {update,bankMechanism,wardPump,sheathing,flow:flow.texture,connectedAt:7.1};
 }
