@@ -312,8 +312,16 @@ async function continuityReader(g,root,mount,wall){
     memo.setEnabled(!owned||g.inspecting);
     if(g.discSlot){
       const t=ease((g.time-g.discSlot.loadedAt-.24)/.57);
-      grip.position.set(0,.01*(1-t),-.226+.293*t);
-      grip.rotationQuaternion.copyFrom(B.Quaternion.FromEulerAngles(Math.PI/2-.29*(1-ease(t/.32)),0,0));
+      // Spring release, roller stop, then withdraw clear of the rails before tilting.
+      const age=g.discSlot.ejectAt===null?-1:g.time-g.discSlot.ejectAt;
+      const kick=ease((age-.21)/.085),feed=ease((age-.295)/.265);
+      const pull=ease((age-.68)/.29),stow=ease((age-.835)/.26);
+      grip.position.set(.05*stow,.01*(1-t)+.018*pull-.45*stow,
+        -.226+.293*t-.032*kick-.113*feed-.252*pull);
+      const tiltIn=.29*(1-ease(t/.32));
+      grip.rotationQuaternion.copyFrom(B.Quaternion.FromEulerAngles(
+        Math.PI/2-tiltIn-.32*stow,.12*stow,-.08*stow));
+      grip.setEnabled(age<1.095);
     }else if(g.inspecting){
       const c=g.camera,rot=B.Quaternion.FromEulerAngles(c.rotation.x,c.rotation.y-Math.PI/2,0);
       const local=new V(-c.position.z-27,c.position.y+.34,c.position.x-15);

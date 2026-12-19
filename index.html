@@ -25,11 +25,25 @@
   <article aria-live="polite"></article>
   <nav><button id="prevPage">← PREV</button><span></span><button id="nextPage">NEXT →</button><button id="fileManual">PUT BACK</button></nav>
 </dialog>
+<dialog id="chart" aria-label="Admission card"><canvas width="256" height="192" role="img"></canvas><button>Put back</button></dialog>
 <dialog id="terminal" aria-label="Admissions bed register" aria-describedby="registerText">
 <p id="registerText" aria-live="polite"></p>
+<label id="patientEntry" hidden>Patient no. <input id="patientNo" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="______"></label>
 <button id="traceBed" autofocus>Trace bed 06</button>
 <button id="bulletin">Service bulletin</button>
 <button id="disconnect">Step back</button>
+</dialog>
+<dialog id="isolation" aria-label="B1 circulation relays" aria-describedby="relayStatus">
+  <output id="relayStatus" aria-live="polite"></output>
+  <button data-relay="0">A</button><button data-relay="1">B</button><button data-relay="2">C</button>
+  <button id="applyRoute">Exec</button><button id="leaveRoute">Step back</button>
+</dialog>
+<dialog id="films" aria-label="Angiography film transport">
+  <output id="filmStatus" aria-live="polite"></output>
+  <section id="gantry" aria-label="C-arm positioning" hidden></section>
+  <nav><button id="rewindFilm" aria-keyshortcuts="ArrowLeft">◀ Previous</button>
+  <button id="advanceFilm" aria-keyshortcuts="ArrowRight">Next ▶</button>
+  <button id="ejectFilm" aria-keyshortcuts="Escape">Eject MO-06</button></nav>
 </dialog>
 <button id="sound" aria-label="Toggle sound">Sound</button>
 <button id="configure" aria-controls="settings" aria-expanded="false">Settings</button>

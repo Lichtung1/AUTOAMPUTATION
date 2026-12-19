@@ -561,9 +561,63 @@ async function buildStorage(g,bounds,datum,car){
     if(recallAction()!=="callBedLift")return;
     called=true;reading(3);SOUND.play("latch");
   }
-  function isolate(){
-    start=g.time;
-    SOUND.play("latch");
+  // Each crossover swaps a pair of rails. The upper pair feeds the primary.
+  const panel=$("#isolation"),keys=[...panel.querySelectorAll("[data-relay]")];
+  const crossed=[false,false,false],pairs=[0,2,1];
+  let commitRoute=null;
+  function previewRoute(rejected=false){
+    const c=screen.ctx;
+    c.save();
+    c.fillStyle="#091716";c.fillRect(0,0,256,192);
+    c.font="bold 16px monospace";c.textAlign="center";
+    c.fillStyle="#b7d2b6";c.fillRect(5,5,246,23);
+    c.fillStyle="#10231e";c.fillText("006 / PULSE ROUTING",128,22);
+    let rails=[false,true,true,false];
+    const y=i=>63+21*i;
+    for(const [j,pair] of pairs.entries()){
+      const x=34+j*42;
+      keys[j].setAttribute("aria-pressed",String(crossed[j]));
+      c.fillStyle=crossed[j]?"#ffc47a":"#b7d2b6";
+      c.fillText("ABC"[j],x+21,47);
+      c.fillStyle="#23433b";c.fillRect(x+2,y(pair)-8,38,37);
+      for(const live of [false,true])rails.forEach((on,i)=>{
+        if(live!==on)return;
+        const dest=crossed[j]&&(i===pair||i===pair+1)?2*pair+1-i:i;
+        c.strokeStyle=on?"#ffc47a":"#678679";c.lineWidth=on?4:2;
+        c.beginPath();c.moveTo(x,y(i));c.lineTo(x+9,y(i));
+        c.lineTo(x+33,y(dest));c.lineTo(x+42,y(dest));c.stroke();
+        if(!j&&on){c.fillStyle="#ffc47a";c.fillText("72",20,y(i)+5)}
+      });
+      if(crossed[j])[rails[pair],rails[pair+1]]=[rails[pair+1],rails[pair]];
+    }
+    const primary=72*(Number(rails[0])+Number(rails[1]));
+    for(const i of [0,1]){
+      c.font="bold 15px monospace";c.fillStyle="#cce1cc";c.fillText(i?"SECONDARY":"PRIMARY",208,y(2*i)+4);
+      c.fillStyle="#ffc47a";c.fillText(String(i?144-primary:primary),208,y(2*i)+23);
+    }
+    c.fillStyle="#b7d2b6";c.fillText(rejected?"SECONDARY STILL LIVE":"BOTH TO PRIMARY",128,157);
+    c.fillStyle="#ffce86";c.fillText("ISOLATE SECONDARY",128,179);
+    c.restore();screen.upload();
+    $("#relayStatus").textContent="Route both pulses to primary. Primary "+primary+" BPM. Secondary "+(144-primary)+" BPM.";
+    return primary;
+  }
+  keys.forEach((key,i)=>key.onclick=()=>{
+    crossed[i]=!crossed[i];SOUND.play("catch");previewRoute();
+  });
+  $("#leaveRoute").onclick=()=>panel.close();
+  $("#applyRoute").onclick=()=>{
+    if(previewRoute(true)!==144){SOUND.play("catch");return}
+    panel.close();
+    start=g.time;reading(1);SOUND.play("latch");commitRoute();
+  };
+  panel.onclose=()=>{
+    if(start===null)reading(0);
+    g.terminal=false;release();
+  };
+  function isolate(done){
+    commitRoute=done;
+    release();g.velocity.setAll(0);g.terminal=true;
+    previewRoute();panel.showModal();
   }
   function update(inside){
     if(active!==inside){
@@ -571,6 +625,12 @@ async function buildStorage(g,bounds,datum,car){
       for(const l of sources)l.setEnabled(active);
     }
     if(!active){pod.update(false);return}
+    if(panel.open){
+      const cam=g.camera;
+      const dist=Math.max(1.21,1.4/g.engine.getAspectRatio(cam))/(2*Math.tan(cam.fov/2));
+      cam.position.set(-33.515+dist,datum+1.58,19);
+      cam.rotation.set(0,-Math.PI/2,0);
+    }
     const elapsed=start===null?0:g.time-start;
     const cut=elapsed>.48;
     if(cut&&!disconnected){

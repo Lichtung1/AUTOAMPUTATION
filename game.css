@@ -253,3 +253,46 @@ body::after{
 #settings #fullscreen,#screenHelp{grid-column:1/-1}
 #settings #fullscreen{padding:8px 0;text-align:left;color:#b0daca}
 #screenHelp{padding:8px 0;line-height:1.5}
+
+/* Full-frame drag area above the optical transport. */
+#films{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;background:transparent;color:#f2eacf;cursor:ew-resize}
+#films::backdrop{background:transparent}
+#filmStatus{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#films nav{position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;white-space:nowrap}
+#films button{position:static;font:clamp(13px,3vh,18px) "Service Narrow",sans-serif;
+  text-transform:uppercase;padding:7px 14px;border:1px solid #a69676;border-bottom:4px solid #645942;background:#191e1e}
+#films button:disabled{opacity:.48;cursor:default}
+#films button:focus-visible{outline:2px solid #ffca78}
+#films #advanceFilm:not(:disabled){color:#222;text-shadow:none;background:#e6d6b6}
+
+#gantry:not([hidden]){display:flex;position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);gap:1vw}
+#gantry div{display:flex;align-items:center;background:#141b1b;border:1px solid #797465}
+#gantry output{font:16px "Service Narrow",sans-serif;color:#ffd58e;text-align:center;width:66px;line-height:1.06}
+#gantry button{font-size:22px;padding:4px;width:42px;height:43px}
+#films #gantry:not([hidden])+nav{bottom:auto;top:2vh}
+@media(max-width:490px){
+  #gantry output{width:43px;font-size:13px}
+  #gantry button{width:34px}
+  #films button{padding-inline:7px}
+}
+
+#isolation{position:fixed;inset:auto 0 max(2vh,env(safe-area-inset-bottom)) 0;margin:0 auto;
+  padding:0;border:0;background:transparent}
+#isolation[open]{display:flex;gap:clamp(3px,1vw,9px)}
+#isolation::backdrop{background:transparent}
+#relayStatus{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#isolation button{position:static;min-width:42px;min-height:43px;padding:6px 10px;background:#172323;
+  color:#e4dbc3;border:1px solid #ab9e82;border-bottom:4px solid #645942;font:18px "Service Narrow",sans-serif;text-transform:uppercase}
+#isolation button[aria-pressed=true]{background:#e9dbb9;color:#172323;text-shadow:none}
+#isolation #applyRoute{background:#913917}
+#isolation button:focus-visible{outline:2px solid #ffc468;outline-offset:-3px}
+#chart{background:#393e36;border:5px solid #77715d;padding:10px;text-align:center}
+#chart::backdrop{background:#050908a6}
+#chart canvas{display:block;width:min(76vw,82vh,440px);height:auto;image-rendering:pixelated}
+#chart button{color:#f4e8c6;position:static;margin-top:9px;padding:9px 24px;background:#17221e;border:1px solid #ad9d78}
+#terminal[open]{align-items:center;flex-wrap:wrap;justify-content:center}
+#patientEntry{background:#191f1e;color:#f8d594;font:18px "Service Narrow",sans-serif;padding:5px 10px}
+#patientNo{font:bold 19px monospace;color:#ffda9c;background:#0b1010;width:8ch;letter-spacing:2px;border:1px solid #978665;padding:3px;user-select:text}
+@media(max-width:640px){#terminal[open]{gap:4px}#terminal button{padding:8px}#patientEntry{font-size:14px}}

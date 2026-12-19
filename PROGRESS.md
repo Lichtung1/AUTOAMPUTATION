@@ -4,15 +4,16 @@
 
 Read [AGENTS.md](AGENTS.md) for repository rules, [ART_DIRECTION.md](ART_DIRECTION.md) for the look and [the pitch](MOYAMOYA_PITCH.md) for the story. This page tracks what actually runs. The older clinic and airlock notes below describe previous builds.
 
-**Playable endpoint** — The bed lift opens onto B2 Surgical Services. The corridor ends at the closed doors of Theatre 06. The car returns to Admissions and the player keeps MO-06.
+**Playable endpoint** — Back at the main Admissions register. The fifth projection of patient 006 matches the ward circuit on the desk display.
 
 ### Walk the current build
 
 1. **West → East.** Throw the breaker, follow the powered feeder and examine MO-06. The cabinet holds the operator manual. Reinstate the chipped interlock and fit it to the wall beside the main doors. The key is consumed and the disc stays in inventory.
-2. **Admissions → Records.** Let the dark hall wake up. Insert MO-06 into the register and trace Bed 06. The drive releases the disc when you step back. Follow the right aisle lights to the bed lift and choose Records. The middle bridge is accessible. Isolation 04 remains sealed.
+2. **Admissions → Records.** Let the dark hall wake up. Check the register and take the left aisle through the wired-glass doors into Ward 04. Each footboard has an inspectable patient record. Find the unmade bed at the back on the right. Walk between 05 and 06 to switch on the examination lamp. Read the card on the footboard and enter the six-digit patient number at Admissions with MO-06 inserted. The drive releases the disc when you step back. Follow the right aisle lights to the bed lift and choose Records. The middle bridge is accessible. Isolation 04 remains sealed.
 3. **Records → B1.** Insert MO-06 at the exchange rail. Connect the retained 72 BPM pulse to the last free circuit. The count reaches 256 and rolls over to 000. Follow the power failure back to the lift and descend to Patient Storage.
-4. **B1 → Surgical Services.** Pass the two vessels marked 006. At the far terminal isolate the secondary occupant. Turn back and approach the surviving vessel. Watch the shell split, the ram brace against the girder and the pump assemble. The hoses grow across the aisle. Follow the amber aisle lights back to the terminal and call the bed lift. Turn down the aisle to see ten neighbouring vessels split, brace and connect to the mains in sequence. The lift takes you to B2.
-5. **Surgical Services → Admissions.** Walk to Theatre 06. Return to the lift to ride back to Admissions.
+4. **B1 → Surgical Services.** Pass the two vessels marked 006. At the far terminal use the three crossover relays to route both 72 BPM feeds to the primary. Press EXEC to isolate the secondary. Stepping away retains the switch positions. Turn back and approach the surviving vessel. Watch the shell split, the ram brace against the girder and the pump assemble. The hoses grow across the aisle. Follow the amber aisle lights back to the terminal and call the bed lift. Turn down the aisle to see ten neighbouring vessels split, brace and connect to the mains in sequence. The lift takes you to B2.
+5. **Surgical Services → Theatre 06.** Face the double doors and open them. Walk to the illuminated cabinet to the right of the C-arm. Insert MO-06. Compare the fixed intake film on the left to the advancing strip on the right. Use the arrow keys, Previous and Next buttons or a horizontal swipe. Wind back to compare the narrowing, collateral network and copper bypass.
+6. **Theatre 06 → Admissions.** At Copper Bypass, choose Align C-arm. Read the channel marks on films 01–03 and follow the copper relay diagram on 04 to restore the three machine scales, then choose Expose. A miss leaves the settings intact. Films returns to the strip. Eject the disc with Escape or Eject MO-06. Walk back through the open doors and use the lift to return to Admissions. Follow the amber aisle lights to the register and check the pulse. The room, film artwork and transport live in `js/theatre.js`. The shared drive and lift are in `js/triage.js`.
 
 ### Where to work
 

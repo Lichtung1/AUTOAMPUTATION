@@ -189,6 +189,12 @@ window.SOUND=(()=>{
   function play(kind){
     if(c?.state!=="running"||muted)return;
     const t=c.currentTime;
+    if(kind==="ballast"){
+      strike(0,.055,t,.14,events,1180);
+      strike(120,.05,t+.17,1.7,events);
+      strike(240,.021,t+.19,1.4,events);
+      return;
+    }
     if(kind==="monitor"){
       strike(772,.038,t,.16,events);
       strike(386,.026,t,.12,events);

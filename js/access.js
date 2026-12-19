@@ -7,10 +7,25 @@ function bedRegister(trace){
   $("#bulletin").textContent=trace==="bulletin"?"Bed register":"Service bulletin";
   $("#registerText").textContent=game.triage.register(trace);
   traceBed.hidden=game.triage.complete;
-  traceBed.textContent=trace===true?"Bed register":"Trace bed 06";
+  const needsNumber=!game.triage.complete&&!game.triage.ward.verified&&trace!=="bulletin";
+  $("#patientEntry").hidden=!needsNumber;
+  traceBed.textContent=needsNumber?"Enter":trace===true?"Bed register":"Trace bed 06";
 }
 $("#bulletin").onclick=()=>bedRegister(readingBulletin?false:"bulletin");
-traceBed.onclick=()=>bedRegister(!game.triage.tracing);
+const patientNo=$("#patientNo");
+traceBed.onclick=()=>{
+  if(!$("#patientEntry").hidden){
+    if(!game.triage.ward.verify(patientNo.value)){
+      bedRegister("invalid");patientNo.select();SOUND.play("catch");return;
+    }
+    patientNo.blur();SOUND.play("latch");
+  }else if(readingBulletin&&!game.triage.ward.verified)return bedRegister(false);
+  bedRegister(!game.triage.tracing);
+};
+patientNo.onkeydown=e=>{
+  if(e.key==="Enter"){e.preventDefault();traceBed.click()}
+  e.stopPropagation();
+};
 $("#disconnect").onclick=()=>terminal.close();
 terminal.onclose=()=>{
   game.terminal=false;
@@ -19,9 +34,13 @@ terminal.onclose=()=>{
 };
 
 function interaction(g){
-  if(g.menu||g.transition||g.terminal||g.inspecting||BOOT.waiting)return;
+  if(g.menu||g.transition||g.terminal||g.inspecting||g.discSlot?.ejectAt!=null||BOOT.waiting)return;
   const {x,z}=g.player.position;
   if(g.id==="triage"){
+    const bedside=g.triage.ward.action();
+    if(bedside)return bedside;
+    const theatre=g.triage.theatre.action();
+    if(theatre)return theatre;
     if(g.triage.canIsolate())return "isolate";
     const call=g.triage.recallAction();
     if(call)return call;
@@ -91,6 +110,13 @@ function useEntrance(key){
   if(["routing","connected","storageFault","liftHold"].includes(action))return;
   if(action==="checkStation")return;
   if(action==="callBedLift")return game.triage.callBedLift();
+  if(action==="darkCard")return;
+  if(action==="wardDoors"||action==="examLamp"||action==="readCard"){
+    game.triage.ward.operate(action);
+    if(action==="examLamp")game.triage.register(null);
+    return;
+  }
+  if(action==="films"||action==="openTheatre")return game.triage.theatre.operate(action);
   if(action==="isolate")return game.triage.isolate();
   if(action==="readLine"||action==="connectLine")return game.triage.operateExchange();
   if(action==="surgery"||action==="ascend"||action==="descend"||action==="storage")return game.triage.ride();
@@ -123,7 +149,6 @@ function useEntrance(key){
   lockPrompt.hidden=true;
   if(action==="terminal"){
     game.terminal=true;
-    game.atRegister=game.time;
     SOUND.play("latch");
     bedRegister(false);
     terminal.showModal();
@@ -164,7 +189,9 @@ function changeZone(g,inside){
 }
 
 const prompts={
-  isolate:"[E] ISOLATE",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
+  wardDoors:"[E] PUSH · WARD 04",darkCard:"CARD TOO DARK · SWITCH BY HEADBOARD",examLamp:"[E] SWITCH ON EXAM LAMP",readCard:"[E] READ ADMISSION CARD",
+  films:"[E] INSERT MO-06 · ANGIOGRAPHY",openTheatre:"[E] OPEN THEATRE 06",
+  isolate:"[E] ROUTE PULSE · 006",callBedLift:"[E] CALL BED LIFT",checkStation:"CALL LIFT AT B1 TERMINAL",
   readLine:"[E] INSERT MO-06 AT EXCHANGE",connectLine:"[E] CONNECT PULSE",
   routing:"TRANSFERRING PULSE…",connected:"BED 06 CONNECTED · 72 BPM",
   liftHold:"LIFT HELD · EXCHANGE BUSY",storageFault:"ADDRESS 000 · CHECK BED LIFT",
@@ -176,16 +203,6 @@ const prompts={
   syncing:"READING MO–06…",powered:"POWER ON  /  CHECK EAST BOOTH",offline:"NO POWER — ENGAGE WEST HV BUS FEED",synced:"MAIN ENTRY UNLOCKED  /  HEAD TO STEPS",
   enter:"[E] ENTER ANNEX",exit:"[E] EXIT TO COURTYARD",terminal:"[E] INSERT MO-06 · BED REGISTER"};
 function accessStep(g,dt){
-  if(g.terminal){
-    // Move only the view. The player's feet and return pose stay on the floor.
-    const c=g.camera,t=options.motion?ease((g.time-g.atRegister)/.45):1;
-    const distance=Math.max(.48,.68/g.engine.getAspectRatio(c))/Math.tan(c.fov/2);
-    const focus=1-ease((g.time-g.atRegister-.68)/.35);
-    const view=V.Lerp(new V(0,1.574,7.087-distance),new V(.665,1.49,6.237),focus);
-    c.position.copyFrom(V.Lerp(c.position,view,t));
-    c.rotation.y+=t*Math.atan2(-Math.sin(c.rotation.y),Math.cos(c.rotation.y));
-    c.rotation.x+=t*(.416*focus-c.rotation.x);
-  }
   const fade=g.transition;
   if(fade){
     const t=(g.time-fade.start)/.32;
