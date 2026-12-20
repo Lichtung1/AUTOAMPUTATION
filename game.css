@@ -7,6 +7,9 @@ body{margin:0;background:#05080b;color:#e7e5dc;overflow:hidden;font:15px "Servic
 #fade{background:#05080b;opacity:0;transition:opacity .16s;pointer-events:none}
 #rotate{display:grid;place-content:center;background:#0b1014;letter-spacing:2px}
 #rotate{display:none}
+#admitting:not([hidden]){position:fixed;inset:0;z-index:6;display:grid;place-content:center;gap:12px;
+  background:#05080b;color:#d5e2dc;text-align:center;letter-spacing:.2em;font:18px "Service Narrow",sans-serif}
+#admitting span{color:#97b6b3;font:12px "Service Mono",monospace;letter-spacing:.04em}
 @media(orientation:portrait){#rotate{display:grid;z-index:10}}
 #joy{position:fixed;inset:0 45% 0 0;display:grid;place-items:center}
 .pad,#stick{display:grid;place-items:center;border:1px solid #efece466;border-radius:50%;width:94px;height:94px;pointer-events:none}
@@ -127,7 +130,8 @@ body::after{
 }
 #begin{display:flex;gap:10px}
 #begin button{border:1px solid #637073;text-transform:uppercase;letter-spacing:.1em;padding:13px 16px}
-@media(max-width:470px){#load #begin{gap:4px}#begin button{padding:11px 7px;letter-spacing:.04em}}
+#load.loading:not(.done) span{display:block;font:12px "Service Mono",monospace;color:#afbab6;letter-spacing:.08em}
+@media(max-width:620px){#load #begin{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}#load.failed #begin{display:none}#begin button{padding:11px 7px;letter-spacing:.04em}}
 #begin button:hover,#begin button:focus-visible{background:#e2ebf5;color:#101519}
 #load.ready:not(.done) #begin{visibility:visible;opacity:1}
 #load.done #begin{visibility:inherit;opacity:0;transition:opacity .25s ease-out}
@@ -153,7 +157,8 @@ body::after{
 #terminal::backdrop{background:transparent}
 #registerText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #terminal button{position:static;background:#182021;border:1px solid #9b947e;border-bottom:4px solid #655e4e;font:clamp(14px,3vh,19px) "Service Narrow",sans-serif;text-transform:uppercase;padding:8px 16px}
-#terminal #traceBed{background:#e3d7b9;color:#151c1b;text-shadow:none}
+#terminal #releaseIsolation:disabled{opacity:.55}
+#terminal #releaseIsolation,#terminal #traceBed{background:#e3d7b9;color:#151c1b;text-shadow:none}
 #terminal button:focus-visible{outline:2px solid #ffc468;outline-offset:2px}
 #terminal button:active{transform:translateY(2px)}
 
@@ -300,8 +305,12 @@ body::after{
 #chart button{color:#f4e8c6;bottom:max(3vh,env(safe-area-inset-bottom));min-width:92px;background:#081112db}
 #chart button:focus{outline:none}
 #chart button:focus-visible{box-shadow:inset 0 -2px #d4bd91}
-#hitchReport{grid-column:1/-1;width:100%;resize:vertical;background:#081112;color:#d1e4d4;
-  border:1px solid #526865;font:11px "Service Mono",monospace;white-space:pre;user-select:text;touch-action:pan-y pan-x}
+#loadDiagnostics{position:absolute;top:var(--top,10px);right:var(--right);max-width:90vw;text-align:right}
+#loadDiagnostics button,#settings #copyDebug{font:12px "Service Mono",monospace;color:#a0cabb;padding:12px;letter-spacing:.04em}
+#settings #copyDebug{border:1px solid #526865;margin:6px 0;text-align:left}
+#loadReport:not([hidden]){display:block;width:min(90vw,460px)}
+#loadReport,#hitchReport{grid-column:1/-1;width:100%;resize:vertical;background:#081112;color:#d1e4d4;
+  border:1px solid #526865;font:11px "Service Mono",monospace;white-space:pre;user-select:text;-webkit-user-select:text;touch-action:pan-y pan-x}
 #terminal[open]{align-items:center;flex-wrap:wrap;justify-content:center}
 #terminal.keypad[open]{
   inset:0;margin:auto;width:min(74vh,330px);height:fit-content;max-height:100dvh;

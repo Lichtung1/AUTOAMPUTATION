@@ -17,10 +17,10 @@ async function check(base){
     return fs.readFileSync(path,"utf8");
   }
   const ctx=vm.createContext({
-    console,location:new URL(base),AudioContext:OpeningAudio,
+    console,performance,location:new URL(base),AudioContext:OpeningAudio,
     addEventListener(type,fn){handlers[type]=fn},removeEventListener(type){delete handlers[type]},
     document:{
-      querySelector:id=>ui[id]??={style:{},classList:{add(name){ui[id].state=name}}},createElement:()=>({}),
+      querySelector:id=>ui[id]??={style:{},remove(){delete ui[id]},classList:{add(name){ui[id].state=name},remove(name){if(ui[id].state===name)delete ui[id].state}}},createElement:()=>({}),
       head:{appendChild(link){resource(link.href);preloads.push(link.href)}},
       body:{appendChild(script){
         new vm.Script(resource(script.src),{filename:script.src});
@@ -42,9 +42,13 @@ async function check(base){
   }
   await new Promise(resolve=>setImmediate(resolve));
   ctx.SOUND={resume(){resumes++}};
+  let checkpoint=false;
+  ctx.BOOT.enterTriage=()=>{checkpoint=ctx.BOOT.isolation};
   ctx.BOOT.done();
   if(base.startsWith("http:"))handlers.keydown({key:"Enter"});
-  if(base.startsWith("https:"))card.onclick({});
+  if(base.startsWith("https:"))handlers.keydown({type:"keydown",key:"4",preventDefault(){},stopImmediatePropagation(){}});
+  await Promise.resolve();
+  assert.equal(checkpoint,base.startsWith("https:"));
   assert.equal(card.state,"done");
   assert.equal(resumes,1);
   assert(!ctx.BOOT.waiting);
@@ -54,6 +58,8 @@ async function check(base){
   assert.equal(loaded.at(-1),"js/main.js");
   assert.deepEqual(preloads,base.startsWith("file:")?[]:loaded);
   for(const file of loaded)assert.equal(ctx.BETH_SIZES[file],Buffer.byteLength(resource(file)));
+  await ctx.BOOT.loadInterior();
+  assert.equal(loaded.at(-1),base.startsWith("file:")?"js/interior-local.js":"js/main.js");
   console.log(base,loaded.length,"scripts");
 }
 (async()=>{

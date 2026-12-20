@@ -1,5 +1,73 @@
+// Both sides of the theatre doors use the same stock. Project in metres
+// so grout and floor joints stay square across panels of different lengths.
+function surgicalFinishes(scene){
+  function stock(name,colour,power,paint){
+    const mat=new B.StandardMaterial(name,scene);
+    const map=TEX.raster(scene,name,256,256,true);
+    paint(map.ctx,TEX.rng(602+name.length));
+    map.upload();
+    map.texture.wrapU=map.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    mat.diffuseTexture=map.texture;mat.maxSimultaneousLights=6;
+    mat.emissiveColor.setAll(colour);mat.specularColor.setAll(power);
+    return mat;
+  }
+  function flecks(c,rand,count){
+    for(let i=0;i<count;i++){
+      c.fillStyle=rand()<.5?"#17170f28":"#ffefce25";
+      c.fillRect(rand()*256,rand()*256,i%8?1:3,1);
+    }
+  }
+  const tile=stock("Fired celadon",.21,.3,(c,r)=>{
+    c.fillStyle="#253639";c.fillRect(0,0,256,256);
+    for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32){
+      const v=Math.floor(r()*14);
+      c.fillStyle="rgb("+(72+v)+","+(104+v)+","+(101+v)+")";
+      c.fillRect(x,y,30,30);
+      c.fillStyle="#c9eadb59";c.fillRect(x+1,y,28,1);c.fillRect(x,y+1,1,28);
+      c.fillStyle="#14272566";c.fillRect(x+1,y+29,29,1);c.fillRect(x+29,y+1,1,28);
+      for(let i=0;i<3;i++)c.fillRect(x+r()*29,y+29,1+r()*2,2);
+    }
+    flecks(c,r,8400);
+  });
+  TEX.polish(tile,"tile",.36,46);
+  const linoleum=stock("Conductive floor",.205,.18,(c,r)=>{
+    const grain=TEX.fbm(256,r,9,5),image=c.createImageData(256,256);
+    for(let i=0;i<grain.length;i++){
+      const x=i%256,y=i>>8;
+      const v=(70+grain[i]*46+r()*16)*(x%64===0||y%64===0?.59:1);
+      image.data.set([.9*v,v,.98*v,255],i*4);
+    }
+    c.putImageData(image,0,0);flecks(c,r,13900);
+    for(let j=0;j<22;j++){
+      c.strokeStyle=j%4?"#10191623":"#f7eaca26";c.lineWidth=r()*1.7+.4;
+      const a=r()*6;
+      c.beginPath();c.arc(r()*256,r()*256,42+r()*80,a,a+r()*.57);c.stroke();
+    }
+  });
+  TEX.polish(linoleum,"vinyl",.16,23);
+  const porcelain=stock("Surgical enamel",.26,.2,(c,r)=>{
+    c.fillStyle="#acb7a9";c.fillRect(0,0,256,256);
+    flecks(c,r,6400);
+    for(let i=0;i<180;i++){
+      c.fillStyle=i%3?"#49433348":"#f8edd359";
+      c.fillRect(r()*256,r()*256,1+r()*7,1);
+    }
+  });
+  TEX.polish(porcelain,"enamel",.23,44);
+  function project(mesh,pitch){
+    const p=mesh.getVerticesData("position"),n=mesh.getVerticesData("normal"),uv=mesh.getVerticesData("uv");
+    for(let i=0,j=0;i<p.length;i+=3,j+=2){
+      uv[j]=.5+p[Math.abs(n[i])>.5?i+2:i]/pitch;
+      uv[j+1]=.5+p[Math.abs(n[i+1])>.5?i+2:i+1]/pitch;
+    }
+    mesh.setVerticesData("uv",uv);
+    return mesh;
+  }
+  return {tile,linoleum,porcelain,project};
+}
+
 // B2. All heights are relative to the operating floor, including moving assemblies.
-function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,base}){
+function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,base,tile,linoleum,project}){
   const scene=g.scene,pi=Math.PI;
   const root=new B.TransformNode("Theatre 06",scene);
   root.position.y=floor;
@@ -43,18 +111,6 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
   const copper=coat("steel",.38,.156,.045);
   copper.diffuseColor.set(1,.42,.14);copper.specularColor.set(.7,.36,.14);
   const glowStrip=glow("Theatre strip",.8,1.17,1.14),live=glow("Transport lamp",1.45,.52,.106);
-  const tile=coat("steel",.092,.14,.136);
-  const glaze=TEX.raster(scene,"Celadon tiles",128,128,true),ink=glaze.ctx,random=TEX.rng(607);
-  ink.fillStyle="#2d4144";ink.fillRect(0,0,128,128);
-  for(let j=0;j<128;j+=16)for(let i=0;i<128;i+=16){
-    ink.fillStyle=random()<.25?"#547571":"#63817c";ink.fillRect(i,j,15,15);
-    ink.fillStyle="#aed4c580";ink.fillRect(i+1,j,13,1);
-    ink.fillStyle="#c3e3d86b";ink.fillRect(i+1,j+1,4+Math.floor(random()*8),1);
-    ink.fillStyle="#14292596";ink.fillRect(i,j+14,15,1);ink.fillRect(i+14,j,1,14);
-    ink.fillStyle="#defce71c";ink.fillRect(i+1,j+1,1,12);
-  }
-  glaze.upload();tile.diffuseTexture=glaze.texture;TEX.polish(tile,"tile",.48,44);
-  const stone=coat("screed",.105,.125,.12);
   const wall=coat("shear",.104,.133,.13);
   function solid(x,z,w,d){
     bounds.solid.push([x-w/2,z-d/2,floor,x+w/2,z+d/2,floor+2.6]);
@@ -68,7 +124,8 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     const door=node("Theatre leaf",0,0,19+s*.60);
     doors.push({s,door});
     block(base,-5.36,1.26,0,.126,2.52,1.20,door);
-    block(porcelain,-5.27,1.23,0,.056,2.46,1.17,door);
+    project(block(porcelain,-5.27,1.23,0,.056,2.46,1.17,door),1.4);
+    for(const h of [.85,1.18])block(silver,-5.233,h,0,.023,.03,1.16,door);
     block(iron,-5.21,1.65,-s*.10,.07,.78,.50,door);
     face(frosted,-5.17,1.65,-s*.10,.38,.65,door);
     block(iron,-5.21,.39,0,.071,.67,1.16,door);
@@ -77,12 +134,12 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     block(iron,-5.51,1.25,19+s*1.22,.40,2.5,.055);
   }
   block(wall,-5.58,3.65,19,.25,2.30,2.41);
-  block(stone,-10.48,-.1,19,10.04,.2,11.1);
-  block(wall,-10.48,4.85,19,10.04,.18,11.1);
+  project(block(linoleum,-10.48,-.1,19,10.04,.2,11.1),2.4);
+  project(block(porcelain,-10.48,4.85,19,10.04,.18,11.1),2);
   block(wall,-15.52,2.4,19,.30,4.8,11.1);
   for(const s of [-1,1]){
     block(wall,-10.49,2.4,19+s*5.59,10,4.8,.26);
-    for(let i=0;i<5;i++)block(tile,-6.55-1.96*i,1,19+5.41*s,1.96,2,.11);
+    project(block(tile,-10.47,1,19+5.41*s,9.8,2,.11),1.96);
     for(const h of [.13,2.04,3.81])block(iron,-10.49,h,19+5.32*s,10,.14,.17);
     for(let i=0;i<4;i++){
       const x=-7.15-i*2.16;
@@ -95,7 +152,7 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     for(let j=0;j<3;j++)block(iron,-10,4.43,19+s*(2.17+j*.22),10,.115,.127);
     block(iron,-10.54,.002,19+s*2.16,8,.004,.065);
   }
-  for(let i=0;i<6;i++)block(tile,-15.31,.98,14.5+1.8*i,.12,1.96,1.8);
+  project(block(tile,-15.31,.98,19,.12,1.96,10.8),1.96);
   for(const h of [.12,2,3.9])block(iron,-15.21,h,19,.18,.14,10.9);
   const number=print("Theatre stencil",128,128,c=>{
     c.fillStyle="#18282b";c.fillRect(0,0,128,128);routeType(c,"06",12,12,104,99);
@@ -312,7 +369,7 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
     lamp.range=range;lamp.intensity=power;lamp.setEnabled(false);
     return lamp;
   });
-  let opened=null,active=false,index=0,previous=0,turned=-Infinity,exposed=false;
+  let opened=null,prepared=false,index=0,previous=0,turned=-Infinity,exposed=false;
   const dialog=$("#films"),back=$("#rewindFilm"),next=$("#advanceFilm");
   function action(){
     const p=g.player.position;
@@ -436,12 +493,15 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
       exposed=true;viewer.load();SOUND.play("latch");
     }
   }
+  function prepare(){
+    if(prepared)return;
+    prepared=true;
+    for(const l of lights)l.setEnabled(true);
+  }
   function update(inside){
-    if(active!==inside){
-      active=inside;
-      for(const l of lights)l.setEnabled(active);
-    }
-    if(!active||opened===null)return;
+    if(!inside)return;
+    prepare();
+    if(opened===null)return;
     const gap=ease((g.time-opened)/1.35);
     for(const {door,s} of doors)door.position.z=19+s*(.60+gap*1.24);
     gate[5]=gap>.93?floor:floor+2.5;
@@ -464,7 +524,7 @@ function buildTheatre(g,bounds,floor,{finish,glow,print,drive,frosted,porcelain,
       else m.emissiveColor.set(.095,.105,.09);
     });
   }
-  return {action,operate,update,focus,slot,get postoperative(){return alignedAt!==null&&g.time>=turned},get reading(){return dialog.open}};
+  return {action,operate,prepare,update,focus,slot,get postoperative(){return alignedAt!==null&&g.time>=turned},get reading(){return dialog.open}};
 }
 
 // Fictional paired projections. The same arterial tree registers across exposures.

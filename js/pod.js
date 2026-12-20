@@ -608,7 +608,7 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
     flow.texture.level=options.motion?.59:.28;
   }
   const light=new B.PointLight("006 inspection fault",new V(-5.41,datum+1.78,19.21),scene);
-  light.includeOnlyWithLayerMask=4;light.range=4.4;light.renderPriority=9;
+  light.includeOnlyWithLayerMask=4;light.excludeWithLayerMask=2;light.range=4.4;light.renderPriority=9;
   light.diffuse.set(1,.61,.34);light.specular.set(.86,.64,.4);light.setEnabled(false);
   const stain=TEX.raster(scene,"006 occlusion",64,64,true);
   const grad=stain.ctx.createRadialGradient(32,32,1,32,32,31);
@@ -730,8 +730,18 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
       wheel.rotation.z=rotor.rotation.z;
     };
   }
+  function prepare(){
+    // Keep the inspection lamp in the shader as 006 opens. Reserve a slot
+    // for it without evicting the fourth bay light on the distant shells.
+    for(const m of scene.meshes){
+      if(m.layerMask===4&&m.material&&!m.material.disableLighting)
+        m.material.maxSimultaneousLights=Math.max(5,m.material.maxSimultaneousLights);
+    }
+    light.intensity=0;
+    light.setEnabled(true);
+  }
   function update(inside,armed,age,beat,phase,surge){
-    if(!inside){light.setEnabled(false);return}
+    if(!inside)return;
     const spread=openShell(leaves,age);
     if(armed&&age<3)stretch(age,spread);
     for(const {side,skin,ink} of leaves){
@@ -743,9 +753,8 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
     }
     const warmth=armed?.72+.54*beat:.07;
     glaze.emissiveColor.set(.116+warmth*.31,.145+warmth*.055,.154);
-    light.setEnabled(armed);
     light.position.y=datum+1.78+2.55*ease((age-.19)/.71)*(1-ease((age-1.16)/.64))+.94*ease((age-3.2)/2);
-    light.intensity=1.96+beat*.52+1.27*spread+3.6*Math.exp(-Math.abs(age-.9)*9);
+    light.intensity=armed?1.96+beat*.52+1.27*spread+3.6*Math.exp(-Math.abs(age-.9)*9):0;
     core.emissiveColor.set(1.8,.74,.18).scaleInPlace(.55+beat);
     bypass(age,beat,phase);
     stroke(age,phase,beat);
@@ -771,5 +780,5 @@ function buildFaultPod(g,datum,profile,shell,metal,steel,rubber,lamp,mains,casti
       wheel.rotation.z=options.motion?-(Math.floor(phase)+.23*t+.77*ease((t-.42)/.58))*Math.PI*2/3:0;
     };
   }
-  return {update,bankMechanism,wardPump,sheathing,flow:flow.texture,connectedAt:7.1};
+  return {prepare,update,bankMechanism,wardPump,sheathing,flow:flow.texture,connectedAt:7.1};
 }

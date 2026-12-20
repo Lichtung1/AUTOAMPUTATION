@@ -1,6 +1,8 @@
 // Layer 2 shares the camera and print pass. Room coordinates run north from the exit.
 async function buildTriage(g){
-  g.props=await loadProps(g.scene);
+  // Let the Admissions status paint between batches during the first entry.
+  const pause=BOOT.waiting?null:()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  g.props=await loadProps(g.scene,pause);
   const scene=g.scene,bounds={walk:[[-12,0,-.3,12,34,0]],solid:[],ramp:[]};
   const room={step:data.rooms.exterior.step,acoustics:{hum:60,band:235,wet:.34}};
   const fog=new B.Color3(.084,.115,.116);
@@ -391,6 +393,7 @@ async function buildTriage(g){
   // Coordinates are metres. Only the middle crossing is public.
   const basement=-11,top=10.14,soffit=finish("weep");
   soffit.emissiveColor.set(.14,.17,.185);
+  BOOT.set(.42,"preparing admissions");
   const registry=await loadCourtModel("models/props/prop_registry.glb",scene);
   registry.addAllToScene();
   const [shellRoot,...castings]=registry.meshes;
@@ -438,7 +441,10 @@ async function buildTriage(g){
   barrier.position.set(3.76,basement-.08,19);
   barrier.layerMask=4;barrier.material=steel;barrier.receiveShadows=true;barrier.isPickable=false;
   const car=new B.TransformNode("Bed lift",scene);
-  const vault=await buildStorage(g,bounds,basement,car);
+  BOOT.set(.51,"preparing storage");
+  const vault=await buildStorage(g,bounds,basement,car,pause);
+  if(pause)await pause();
+  BOOT.set(.56,"preparing surgery");
   function movable(mat,x,y,z,w,h,d,parent=car){
     const m=B.MeshBuilder.CreateBox("Lift",{width:w,height:h,depth:d},scene);
     if(!mat.metadata?.cabFinish)TEX.concreteUV(m);
@@ -740,6 +746,7 @@ async function buildTriage(g){
     // Even a quick Escape must finish seating before reversing the rollers.
     if(!requested&&slot.ejectAt===null)slot.ejectAt=Math.max(g.time,slot.loadedAt+.81);
     const age=g.time-slot.loadedAt;
+    if(slot===censusSlot&&returnLit&&age>=.81&&$("#releaseIsolation").disabled)$("#releaseIsolation").disabled=false;
     const eject=slot.ejectAt===null?-1:g.time-slot.ejectAt;
     if(eject>=.21&&!slot.released){
       slot.released=true;
@@ -983,11 +990,9 @@ async function buildTriage(g){
   const surgeryMaterials=new Set();
   function buildLanding(){
     function surface(m){surgeryMaterials.add(m);return m}
-    const tile=surface(finish("steel")),base=surface(finish("iron"));
-    const porcelain=surface(finish("steel")),linoleum=surface(finish("screed"));
-    tile.diffuseColor.set(.52,.85,.78);tile.emissiveColor.set(.195,.31,.27);
-    porcelain.emissiveColor.set(.33,.415,.38);
-    linoleum.emissiveColor.set(.155,.205,.2);
+    const base=surface(finish("iron"));
+    const stock=surgicalFinishes(scene),{tile,porcelain,linoleum}=stock;
+    for(const m of [tile,porcelain,linoleum])surface(m);
     const tubes=surface(glow("Strip lighting",1.32,1.58,1.51));
     const frosted=surface(print("Wired glass",128,128,c=>{
       const random=TEX.rng(68),wash=c.createLinearGradient(0,0,0,128);
@@ -1009,7 +1014,12 @@ async function buildTriage(g){
       }
     }));
     const amberLamp=surface(glow("Theatre pilot",1.45,.58,.11));
-    const slab=(mat,x,h,z,w,y,d)=>box(mat,x,surgery+h,19+z,w,y,d);
+    function slab(mat,x,h,z,w,y,d){
+      const mesh=box(mat,x,surgery+h,19+z,w,y,d);
+      if(mat!==base&&mat!==tubes&&mat!==amberLamp)
+        stock.project(mesh,mat===linoleum?2.4:mat===tile?1.96:1.4);
+    }
+    frosted.emissiveTexture.level=.75;
     bounds.walk.push([-5.6,17.35,surgery,3.55,20.65,surgery],[3.5,18.06,surgery,5.74,19.94,surgery]);
     slab(linoleum,-.8,-.1,0,9.34,.2,4.2);
     slab(porcelain,-.8,3.29,0,9.34,.2,4.2);
@@ -1046,10 +1056,12 @@ async function buildTriage(g){
     face(sign,1.132,surgery+2.76,19,3.06,.69,-Math.PI/2);
     const landingLights=[1,-3.6].map(x=>{
       const light=new B.PointLight("Surgery",new V(x,surgery+2.87,19),scene);
+      light.includeOnlyWithLayerMask=8;
+      if(x<0)light.excludeWithLayerMask=2|4;
       light.range=5;light.diffuse.set(.78,.96,.92);
       light.setEnabled(false);return light;
     });
-    return {landingLights,theatre:buildTheatre(g,bounds,surgery,{finish,glow,print,drive,frosted,porcelain,base})};
+    return {landingLights,theatre:buildTheatre(g,bounds,surgery,{finish,glow,print,drive,frosted,base,...stock})};
   }
   const {landingLights,theatre}=buildLanding();
   const surgicalSign=print("Surgical lift",256,64,c=>hospitalSign(c,256,"Surgery",-1));
@@ -1101,12 +1113,17 @@ async function buildTriage(g){
   });
   const transferTag=directoryPanel(tag,0,0,.57,.285);
   transferTag.parent=carrier;transferTag.position.set(.61,.58,.586);transferTag.rotation.y=Math.PI;
-  let crossing=null,passCue=0;
+  let crossing=null,passCue=0,nextShadow=0;
   function runTransfer(){
     if(crossing===null||passCue===3)return;
     const age=g.time-crossing;
     if(!truck.isEnabled())truck.setEnabled(true);
-    movingShadow.resetRefreshCounter();
+    // The spotlight and bed travel together. Only their relative swing
+    // changes this depth map, and it ends in the original resting pose.
+    if(options.motion&&age>=.84&&(age>=nextShadow||age>=7.14)){
+      movingShadow.resetRefreshCounter();
+      nextShadow=age+1/15;
+    }
     // Start, coast past the glazed doors, then brake at the far stop.
     const u=ease((age-.84)/6.3);
     truck.position.z=12+14*u;
@@ -1172,7 +1189,33 @@ async function buildTriage(g){
     return level===top?0:top;
   }
   car.position.y=top;
+  // Warm only the next floor, during play on the preceding floor. Each
+  // render checks a small batch, stopping after one new shader request.
+  const preparedFloors=new Set(),pending=[];
+  function prepareFloor(mask){
+    if(preparedFloors.has(mask))return;
+    preparedFloors.add(mask);
+    if(mask===4)vault.prepare();
+    else{
+      for(const l of landingLights){l.intensity=0;l.setEnabled(true)}
+      theatre.prepare();
+    }
+    for(const m of scene.meshes){
+      if(m.layerMask===mask&&m.material&&m.isEnabled())pending.push(m);
+    }
+  }
+  function prepareFrame(){
+    if(!pending.length||g.menu)return;
+    const end=performance.now()+1,before=g.shaderCount;
+    for(let i=0;i<6&&pending.length;i++){
+      const mesh=pending.pop();
+      if(!mesh.isDisposed())mesh.isReady(true,mesh.hasThinInstances);
+      if(g.shaderCount!==before||performance.now()>=end)break;
+    }
+  }
   function travel(to,occupied){
+    if(to===basement)prepareFloor(4);
+    if(to===surgery)prepareFloor(8);
     target=to;depart=g.time;riding=occupied;lastRelay=-1;
     if(occupied&&level===0&&to===top&&crossing===null)crossing=g.time;
     if(to===surgery)lightsOnAt=g.time+6.75;
@@ -1185,6 +1228,7 @@ async function buildTriage(g){
     const p=g.player.position;
     if(depart!==null||Math.abs(p.z-19)>.94||p.x<4.26)return;
     if(level===surgery&&Math.sin(g.yaw)<.2)return;
+    if(level===0&&returnLit&&releaseAt===null)return;
     if(level===basement)return "surgery";
     if(transfer!==null&&!rerouted)return "liftHold";
     return destination()===basement?"storage":level===0?"ascend":"descend";
@@ -1203,7 +1247,7 @@ async function buildTriage(g){
       travel(basement,false);
     }
     runTransfer();
-    const to=operateKeys(depart===null?destination():target);
+    const to=operateKeys(depart===null?(level===0&&returnLit&&releaseAt===null?0:destination()):target);
     let raised=level===basement?0:1;
     if(depart!==null){
       const t=g.time-depart;
@@ -1241,17 +1285,21 @@ async function buildTriage(g){
     barrier.position.y=basement-.08+raised*1.1;
     const cue=riding&&level===0&&to===top&&g.time-depart>.58&&g.time-depart<3.52;
     notice.material=cue?transferCue:to===surgery?surgicalSign:to===basement?storage:to===top?direction:
-      level===surgery?upstairs:downstairs;
+      level===surgery||level===0&&returnLit?upstairs:downstairs;
     const atSurgery=p.y< -16;
+    if(located&&!returnLit&&!riding){
+      if(level===0&&!preparedFloors.has(4))prepareFloor(4);
+      if(level===basement&&!preparedFloors.has(8))prepareFloor(8);
+    }
     const brightness=ease((g.time-lightsOnAt)/2.45);
     for(const l of landingLights){
-      l.setEnabled(atSurgery);
-      l.intensity=.21+1.24*brightness;
+      l.intensity=atSurgery?.21+1.24*brightness:0;
     }
     theatre.update(atSurgery);
     vault.update(atB1&&!atSurgery);
     g.camera.layerMask=atSurgery?8:atB1?4:2;
   }
+  if(pause)await pause();
   // Ward 04. The continuity transformer supplies the basement patient racks.
   for(let j=-4;j<=4;j++){
     face(glass,j*1.74,10.9,33.91,1.7,18.8);
@@ -1307,7 +1355,7 @@ async function buildTriage(g){
     }
   }
   box(wall,0,4.48,27.5,4.2,1.42,2.12);
-  box(metal,0,1.91,27.2,3.67,3.82,.54,true);
+
   // Blackened folded plate, pressed in full-height reeds. The centre
   // joint is the only break in the face of each pair.
   const leaf=new B.StandardMaterial("Blackened steel",scene);
@@ -1328,7 +1376,8 @@ async function buildTriage(g){
   leaf.emissiveColor.set(.17,.21,.24);
   leaf.maxSimultaneousLights=6;
   const doors=[-1,1].map(s=>movable(leaf,3.79,1.51,19+s*.66,.075,3.02,1.31,null));
-  const sliders=[];
+  const sliders=[],isolationLeaves=[];
+  let isolationGate,releaseAt=null;
   function portal(ward){
     const d=ward?-1:1,z=ward?26.78:.18,h=ward?3.45:3.09;
     const w=ward?1.69:1.82;
@@ -1336,17 +1385,16 @@ async function buildTriage(g){
       const x=s*(w/2+.018);
       const panel=B.MeshBuilder.CreateBox("Automatic slab",{width:w,height:h,depth:.14},scene);
       panel.position.set(x,h/2,z-d*.07);
-      if(ward)batch(panel,leaf);
-      else{
-        panel.material=leaf;panel.layerMask=2;panel.receiveShadows=true;
-        panel.isPickable=false;
-        sliders.push({panel,x});
-      }
+      panel.material=leaf;panel.layerMask=2;panel.receiveShadows=true;
+      panel.isPickable=false;
+      (ward?isolationLeaves:sliders).push({panel,x});
       const jamb=s*(w+.07);
       box(metal,jamb,h/2,z+d*.1,.104,h,.34);
       box(ward?pilot:cold,jamb,h-.42,z+d*.274,.038,.5,.012);
     }
-    bounds.solid.push([-w-.1,z-.1,0,w+.1,z+.1,h]);
+    const obstruction=[-w-.1,z-.1,0,w+.1,z+.1,h];
+    bounds.solid.push(obstruction);
+    if(ward)isolationGate=obstruction;
     box(enamel,0,h+.07,z+d*.09,2*w+.24,.14,.36);
   }
   let opening=0;
@@ -1358,6 +1406,63 @@ async function buildTriage(g){
     return near&&z<1.2&&Math.abs(x)<1.05&&opening>.8;
   }
   portal(true);
+  // The isolation bay is the other end of the Admissions trace.
+  // Keep its furnishings off the render list until the latch releases.
+  const recovery=new B.TransformNode("Isolation 04",scene);
+  recovery.setEnabled(false);
+  const bayParts=[];
+  function install(m){
+    m.parent=recovery;m.layerMask=2;m.isPickable=false;
+    bayParts.push(m);
+  }
+  function bayBox(mat,x,y,z,w,h,d){
+    const m=B.MeshBuilder.CreateBox("Isolation fitting",{width:w,height:h,depth:d},scene);
+    m.position.set(x,y,z);m.material=mat;install(m);
+  }
+  for(const s of [-1,1]){
+    box(wall,s*1.91,1.75,29.72,.24,3.5,5.84,true);
+    box(metal,s*1.765,.14,29.72,.065,.28,5.76);
+    box(steel,s*1.76,1.09,29.72,.08,.09,5.76);
+    box(metal,s*.94,1.68,32.21,.12,3.37,.18);
+    for(const x of [.42,.57])box(cable,s*x,2.89,32.05,.08,1.16,.08);
+  }
+  box(wall,0,1.75,32.53,3.72,3.5,.36,true);
+  box(wall,0,3.56,29.67,3.66,.25,5.97);
+  box(metal,0,3.33,30,1.86,.16,.53);
+  const tube=glow("Isolation overhead",.82,1.01,1.03);
+  bayBox(tube,0,3.237,30,1.72,.036,.34);
+  for(const group of ["frame","guard","mattress","made","removable"]){
+    g.props("hospital_bed/"+group,m=>{
+      m.rotation.y=-Math.PI/2;m.position.set(0,0,30.67);install(m);
+    });
+  }
+  bounds.solid.push([-.56,29.49,0,.56,31.85,1.17]);
+  let occupied=false;
+  const telemetry=TEX.raster(scene,"Isolation telemetry",256,128,true);
+  const trace=glow("Isolation telemetry",0,0,0);
+  trace.emissiveTexture=telemetry.texture;
+  function updateTrace(){
+    const c=telemetry.ctx;
+    c.fillStyle="#081817";c.fillRect(0,0,256,128);
+    c.fillStyle="#254039";
+    for(let x=8;x<256;x+=10)for(let y=32;y<98;y+=10)c.fillRect(x,y,2,2);
+    c.strokeStyle="#a6ffcc";c.lineWidth=3;
+    c.stroke(new Path2D(occupied?"M0 74H25L32 69L38 74H51L58 83L64 32L71 95L77 74H98Q115 45 136 74H166":"M0 74H166"));
+    c.fillStyle="#c2e9c9";c.font="bold 20px monospace";c.fillText("006",12,23);
+    c.fillText(occupied?"OCCUPIED":"VACANT",146,23);
+    c.font="bold 47px monospace";c.fillText(occupied?"72":"--",181,80);
+    c.font="16px monospace";c.fillText("ADMISSIONS",12,116);c.fillText("BPM",196,111);
+    telemetry.upload();
+  }
+  updateTrace();
+  box(metal,0,1.99,32.11,1.68,.92,.19);
+  face(trace,0,1.99,32,1.5,.75);
+  box(steel,0,1.39,32.18,3.5,.14,.19);
+  const bayLamp=new B.SpotLight("Isolation exam",new V(-.25,3.15,29.14),new V(.18,-1,.84),1.96,1.4,scene);
+  bayLamp.includedOnlyMeshes=bayParts;bayLamp.renderPriority=5;
+  bayLamp.diffuse.set(.67,.94,1);bayLamp.specular.setAll(.13);
+  bayLamp.range=4.8;bayLamp.intensity=2.4;bayLamp.setEnabled(false);
+
   box(wall,0,3.65,26.34,4.45,.18,.98);
   for(const s of [-1,1])box(wall,s*2.12,1.78,26.36,.39,3.56,.82,true);
   placard("Isolation",0,4.19,26.42,3.12,.7);
@@ -1454,6 +1559,7 @@ async function buildTriage(g){
   instrument.emissiveColor.set(.2,.23,.24);
   instrument.specularColor.setAll(.08);
   instrument.maxSimultaneousLights=6;
+  if(pause)await pause();
   // Records pier. Each ring is a chamfered octagon in the horizontal plane.
   // Offset sections let the reading hood cantilever out over a narrow foot.
   function casting(mat,x,z,sections){
@@ -1629,6 +1735,7 @@ async function buildTriage(g){
 
   // Repaint only on operator actions and lift relay changes.
   buildingRoom=true;
+  if(pause)await pause();
   const wardRoom=buildWardRoom(g,bounds,{box,batch,face,finish,print,glow,steel,metal,cable,wall,floor,placard,wardPump:vault.wardPump});
   buildingRoom=false;buildingBeds=true;
   const ward=buildWard(g,bounds,{box,batch,face,finish,print,glow,steel,metal,cable,bronze,drive},wardRoom);
@@ -1651,17 +1758,62 @@ async function buildTriage(g){
     if(level===0&&depart===null)return "AT LANDING";
     return g.time-calledAt<1.5?"CALLED":"DESCENDING";
   }
-  let returnLit=false,reviewed=false;
+  let returnLit=false,returnedAt=0;
+  function releaseIsolation(){
+    if(!returnLit||releaseAt!==null||g.discSlot!==censusSlot||
+       censusSlot.ejectAt!==null||g.time-censusSlot.loadedAt<.81)return;
+    openBay(g.time);
+    SOUND.play("unseal");
+    $("#releaseIsolation").hidden=true;
+    $("#registerText").textContent=register(false);
+  }
+  function openBay(time){
+    releaseAt=time;
+    recovery.setEnabled(true);
+    bayLamp.setEnabled(true);
+  }
+  function recoveryStep(beat){
+    const age=g.time-returnedAt;
+    // Re-energise the existing lights from the lift toward the desk.
+    for(let i=0;i<lights.length;i++){
+      const l=lights[i],k=ease((age-(i===1?0:i===2?.4:1.1))/.95);
+      l.diffuse.set(1-.39*k,.804+.13*k,.552+.45*k);
+      l.intensity=initialPower[i]*(.24+k*(i===0?.86:.43));
+    }
+    wash.alpha=.17+.48*ease(age/2);
+    for(let j=0;j<banks.length;j++){
+      const k=ease((age-.16*j)/.48)*(.62+.31*beat);
+      banks[j].emissiveColor.set(.48*k,1.16*k,1.26*k);
+    }
+    for(let j=0;j<relays.length;j++){
+      const k=ease((age-j*.26)/.4)*(.32+.18*beat);
+      relays[j].emissiveColor.set(.62*k,1.07*k,1.16*k);
+    }
+    if(releaseAt===null)return;
+    const t=ease((g.time-releaseAt-.32)/1.62);
+    for(const {panel,x} of isolationLeaves)panel.position.x=x+Math.sign(x)*1.71*t;
+    if(t>.94)isolationGate[5]=0;
+    const p=g.player.position;
+    if(!occupied&&p.z>26.8&&Math.abs(p.x)<1.6&&Math.abs(p.y)<1){
+      occupied=true;
+      updateTrace();
+      SOUND.play("catch");
+    }
+    const pulse=occupied?beat:0;
+    trace.emissiveTexture.level=.8+.32*pulse;
+    bayLamp.intensity=2.4-.48*pulse;
+    pilot.emissiveColor.set(.5,1.15,1.1);
+  }
   function transportStep(){
     if(!located)return;
     const state=callState(),ready=state==="AT LANDING";
     const k=state?ease((g.time-calledAt)/.32):0;
     transport.emissiveTexture.level=.035+1.2*k;
     if(!returnLit&&theatre.postoperative&&level===0){
-      returnLit=true;
+      returnLit=true;returnedAt=g.time;SOUND.play("catch");
       register(null);
     }
-    const guide=returnLit&&!reviewed ? .82+.18*Math.cos(g.time*2*Math.PI*1.2):k;
+    const guide=returnLit&&releaseAt===null ? (options.motion?.82+.18*Math.cos(g.time*2*Math.PI*1.2):1):k;
     studs.emissiveColor.set(1.25,.69,.19).scaleInPlace(guide);
     threshold.emissiveColor.set(1.58,.93,.38).scaleInPlace(k*(ready?1:.32));
     if(state!==lastCall){
@@ -1709,13 +1861,13 @@ async function buildTriage(g){
       text("REMAIN UNALLOCATED",16,169,22);
       summary="Patient storage, basement one. Occupancy limit 255. Final address must remain unallocated.";
     }else if(returnLit){
-      if(g.terminal)reviewed=true;
       c.save();c.translate(2,26);c.scale(.69,.69);
       admissionsCircuit(c);c.restore();
       text("POSTOPERATIVE",190,78,21);
-      text("ADMISSIONS",190,115,21,dim);
+      text(releaseAt===null?"ADMISSIONS":"ISOLATION 04",190,115,21,dim);
       text("72 BPM",190,157,30);
-      summary="Patient 006. Postoperative. Admissions circuit, 72 beats per minute.";
+      summary="Patient 006. Postoperative. Admissions circuit, 72 beats per minute."+
+        (releaseAt===null?" Release Isolation 04.":" Isolation 04 open.");
     }else if(complete){
       row(69,"BED 06","MONITOR OFF");
       row(105,rerouted?"ADDRESS 000":"EXCHANGE",rerouted?"IN USE":"256 / 256");
@@ -1841,6 +1993,7 @@ async function buildTriage(g){
   for(const s of [-1,1])pool(s*4.79,3.61,6,6.2,2.74,0);
   light("Return",0,3.46,2.45,5,1.13,[.6,.78,.82]);
   const casters=structure.slice();
+  if(pause)await pause();
   // Keep the six furnished bays out of the public hall's material batches.
   for(const group of [batches,bedBatches])for(const [mat,parts] of group){
     const mesh=parts.length===1&&group!==bedBatches?parts[0]:B.Mesh.MergeMeshes(parts,true,true);
@@ -1938,9 +2091,11 @@ async function buildTriage(g){
     if(complete){
       pilot.emissiveColor.set(.28,.13,.04);
       liveLine.emissiveColor.set(.82+.65*beat,.4+.85*beat,.12+.86*beat);
+      if(returnLit)recoveryStep(beat);
     }else pilot.emissiveColor.set(.86,.59,.26).scaleInPlace(ease((time-entered-1.9)/.36));
   }
   function activate(inside){
+    bayLamp.setEnabled(inside&&releaseAt!==null);
     service.setEnabled(inside&&truck.isEnabled());fill.setEnabled(inside&&truck.isEnabled());
     wardRoom.activate(inside);
     if(!inside)ward.light.setEnabled(false);
@@ -1980,7 +2135,7 @@ async function buildTriage(g){
       camera.rotation.copyFrom(rotation);
     }
   }
-  function startDescent(){
+  function restoreExchange(){
     // Restore the exchange failure through its usual final lighting states.
     entered=g.time-30;started=true;
     arrival(g.time,0);
@@ -1989,6 +2144,21 @@ async function buildTriage(g){
     faultStart=g.time-10;
     addressPad("000");contactFace.setEnabled(false);
     disturbance(10);
+  }
+  function startIsolation(){
+    restoreExchange();
+    level=target=car.position.y=0;
+    gate[5]=0;
+    returnLit=true;returnedAt=g.time-8;
+    openBay(g.time-3);
+    register(null);
+    g.player.position.set(0,0,23.9);
+    g.targetYaw=g.yaw=0;
+    g.targetPitch=g.pitch=0;
+    gallery();recoveryStep(0);follow(g,0);
+  }
+  function startDescent(){
+    restoreExchange();
     g.player.position.set(5,top,19);
     g.targetYaw=g.yaw=-Math.PI/2;
     g.targetPitch=g.pitch=.08;
@@ -1996,5 +2166,5 @@ async function buildTriage(g){
     depart-=1.5;
     gallery();follow(g,0);
   }
-  return {ward,wardRoom,theatre,warmLift,startDescent,bounds,room,fog,pulse,get arrivalAge(){return g.time-entered},get online(){return g.time-entered>=4.6},approach,activate,register,gallery,canIsolate,isolate,recallAction:vault.recallAction,callBedLift:vault.callBedLift,exchangeAction,operateExchange,liftAction,ride:()=>travel(destination(),true),get rerouted(){return rerouted},get faultAge(){return faultStart===null?-1:g.time-faultStart},get riding(){return riding},get complete(){return complete},get tracing(){return tracing}};
+  return {get occupied(){return occupied},releaseIsolation,get pendingIsolation(){return returnLit&&releaseAt===null},ward,wardRoom,theatre,prepareFrame,warmLift,startDescent,startIsolation,bounds,room,fog,pulse,get arrivalAge(){return g.time-entered},get online(){return g.time-entered>=4.6},approach,activate,register,gallery,canIsolate,isolate,recallAction:vault.recallAction,callBedLift:vault.callBedLift,exchangeAction,operateExchange,liftAction,ride:()=>travel(destination(),true),get rerouted(){return rerouted},get faultAge(){return faultStart===null?-1:g.time-faultStart},get riding(){return riding},get complete(){return complete},get tracing(){return tracing}};
 }

@@ -34,19 +34,32 @@ async function visit(browser,out,inspect,phone){
     "prop_filing_cabinet.glb","prop_operator_chair.glb","prop_continuity.glb","prop_registry.glb","prop_b1.glb",
     "prop_hospital_bed.glb","prop_bedside_monitor.glb","prop_washbasin.glb",
     "prop_admission_terminal.glb","prop_mo_reader.glb","prop_egg_006.glb","prop_surgical_c_arm.glb","prop_theatre_station.glb","prop_ward04.glb","prop_lift_keys.glb","prop_bed_hoist.glb"];
+  const diagnostics=process.argv.includes("--diagnostics");
+  if(diagnostics)await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}});
+  });
   await page.goto(local?require("node:url").pathToFileURL(path.join(root,"index.html")).href:
-    "http://127.0.0.1:"+server.address().port+"/");
+    "http://127.0.0.1:"+server.address().port+"/",{timeout:180000});
+  if(diagnostics){
+    await page.locator("#copyLoad").click();
+    assert(await page.evaluate(()=>BOOT.waiting&&window.copied.includes("Timeline")));
+  }
+  const isolation=process.argv.includes("--isolation");
   const descent=process.argv.includes("--basement");
   const levels=process.argv.includes("--levels"),triageOnly=process.argv.includes("--triage");
   const touchGuide=phone&&process.argv.includes("--touch-guide");
-  if(touchGuide)await page.locator("#courtyardStart").tap({timeout:120000});
+  if(diagnostics)await page.locator("#courtyardStart").click();
+  else if(isolation){
+    if(phone)await page.locator("#isolationStart").tap({timeout:120000});
+    else await page.keyboard.press("4");
+  }else if(touchGuide)await page.locator("#courtyardStart").tap({timeout:120000});
   else if(descent){
     if(phone)await page.locator("#basementStart").tap({timeout:120000});
     else await page.keyboard.press("3");
   }else if((levels||triageOnly)&&phone)await page.locator("#triageStart").tap({timeout:120000});
   else await page.keyboard.press(triageOnly?"2":levels?"1":"Enter");
   try{
-    await page.waitForFunction(()=>document.querySelector("#load.failed")||window.BOOT&&!BOOT.waiting,null,{timeout:120000});
+    await page.waitForFunction(()=>document.querySelector("#load.failed")||window.BOOT&&!BOOT.waiting,null,{timeout:240000});
   }catch(e){
     console.error(await page.locator("#load span").textContent(),errors,requests);
     console.error(await page.evaluate(()=>game.scene.textures.filter(t=>!t.isReady()).map(t=>t.name.slice(0,60))));
@@ -54,13 +67,37 @@ async function visit(browser,out,inspect,phone){
   }
   assert.deepEqual(errors,[]);
   await page.locator("#load").waitFor({state:"hidden"});
+  if(diagnostics){
+    await page.waitForFunction(()=>performance.getEntriesByName("first-frame").length);
+    await page.evaluate(()=>{
+      game.engine.stopRenderLoop();
+      window.dispatchEvent(new ErrorEvent("error",{message:"test file:///home/private/game.js"}));
+    });
+    await page.locator("#configure").click();
+    await page.locator("#copyDebug").click();
+    const report=await page.evaluate(()=>window.copied);
+    for(const part of ["first-frame","Babylon","active meshes","Frame recording on","test [URL]"])assert(report.includes(part),part);
+    assert(!report.includes("/home/private"));
+    await page.evaluate(()=>{
+      navigator.clipboard.writeText=async()=>{throw Error("denied")};
+      document.execCommand=()=>false;
+    });
+    await page.locator("#copyDebug").click();
+    assert(await page.evaluate(()=>{
+      const field=document.querySelector("#hitchReport");
+      return !field.hidden&&field.selectionEnd===field.value.length&&field.value.includes("Recent hitches");
+    }));
+    assert.deepEqual(errors,[]);
+    console.log("Loading, Settings and manual copy passed");
+    return;
+  }
   if(process.argv.includes("--profile-scenes")){
     await page.evaluate(()=>game.engine.stopRenderLoop());
     console.log(await page.evaluate(()=>[game.engine.getGlInfo().renderer,game.engine.getRenderWidth(),game.engine.getRenderHeight(),game.scene.meshes.length]));
     for(const view of ["court","triage","ward","theatre","triage-fast","ward-fast","vault-fast","vault"]){
       console.log(await page.evaluate(async view=>{
         const g=game,s=g.scene,e=g.engine;
-        if(view==="triage")BOOT.enterTriage();
+        if(view==="triage")await BOOT.enterTriage();
         if(view==="triage-fast"||view==="vault")$("#fast").click();
         const position={triage:[0,0,4,0],theatre:[-7.04,-21,19,-1.86],ward:[-13.5,0,10.6,-Math.PI/2],vault:[1, -11,19,-Math.PI/2]}[view.split("-")[0]];
         if(position){
@@ -90,6 +127,7 @@ async function visit(browser,out,inspect,phone){
     assert.deepEqual(errors,[]);return;
   }
   if(process.argv.includes("--surfaces")){
+    await page.evaluate(()=>game.prepareInterior());
     const results=await page.evaluate(()=>{
       const failures=[];
       let meshes=0;
@@ -151,6 +189,42 @@ async function visit(browser,out,inspect,phone){
     console.log("Touch guide, fullscreen start, exit and re-entry passed");
     return;
   }
+  if(triageOnly&&process.argv.includes("--profile-transitions")){
+    // Begin in triage so the B1 shortcut's loading-screen render cannot
+    // hide a first-visit compilation. Step the warmup at 60 Hz and only
+    // draw sampled frames and the first real view after each switch.
+    const stats=await page.evaluate(async()=>{
+      const g=game;
+      g.engine.stopRenderLoop();
+      g.triage.startDescent();
+      const switches=[];
+      for(const mask of [4,8]){
+        if(mask===8)g.triage.ride();
+        for(let i=0;i<780;i++){
+          const previous=g.camera.layerMask,before=g.shaderCount;
+          tick(g,1/60);
+          if(previous===g.camera.layerMask&&i%90){
+            g.triage.prepareFrame();
+            continue;
+          }
+          const start=performance.now();
+          g.scene.render();
+          if(g.camera.layerMask!==previous){
+            switches.push({mask:g.camera.layerMask,height:g.player.position.y,
+              compiles:g.shaderCount-before,renderMs:performance.now()-start});
+          }
+          g.triage.prepareFrame();
+          await new Promise(requestAnimationFrame);
+          if(!g.triage.riding&&g.camera.layerMask===mask)break;
+        }
+      }
+      return switches;
+    });
+    console.log("First descent and surgery",stats);
+    assert.deepEqual(stats.map(s=>s.mask),[4,8]);
+    assert.deepEqual(errors,[]);
+    return;
+  }
   if(descent&&process.argv.includes("--profile-lift")){
     const stats=await page.evaluate(async()=>{
       const frames=[],g=game;
@@ -175,13 +249,16 @@ async function visit(browser,out,inspect,phone){
     console.log(phone?"Triage shortcut passed":"Courtyard start passed");
     return;
   }
-  if(!descent&&!triageOnly)await page.waitForFunction(()=>Math.abs(game.camera.rotation.x+.205)<.002,null,{timeout:5000});
+  if(!isolation&&!descent&&!triageOnly)await page.waitForFunction(()=>Math.abs(game.camera.rotation.x+.205)<.002,null,{timeout:5000});
   await page.evaluate(()=>{
     game.engine.stopRenderLoop();
   });
   fs.mkdirSync(out,{recursive:true});
   async function shot(name){
-    if(process.argv.includes("--sequence")&&!/^(00-steps|00-porch|00-entry|mo-|register|lift-|exchange|surgical|theatre|feed-address|feed-pod|storage-bank|storage-complete|pod-circuit|shaft-return)/.test(name))return;
+    if(process.argv.includes("--timing")&&!/^(00-steps|00-porch|00-entry|mo-note|lift-floor|surgical-services|theatre-(table|carriage|06)|register-(return|connected)|isolation-)/.test(name)){
+      return;
+    }
+    if(process.argv.includes("--sequence")&&!/^(isolation-|00-steps|00-porch|00-entry|mo-|register|lift-|exchange|surgical|theatre|feed-address|feed-pod|storage-bank|storage-station|storage-aisle|storage-terminal|storage-feeds|storage-complete|pod-circuit|shaft-return)/.test(name))return;
     await page.evaluate(async()=>{
       game.scene.render();
       // The harness pauses the engine. Keep rendering while room materials compile.
@@ -262,6 +339,7 @@ async function visit(browser,out,inspect,phone){
   }
   const check=phase=>inspect?.(phase,{page,shot,wait});
   if(process.argv.includes("--theatre-check")){
+    await page.evaluate(()=>game.prepareInterior());
     await page.evaluate(()=>{
       game.player.position.set(-7.04,-21,19);
       game.targetYaw=game.yaw=-Math.PI/2;
@@ -282,7 +360,23 @@ async function visit(browser,out,inspect,phone){
     }
     return;
   }
-  if(!descent&&!triageOnly)await courtyard();
+  if(isolation){
+    console.log("Boot milestones (ms)",await page.evaluate(()=>performance.getEntriesByType("mark").map(m=>[m.name,Math.round(m.startTime)])));
+    assert(await page.evaluate(()=>game.id==="triage"&&game.keyItems.has("MO-06")&&
+      !game.triage.occupied&&ground(0,0,26.8,game.bounds)===0));
+    await shot("isolation-shortcut");
+    await go(0,28);await wait(2);
+    await shot("isolation-shortcut-occupied");
+    assert(await page.evaluate(()=>game.triage.occupied&&ground(1,0,30.52,game.bounds)===0));
+    assert.deepEqual([...requests].sort(),[...expected].sort());
+    return;
+  }
+  if(!descent&&!triageOnly){
+    console.log("Courtyard ready (ms)",await page.evaluate(()=>performance.getEntriesByName("game-ready")[0].startTime));
+    await courtyard();
+    assert.deepEqual([...requests].sort(),[...expected].sort());
+    if(process.argv.includes("--entry-only"))return;
+  }
   async function courtyard(){
   await shot("00-default");
   assert(await page.evaluate(()=>game.prefs.strength===1));
@@ -320,7 +414,10 @@ async function visit(browser,out,inspect,phone){
     document.activeElement.blur();
   });
   await wait(.7);await shot("00-entry");
-  assert.deepEqual([...requests].sort(),[...expected].sort());
+  if(!process.argv.includes("--surfaces")){
+    assert.deepEqual([...requests].sort(),expected.slice(0,expected.indexOf("prop_registry.glb")).sort());
+    assert(await page.evaluate(()=>!game.triage));
+  }
   await face(1.03);await shot("00-night");
   await face(2.98);await shot("00-rear");await face(0);
   await go(0,-27);await check("off");
@@ -405,7 +502,7 @@ async function visit(browser,out,inspect,phone){
       assert(await page.evaluate(()=>{
         const note=game.scene.getMeshByName("MO_Service");
         const eye=game.camera.position;
-        const normal=B.Vector3.TransformNormal(new V(0,0,-1),note.getWorldMatrix());
+        const normal=B.Vector3.TransformNormal(new V(0,0,-1),note.computeWorldMatrix(true));
         return B.Vector3.Dot(normal,eye.subtract(note.getAbsolutePosition()))>0;
       }),"Printed slip faces the operator");
       if(!phone)await operate("flipMO","f");
@@ -423,7 +520,16 @@ async function visit(browser,out,inspect,phone){
       await shot("mo-ready");
       assert(await page.evaluate(()=>!game.scene.getTransformNodeByName("Entry interlock").isEnabled()&&document.fonts.check("18px \"Service Narrow\"")));
     }
+    if(west){
+      await page.evaluate(()=>{game.scene.render();window.breakerShaders=game.shaderCount});
+    }
     await interact(west?"feed":"sync",west ? .3 : 1.54);
+    if(west){
+      const delta=await page.evaluate(()=>{game.scene.render();return game.shaderCount-window.breakerShaders});
+      console.log("Breaker shader compiles",delta);
+      if(!process.argv.includes("--surfaces"))
+        assert(await page.evaluate(()=>!performance.getEntriesByName("interiors-start").length));
+    }
     if(!west){
       await shot("mo-insert");
       await wait(1.16);
@@ -533,7 +639,14 @@ async function visit(browser,out,inspect,phone){
   assert.equal(await page.evaluate(()=>interaction(game)),"enter");
   if(phone)await page.locator("#use").tap();
   else await page.keyboard.press("e");
+  await wait(.4);
+  if(!process.argv.includes("--surfaces")){
+    assert(await page.evaluate(()=>game.transition.loading&&!document.querySelector("#admitting").hidden));
+  }
+  await page.waitForFunction(()=>!!game.triage&&!game.transition.loading,null,{timeout:120000});
   await wait(.85);
+  assert(await page.evaluate(()=>document.querySelector("#admitting").hidden&&
+    performance.getEntriesByName("interiors-start").length===1));
   assert(await page.evaluate(()=>game.id==="triage"&&game.keyItems.has("MO-06")));
   }
   if(descent){
@@ -889,6 +1002,8 @@ async function visit(browser,out,inspect,phone){
   await go(-31.41,19);
   await page.evaluate(()=>aim(game,0,.151-game.targetPitch));
   await wait(.45);await shot("storage-station");
+  await page.evaluate(()=>aim(game,0,-.62-game.targetPitch));
+  await wait(.45);await shot("storage-feeds");
   await page.evaluate(()=>aim(game,0,-game.targetPitch));
   await go(-32.32,19);
   assert.equal(await page.evaluate(()=>interaction(game)),"isolate");
@@ -1088,6 +1203,7 @@ async function visit(browser,out,inspect,phone){
   await wait(.62);await shot("theatre-eject");await wait(.82);
   assert(await page.evaluate(()=>!game.discSlot&&game.keyItems.has("MO-06")));
   await shot("theatre-after");
+  console.log("Simulated seconds after surgery",await page.evaluate(()=>game.time));
   await go(-7.04,19);await go(5,19);
   assert.equal(await page.evaluate(()=>interaction(game)),"descend");
   if(phone)await page.locator("#use").tap();else await key("e",.12);
@@ -1100,6 +1216,8 @@ async function visit(browser,out,inspect,phone){
     await wait(3.8);
   }else await wait(11.6);
   assert.equal(await page.evaluate(()=>game.player.position.y),0);
+  assert.equal(await page.evaluate(()=>interaction(game)),undefined);
+  assert(await page.evaluate(()=>game.triage.pendingIsolation&&ground(0,0,26.8,game.bounds)===null));
   await go(2.45,19);await face(Math.PI);await shot("register-return");
   await go(0,23.9);
   await check("ward");
@@ -1109,9 +1227,26 @@ async function visit(browser,out,inspect,phone){
   await go(0,5.95);await face(0);await key("e",.6);
   assert.match(await page.locator("#registerText").textContent(),/postoperative/i);
   await wait(.85);await shot("register-connected");
+  const releaseDoor=page.locator("#releaseIsolation");
+  if(phone)await releaseDoor.tap();else await releaseDoor.click();
+  assert.match(await page.locator("#registerText").textContent(),/Isolation 04 open/);
+  assert(await page.evaluate(()=>ground(0,0,26.8,game.bounds)===null));
   await page.locator("#disconnect").click();
   await page.waitForFunction(()=>!game.terminal);
-  await wait(1.62);
+  await wait(2.1);
+  assert.equal(await page.evaluate(()=>ground(0,0,26.8,game.bounds)),0,"Isolation passage clears after opening");
+  assert(await page.evaluate(()=>game.keyItems.has("MO-06")));
+  await go(-3.68,5.8);await go(-3.68,11);await go(-2.45,15.5);
+  assert(await page.evaluate(()=>!game.triage.occupied));
+  await go(0,23.9);await face(0);await shot("isolation-open");
+  await go(0,28.76);await face(0);
+  await page.evaluate(()=>aim(game,0,.14-game.targetPitch));await wait(.44);
+  await shot("isolation-bed");
+  assert(await page.evaluate(()=>game.triage.occupied));
+  console.log("Simulated seconds to Isolation",await page.evaluate(()=>game.time));
+  await page.evaluate(()=>aim(game,0,-game.targetPitch));
+  await go(0,23.9);await go(-2.45,15.5);await go(-3.68,11);
+  await go(-3.68,5.8);await go(0,5.95);
   await go(0,1.55);
   await check("returnDoor");
   assert.equal(await page.evaluate(()=>interaction(game)),"exit");

@@ -26,6 +26,10 @@ for name in sorted(os.listdir(os.path.join(R, "data"))):
     if name.endswith(".json"):
         with open(os.path.join(R, "data", name)) as source:
             out["data"][name[:-5]] = json.load(source)
+# Split at the first indoor-only prop. Load the ward and basement on demand.
+indoor = {path:out["models"].pop(path) for path in props[props.index("models/props/prop_registry.glb"):]}
+with open(os.path.join(R,"js","interior-local.js"),"w") as fh:
+    fh.write("/* Generated for file URLs. */\nObject.assign(ASSETS.models,"+json.dumps(indoor)+");\n")
 # Only file URLs need a bundled copy of the exterior.
 with open(os.path.join(R,"js","geometry.js"),"w") as fh:
     fh.write("/* Generated for file URLs. */\nASSETS.models="+json.dumps(out.pop("models"))+";\n")

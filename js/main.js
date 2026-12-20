@@ -55,8 +55,8 @@ async function build(g){
   g.online=0;
   g.feedTime=g.syncTime=Infinity;
   g.outdoor={...outdoorLighting};
+  BOOT.set(.17,"preparing courtyard");
   await hospital(g);
-  BOOT.set(.97,"preparing courtyard");
   lighting(g);
   g.applyOutdoor();
   g.courtBounds=g.bounds;
@@ -68,11 +68,27 @@ async function build(g){
     for(const light of lights)light.setEnabled(active);
     g.courtShadow(active);
   };
-  g.triage=await buildTriage(g);
-  BOOT.set(.99,"preparing lift");
-  await g.triage.warmLift();
+  performance.mark("courtyard-built");
+  // Build once behind the entrance fade or the chosen indoor checkpoint.
+  let interior;
+  g.prepareInterior=()=>interior??=(async()=>{
+    performance.mark("interiors-start");
+    await BOOT.loadInterior();
+    BOOT.set(.31,"preparing wards");
+    const triage=await buildTriage(g);
+    performance.mark("interiors-built");
+    if(BOOT.basement){
+      BOOT.set(.64,"preparing lift");
+      await triage.warmLift();
+    }
+    g.triage=triage;
+  })();
+  if(BOOT.triage)await g.prepareInterior();
+  performance.mark("checkpoint-built");
+  BOOT.set(.84,"finishing lights");
   indexLevels(g);
-  BOOT.enterTriage=()=>{
+  BOOT.enterTriage=async()=>{
+    if(!g.triage)await g.prepareInterior();
     // Restore the post-entry checkpoint so the player can walk back outside.
     g.keyItems.add("MO-06");
     g.online=2;
@@ -82,7 +98,8 @@ async function build(g){
     g.slabStart=-3;
     accessStep(g,0);
     changeZone(g,true);
-    if(BOOT.basement)g.triage.startDescent();
+    if(BOOT.isolation)g.triage.startIsolation();
+    else if(BOOT.basement)g.triage.startDescent();
   };
   outdoorControls(g);
   atmosphere(g);
@@ -97,7 +114,7 @@ function drawSubtitle(){
   line.replaceChildren(canvas);
 }
 function tick(g,dt,present=true){
-  if(BOOT.waiting)return;
+  if(BOOT.waiting||g.transition?.loading)return;
   g.time+=dt;
   if(!g.transition&&!g.terminal&&!g.inspecting&&!g.playback){
     turn(g,dt);
@@ -116,39 +133,59 @@ function tick(g,dt,present=true){
 // Attribute the interval between two frame starts to the preceding frame.
 // CPU timings include driver stalls, not asynchronous GPU execution.
 function hitchRecorder(g,debug){
-  const toggle=$("#traceFrames"),report=$("#hitchReport"),events=[];
-  let last=0,baseline=0,update=0,render=0,x,y,z,yaw,zone,meshes;
-  const show=()=>{
-    report.value=events.length?events.join("\n"):"Recording during play. Slow frames will appear here.";
+  const toggle=$("#traceFrames"),events=[],samples=new Float32Array(300);
+  let count=0,last=0,baseline=0,update=0,render=0,x,y,z,yaw,zone,meshes,compiles=0,layer;
+  g.shaderCount=0;
+  g.engine.onBeforeShaderCompilationObservable.add(()=>g.shaderCount++);
+  const room=()=>g.id==="exterior"?"courtyard":g.triage?.riding?"lift":
+    g.camera.layerMask===8?"surgery":g.camera.layerMask===4?"B1":
+    g.player.position.z>26.8&&Math.abs(g.player.position.x)<1.8?"isolation":
+    g.player.position.x< -12?"ward":"triage";
+  toggle.onchange=()=>{last=baseline=0};
+  BOOT.snapshot=()=>{
+    const engine=g.engine,info=engine.getGlInfo(),p=g.prefs;
+    const frames=samples.slice(0,Math.min(count,samples.length)).sort();
+    const lines=[
+      "Babylon "+B.Engine.Version+" · "+info.version+" · "+info.renderer,
+      "Render "+engine.getRenderWidth()+"×"+engine.getRenderHeight()+" · performance mode "+p.fast+
+        " · bloom "+p.bloom+" · dither "+p.dither,
+      room()+" · xyz "+g.player.position.asArray().map(v=>v.toFixed(2)).join(", ")+
+        " · yaw "+g.yaw.toFixed(2)+" · "+g.scene.getActiveMeshes().length+" active meshes",
+      "Shader compiles "+g.shaderCount+" · Frame recording "+(toggle.checked?"on":"off")
+    ];
+    if(frames.length){
+      const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
+      lines.push("Last "+frames.length+" gameplay frames · "+(1000/mean).toFixed(1)+" fps · p95 "+
+        frames[Math.ceil(.95*frames.length)-1].toFixed(1)+"ms · worst "+frames.at(-1).toFixed(1)+"ms");
+    }
+    lines.push("Recent hitches (CPU timings, newest first)",...(events.length?events:["None recorded"]));
+    return lines;
   };
-  toggle.checked=debug;
-  report.hidden=!debug;
-  show();
-  toggle.onchange=()=>{report.hidden=!toggle.checked;last=0;baseline=0;show()};
   document.addEventListener("visibilitychange",()=>{last=0});
   return {
     begin(){
-      if(!toggle.checked||BOOT.waiting||g.menu||document.hidden||innerWidth<=innerHeight){
+      if(!toggle.checked||BOOT.waiting||g.transition?.loading||g.menu||document.hidden||innerWidth<=innerHeight){
         last=0;return 0;
       }
       const now=performance.now(),dt=now-last;
+      if(last)samples[count++%samples.length]=dt;
       if(last&&baseline&&dt>Math.max(45,baseline*1.8)){
-        const line=Math.round(dt)+"ms "+zone+" ("+[x,y,z].map(n=>n.toFixed(1)).join(",")+
+        const line=Math.round(last)+"ms · "+Math.round(dt)+"ms "+zone+" ("+[x,y,z].map(n=>n.toFixed(1)).join(",")+
           ") yaw "+yaw.toFixed(2)+"\n  update "+Math.round(update)+"ms · render "+Math.round(render)+
-          "ms · gap "+Math.max(0,Math.round(dt-render-update))+"ms · "+meshes+" meshes";
+          "ms · gap "+Math.max(0,Math.round(dt-render-update))+"ms · "+meshes+" meshes"+
+          " · layer "+layer+" · "+(g.shaderCount-compiles)+" shader compiles";
         events.unshift(line);
         if(events.length>40)events.pop();
-        show();
         if(debug)console.info("[hitch]",line);
       }
       if(last)baseline=baseline?baseline*.94+Math.min(dt,baseline*1.5)*.06:dt;
-      last=now;
+      last=now;compiles=g.shaderCount;
       return now;
     },
     finish(start,draw){
       update=draw-start;render=performance.now()-draw;
-      ({x,y,z}=g.player.position);yaw=g.yaw;zone=g.id;
-      meshes=g.scene.getActiveMeshes().length;
+      ({x,y,z}=g.player.position);yaw=g.yaw;zone=room();
+      layer=g.camera.layerMask;meshes=g.scene.getActiveMeshes().length;
     }
   };
 }
@@ -179,10 +216,13 @@ function start(g){
   const recorder=hitchRecorder(g,debug);
   const frameTimes=[],rate=$("#rate");
   const software=/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.()?.renderer||"");
-  let nextRate=0;
+  let nextRate=0,firstFrame=true;
   engine.runRenderLoop(()=>{
+    // Babylon checks readiness separately. Avoid drawing partial scenes behind the card.
+    if(BOOT.waiting)return;
     const startFrame=recorder.begin();
-    if(!BOOT.waiting&&innerWidth>innerHeight){
+    if(g.transition?.loading)return;
+    if(innerWidth>innerHeight){
       // Keep collision steps small even on a missed frame.
       let dt=Math.min(.08,engine.getDeltaTime()/1000);
       while(dt>1e-7){
@@ -198,6 +238,8 @@ function start(g){
     }
     const draw=startFrame?performance.now():0;
     g.scene.render();
+    if(g.id==="triage")g.triage.prepareFrame();
+    if(firstFrame){performance.mark("first-frame");firstFrame=false}
     if(startFrame)recorder.finish(startFrame,draw);
     if(debug&&!BOOT.waiting){
       frameTimes.push(engine.getDeltaTime());
@@ -212,4 +254,5 @@ function start(g){
   });
   g.ready.then(()=>g.scene.executeWhenReady(()=>BOOT.done())).catch(BOOT.fail);
 }
-try{BOOT.set(.83,"WebGL 2 required");start(game)}catch(e){BOOT.fail(e)}
+performance.mark("scripts-loaded");
+try{BOOT.set(.14,"starting WebGL 2");start(game)}catch(e){BOOT.fail(e)}

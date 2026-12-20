@@ -10,7 +10,7 @@ function bakeInteriorMesh(mesh){
   mesh.refreshBoundingInfo();
   mesh.computeWorldMatrix(true);
 }
-async function loadProps(scene){
+async function loadProps(scene,pause){
   const names=["hospital_bed","bedside_monitor","washbasin","admission_terminal","mo_reader","egg_006","surgical_c_arm","theatre_station","ward04","lift_keys","bed_hoist"];
   const sets=new Map(),finishes=new Map();
   function finish(key,source){
@@ -68,7 +68,7 @@ async function loadProps(scene){
     finishes.set(key,mat);
     return mat;
   }
-  await Promise.all(names.map(async name=>{
+  async function load(name){
     const kit=await loadCourtModel("models/props/prop_"+name+".glb",scene);
     kit.addAllToScene();
     for(const mesh of kit.meshes.slice(1)){
@@ -80,7 +80,13 @@ async function loadProps(scene){
       sets.get(id).push({mesh,key});
     }
     kit.meshes[0].dispose();
-  }));
+  }
+  if(pause){
+    for(let i=0;i<names.length;i+=2){
+      await Promise.all(names.slice(i,i+2).map(load));
+      await pause();
+    }
+  }else await Promise.all(names.map(load));
   return function parts(id,place,overrides={}){
     if(!sets.has(id))throw Error("Missing prop assembly "+id);
     for(const {mesh,key} of sets.get(id)){

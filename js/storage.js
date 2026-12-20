@@ -1,6 +1,6 @@
 // B1 shares the bed lift. Draw the vault only below the shaft shutter.
 // All construction heights here are relative to its service walk.
-async function buildStorage(g,bounds,datum,car){
+async function buildStorage(g,bounds,datum,car,pause){
   const scene=g.scene,groups=new Map(),sources=[];
   // Bake the same Blender-to-Babylon reflection used by the registry.
   const kit=await loadCourtModel("models/props/prop_b1.glb",scene);
@@ -37,15 +37,87 @@ async function buildStorage(g,bounds,datum,car){
   for(const [u,color] of [[0,"#000"],[.18,"#401509"],[.42,"#f58329"],[.56,"#ffedb7"],[.82,"#8d3006"],[1,"#000"]])
     band.addColorStop(u,color);
   discharge.ctx.fillStyle=band;discharge.ctx.fillRect(0,0,128,1);discharge.upload();
-  const bus=rubber.clone("Storage discharge");
+  // Roll stock along the length of the run. The animation travels on UV2,
+  // so a pulse never moves the painted bands or the marks left by the clamps.
+  const wear=TEX.rng(824);
+  function scuff(c,w,h,n){
+    for(let i=0;i<n;i++){
+      c.fillStyle=wear()<.62?"#110e0b52":"#ffebbd47";
+      c.fillRect(wear()*w,wear()*h,wear()<.09?2+wear()*9:1,1);
+    }
+  }
+  function stock(name,ambient,paint){
+    const m=new B.StandardMaterial(name,scene),map=TEX.raster(scene,name,256,128,true);
+    paint(map.ctx);scuff(map.ctx,256,128,3200);map.upload();
+    m.diffuseTexture=map.texture;
+    map.texture.wrapU=map.texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+    m.emissiveColor.setAll(ambient);m.specularColor.setAll(.13);
+    m.maxSimultaneousLights=6;
+    return m;
+  }
+  const jacket=stock("B1 armoured cable",.29,c=>{
+    c.fillStyle="#242d31";c.fillRect(0,0,256,128);
+    for(let i=0;i<256;i+=8){
+      c.fillStyle="#0f171b";c.fillRect(i,0,2,128);
+      c.fillStyle="#485157";c.fillRect(i+2,0,1,128);
+    }
+    for(let y=0;y<128;y+=64){
+      c.fillStyle="#724026";c.fillRect(0,y,256,13);
+      c.fillStyle="#d18845";c.fillRect(0,y,256,2);
+      c.fillStyle="#e3c899";c.font="bold 10px monospace";c.fillText("CU  /  B1   600 V",76,y+11);
+    }
+    for(const x of [18,29,49]){
+      c.fillStyle="#141618";c.fillRect(x-2,0,10,128);
+      c.fillStyle=x===49?"#83928c":"#c17636";c.fillRect(x,0,6,128);
+    }
+  });
+  const rail=stock("Worn handrail",.26,c=>{
+    c.fillStyle="#455e60";c.fillRect(0,0,256,128);
+    for(let i=0;i<560;i++){
+      c.fillStyle=wear()<.5?"#19252555":"#96a9a466";
+      c.fillRect(wear()*256,wear()*128,wear()*35,1);
+    }
+    for(const x of [9,19]){
+      c.fillStyle="#322b20";c.fillRect(x-1,0,8,128);
+      c.fillStyle="#c88837";c.fillRect(x,0,6,128);
+    }
+    for(let i=0;i<120;i++){
+      c.fillStyle=i%3?"#b3b8a8":"#312b21";
+      c.fillRect(7+wear()*17,wear()*128,wear()*5,1);
+    }
+  });
+  rail.specularColor.setAll(.43);rail.specularPower=34;
+  function run(name,path,r,pitch){
+    const mesh=B.MeshBuilder.CreateTube(name,{path,radius:r,tessellation:8},scene);
+    const stride=mesh.getTotalVertices()/path.length,uv=mesh.getVerticesData("uv");
+    let d=0;
+    for(let i=0;i<path.length;i++){
+      if(i)d+=V.Distance(path[i-1],path[i]);
+      for(let j=0;j<stride;j++){
+        const k=2*(i*stride+j);
+        uv[k]=d/pitch;uv[k+1]=j/(stride-1);
+      }
+    }
+    mesh.setVerticesData("uv",uv);
+    return mesh;
+  }
+  function collar(mat,x,y,z,r,h,horizontal=false){
+    const ring=B.MeshBuilder.CreateCylinder("Ferrule",{diameter:r*2,height:h,tessellation:10},scene);
+    if(horizontal)ring.rotation.z=Math.PI/2;
+    add(mat,ring,x,y,z);
+  }
+  const bus=jacket.clone("Storage discharge");
+  bus.diffuseTexture=jacket.diffuseTexture;
+  bus.emissiveColor.set(.045,.055,.06);
   bus.emissiveTexture=discharge.texture;
   bus.useEmissiveAsIllumination=true;
   discharge.texture.coordinatesIndex=1;discharge.texture.level=0;
   const bypassBus=bus.clone("006 return main");
+  bypassBus.diffuseTexture=jacket.diffuseTexture;
   bypassBus.emissiveTexture=discharge.texture;
   discharge.texture.wrapU=B.Texture.WRAP_ADDRESSMODE;
   function feed(path,r,delay,connected=false){
-    const tube=B.MeshBuilder.CreateTube("B1 feeder",{path,radius:r,tessellation:8},scene);
+    const tube=run("B1 feeder",path,r,2.8);
     const uv=new Float32Array(tube.getTotalVertices()*2);
     const stride=tube.getTotalVertices()/path.length;
     let distance=delay;
@@ -76,7 +148,10 @@ async function buildStorage(g,bounds,datum,car){
   }
   function light(x,y,z,power,reach){
     const l=new B.PointLight("Storage bay",new V(x,datum+y,z),scene);
-    l.includeOnlyWithLayerMask=4;l.range=reach;l.intensity=power;l.metadata={power};
+    l.includeOnlyWithLayerMask=4;
+    // Only the first bay can reach the shared lift and shaft.
+    if(x<0)l.excludeWithLayerMask=2;
+    l.range=reach;l.intensity=power;l.metadata={power};
     l.diffuse.set(.73,.87,.89);l.specular.setAll(.07);l.setEnabled(false);sources.push(l);
   }
   // Shaft and one long, guarded inspection aisle.
@@ -86,14 +161,25 @@ async function buildStorage(g,bounds,datum,car){
     box(wall,5,5.5,19+s*1.56,2.68,11,.44);
     box(steel,5.7,5.5,19+s*1.29,.18,11,.09);
     box(wall,-16,3,19+s*19,44,14,.82);
-    box(steel,-15.35,.86,19+s*1.31,38.3,.075,.075);
+    const axis=19+s*1.31;
+    add(rail,run("Handrail",[new V(3.45,.944,axis),new V(-34.04,.944,axis)],.052,2.2),0,0,0);
     box(metal,-15.35,.13,19+s*1.31,38.3,.26,.11);
-    for(let i=0;i<18;i++)box(metal,3.45-i*2.2,.47,19+s*1.31,.078,.94,.08);
+    for(let i=0;i<18;i++){
+      const x=3.45-i*2.2;
+      box(metal,x,.46,axis,.078,.92,.08);
+      collar(steel,x,.944,axis,.065,.126,true);
+      box(steel,x,.847,axis,.096,.043,.098);
+    }
     for(let n=0;n<3;n++){
       const z=19+s*(1.67+n*.31);
       const branch=new V(-4.2,5.77,z);
       const sweep=pts=>B.Curve3.CreateCatmullRomSpline(pts,6,false).getPoints();
-      const west=sweep([new V(-34.5,4.54,z),new V(-30,5.9,z),new V(-21,5.3,z),new V(-12,5.92,z),branch]);
+      // Continue the live bus all the way into the gland. Monotonic X
+      // keeps the girder and pod takeoff samples on the same curve.
+      const port=19+s*(1.27+.29*n);
+      const west=sweep([new V(-34.27,3.91,port),new V(-34.25,4.19,port),
+        new V(-34,4.51,(port+z)/2),new V(-33.37,4.89,z),
+        new V(-30,5.9,z),new V(-21,5.3,z),new V(-12,5.92,z),branch]);
       const east=sweep([branch,new V(-3,5.65,z),new V(4,5.97,z)]);
       feed(west,.092,n,s>0);feed(east,.092,31+n,s>0);
       if(s>0)mains.push([...west,...east.slice(1)]);
@@ -219,6 +305,7 @@ async function buildStorage(g,bounds,datum,car){
   shell.diffuseTexture=paint.texture;shell.emissiveColor.set(.116,.145,.154);
   shell.specularColor.set(.14,.13,.11);
   const profile=[[.35,0],[.51,.2],[.59,.62],[.59,1.02],[.54,1.45],[.43,1.79],[.29,2.01],[.14,2.1],[0,2.1]];
+  if(pause)await pause();
   const pod=buildFaultPod(g,datum,profile,shell,metal,steel,rubber,pair,mains,castings);
   // Only the two banks along the walk can be approached. Behind them
   // retain the shoulder and crown, with a shared eight-sided shell.
@@ -394,24 +481,100 @@ async function buildStorage(g,bounds,datum,car){
       }
     }
   }
+  if(pause)await pause();
   // The terminal closes the axis of the vault, facing the entire walk.
   bounds.solid.push([-34.5,18.24,datum,-32.74,19.76,datum+2.34]);
-  const trim=finish("steel",.32);
-  trim.emissiveColor.set(.49,.107,.025);
-  trim.diffuseColor.set(.95,.36,.13);
-  const enamel=finish("steel",.43);
-  enamel.diffuseTexture=TEX.liftWall(scene);
-  enamel.bumpTexture=null;enamel.emissiveColor.set(.36,.396,.346);
-  enamel.diffuseColor.set(.65,.76,.7);
-  for(const [part,mat] of [[castings.cabinet,enamel],[castings.fascia,rubber],[castings.stripe,trim]]){
+  const trim=stock("Oxide safety band",.56,c=>{
+    c.fillStyle="#cc5821";c.fillRect(0,0,256,128);
+    for(let i=0;i<180;i++){
+      c.fillStyle=i%4?"#56271985":"#c1af88";
+      c.fillRect(wear()*256,wear()*128,1+wear()*4,1);
+    }
+  });
+  const enamel=stock("Return station enamel",.41,c=>{
+    c.fillStyle="#718784";c.fillRect(0,0,256,128);
+    for(let i=0;i<128;i++){
+      c.fillStyle=wear()<.5?"#1e34341a":"#cfd5b91a";c.fillRect(0,i,256,1);
+    }
+  });
+  const bezel=stock("Recessed CRT mask",.44,c=>{
+    c.fillStyle="#233038";c.fillRect(0,0,256,128);
+    for(let i=0;i<128;i+=4){
+      c.fillStyle="#10171c";c.fillRect(0,i,256,1);
+      c.fillStyle="#54605f";c.fillRect(0,i+1,256,1);
+    }
+  });
+  // Project the stipple in local metres. Preserve the original baked normals.
+  for(const [part,mat] of [[castings.cabinet,enamel],[castings.fascia,bezel],[castings.stripe,trim]]){
+    const xyz=part.getVerticesData("position"),norm=part.getVerticesData("normal");
+    const coords=[],tint=[];
+    for(let i=0;i<xyz.length;i+=3){
+      const x=xyz[i],y=xyz[i+1],z=xyz[i+2];
+      const side=Math.abs(norm[i])>.72,top=Math.abs(norm[i+1])>.72;
+      coords.push((side?z:x)*1.5,(top?z:y)*3);
+      const edge=part===castings.fascia&&y>1.16?.51+.49*ease((-z-.005)/.073):1;
+      tint.push(edge,edge,edge,1);
+    }
+    part.setVerticesData("uv",coords);part.setVerticesData("color",tint);
     part.rotationQuaternion=null;
     part.rotation.y=-Math.PI/2;
     part.material=mat;part.position.set(-33.552,datum,19);
   }
   box(opal,-33.462,2.174,19,.014,.018,.905);
+  // Louvered line bays share a face print. The two pilots inherit the same
+  // beat and cutover as the actual primary and secondary cradles.
+  const grille=stock("Line cabinet",.32,c=>{
+    c.fillStyle="#253534";c.fillRect(0,0,256,128);
+    for(let i=0;i<128;i+=16){
+      c.fillStyle="#0c1517";c.fillRect(8,i+4,240,8);
+      c.fillStyle="#485955";c.fillRect(8,i+12,240,3);
+      c.fillStyle="#829087";c.fillRect(8,i+12,240,1);
+    }
+  });
+  const bankTag=TEX.raster(scene,"Line legends",256,32,true),legend=bankTag.ctx;
+  legend.fillStyle="#0d191c";legend.fillRect(0,0,256,32);
+  legend.fillStyle="#e1d4b9";legend.font="bold 20px monospace";legend.textAlign="center";
+  legend.fillText("PRIMARY",64,23);legend.fillText("SECONDARY",192,23);
+  scuff(legend,256,32,400);bankTag.upload();
+  const legends=lit("Line designation",0,0,0);
+  legends.emissiveTexture=bankTag.texture;bankTag.texture.level=.56;
   for(const side of [-1,1]){
-    cable(.049,[-34,2.21,19+side*.54],[-34.1,2.98,19+side*.47],
-      [-34.24,3.81,19+side*1.41],[-34.48,4.54,19+side*1.7]);
+    const z=19+side*1.57;
+    box(metal,-34.32,2.1,z,.36,3.62,1.06);
+    box(steel,-34.124,2.05,z,.056,3.42,.96);
+    const panel=B.MeshBuilder.CreatePlane("Louvres",{width:.89,height:3.26},scene);
+    panel.rotation.y=-Math.PI/2;
+    const slots=panel.getVerticesData("uv").map((n,i)=>i%2?n*7:n);
+    panel.setVerticesData("uv",slots);add(grille,panel,-34.09,2.05,z);
+    box(metal,-34.03,1.68,z,.135,.392,.94);
+    box(side<0?pair:secondary,-33.95,1.785,z,.04,.033,.55);
+    const strip=B.MeshBuilder.CreatePlane("Line ID",{width:.68,height:.17},scene);
+    strip.rotation.y=-Math.PI/2;
+    strip.setVerticesData("uv",strip.getVerticesData("uv").map((v,i)=>i%2?v:(v+(side>0?1:0))*.5));
+    add(legends,strip,-33.954,1.62,z);
+    // Recessed slotted studs in the orange band.
+    for(const y of [1.27,1.99]){
+      collar(rubber,-33.45,y,19+side*.663,.015,.008,true);
+      collar(steel,-33.444,y,19+side*.663,.011,.006,true);
+      box(metal,-33.44,y,19+side*.663,.003,.003,.019).rotation.x=side*.65;
+    }
+    box(metal,-34.049,.944,19+side*1.31,.09,.226,.23);
+    collar(steel,-33.993,.944,19+side*1.31,.094,.067,true);
+    for(let i=0;i<3;i++){
+      const port=19+side*(1.27+.29*i);
+      collar(steel,-34.27,3.932,port,.109,.095);
+      collar(trim,-34.27,4.003,port,.101,.044);
+    }
+    for(let i=0;i<2;i++){
+      const x=-33.84-i*.26,d=19+side*(.51-.17*i);
+      const path=B.Curve3.CreateCatmullRomSpline([
+        new V(-34.18,3.28-i*.23,19+side*1.16),new V(x,3.18-i*.23,19+side*.88),
+        new V(x,2.72-i*.13,d),new V(x,2.26,d)],5,false).getPoints();
+      add(jacket,run("Console lead",path,i?.041:.058,1.32),0,0,0);
+      collar(metal,x,2.274,d,.086,.092);
+      collar(trim,x,2.326,d,.071,.028);
+      collar(steel,x,2.372,d,.063,.064);
+    }
   }
   // Recessed convex tube with chamfered corners, a fixed printed surround
   // and a separate live phosphor raster.
@@ -562,11 +725,12 @@ async function buildStorage(g,bounds,datum,car){
   const callLight=lit("Lift call available",0,0,0);
   callLight.fogEnabled=false;
   box(callLight,-33.44,2.28,19,.12,.115,1.05);
+  if(pause)await pause();
   for(const [mat,parts] of groups){
     const mesh=B.Mesh.MergeMeshes(parts,true,true);
     mesh.material=mat;mesh.layerMask=4;mesh.isPickable=false;mesh.freezeWorldMatrix();
   }
-  let active=false,start=null,lastBeat=-1,disconnected=false;
+  let prepared=false,start=null,lastBeat=-1,disconnected=false;
   let turnAt=null,openedAt=null,restoredAt=null,called=false,waveAt=null;
   function atStation(){
     const p=g.player.position,dx=-33.55-p.x,dz=19-p.z,d=Math.hypot(dx,dz);
@@ -645,12 +809,15 @@ async function buildStorage(g,bounds,datum,car){
     release();g.velocity.setAll(0);g.terminal=true;
     previewRoute();panel.showModal();
   }
+  function prepare(){
+    if(prepared)return;
+    prepared=true;
+    for(const l of sources)l.setEnabled(true);
+    pod.prepare();
+  }
   function update(inside){
-    if(active!==inside){
-      active=inside;
-      for(const l of sources)l.setEnabled(active);
-    }
-    if(!active){pod.update(false);return}
+    if(!inside){pod.update(false);return}
+    prepare();
     if(panel.open){
       const cam=g.camera;
       // Frame the phosphor above the two touch banks, even on short screens.
@@ -724,5 +891,5 @@ async function buildStorage(g,bounds,datum,car){
       mat.emissiveTexture.level=ease((elapsedWave-i*1.25)/.55)*(.36+.73*beat);
     }
   }
-  return {wardPump:pod.wardPump,update,canIsolate,isolate,recallAction,callBedLift,get returning(){return waveAt!==null}};
+  return {wardPump:pod.wardPump,prepare,update,canIsolate,isolate,recallAction,callBedLift,get returning(){return waveAt!==null}};
 }

@@ -35,10 +35,14 @@ function bedRegister(trace){
   if(pad)wearControls(terminal);
   entry.hidden=!pad;
   $("#bulletin").hidden=pad;
+  const isolate=$("#releaseIsolation");
+  isolate.hidden=readingBulletin||!game.triage.pendingIsolation;
+  if(!isolate.hidden)isolate.disabled=!game.discSlot||game.time-game.discSlot.loadedAt<.81;
   traceBed.hidden=locked||game.triage.complete;
   traceBed.textContent=trace===true?"Bed register":"Trace bed 06";
   digits="";showDigits();
 }
+$("#releaseIsolation").onclick=()=>game.triage.releaseIsolation();
 $("#bulletin").onclick=()=>bedRegister(readingBulletin?false:"bulletin");
 traceBed.onclick=()=>bedRegister(!game.triage.tracing);
 function pressDigit(key){
@@ -250,8 +254,24 @@ function accessStep(g,dt){
     const t=(g.time-fade.start)/.32;
     g.wash=-ease(Math.min(t,2-t));
     if(t>=1&&!fade.switched){
+      if(fade.inside&&!g.triage){
+        // The first entry owns the build. Let the blackout paint before
+        // decoding the local bundle and assembling the hospital.
+        g.wash=-1;
+        fade.loading=true;
+        $("#admitting").hidden=false;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          g.prepareInterior().then(()=>{
+            fade.start=g.time-.32;
+            fade.loading=false;
+          }).catch(BOOT.fail);
+        }));
+        return;
+      }
+      lockPrompt.hidden=true;
       fade.switched=true;
       changeZone(g,fade.inside);
+      $("#admitting").hidden=true;
     }
     if(t<2)return;
     g.transition=null;
